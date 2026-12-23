@@ -28,3 +28,9 @@ From `/data/lean/papers-lean/MR3805019/RealSampling/Convex/DomainGeometry.lean`:
 - **Theorem 5**: as for the ball, with `exists_abs_sub_le`; then `ρ≃ρ₀`. Disjointness with `ε/2`: triangle inequality for `ρ₀` (not for `ρ`): if `w` is in both balls, `ρ₀(x,y)≤ρ₀(x,w)+ρ₀(y,w)≤2Cε'/k`.
 - **Theorem 6, necessity**: peak `q`: `ν_k(B_{ρ₀}(x,ε/k))≤∫q²dν_k≤C∫_Ωq²≤C/V`; change of radius `exists_measure_ball_le`; `B_ρ(x,1/k)⊂B_{ρ₀}(x,C/k)`, `|B_ρ(x,1/k)|≥|B_{ρ₀}(x,1/(Ck))|≥c/V`. **Sufficiency** (as in the paper): `q²∈P_{2k}` is reproduced by `L_{2k}` in the ball of `x`: `q(x)²=∫_{B(p,r)}k_{2k}(x,y)q(y)²dy≤C∫_ΩV_k(x)(1+kρ₀(x,y))^{-γ}q(y)²dy` (`setIntegral_scaledKernel_mul`, `exists_abs_scaledKernel_le` in degree `2k`, `V_{2k}≤2^{n+1}V_k`); `exists_lintegral_le_of_ball` (radius `1/(Ck)`).
 - `exists_sum_le_succ`: as in the ball.
+
+## Implementation notes (`Geometry`, `Metric`)
+- `Domain/Frame.lean` (new) holds the sibling's interior ball and supporting half-space, the facts on heights and square roots, the coordinates of a tangent ball and the comparison `σ_B≃|x-y|+|√e(x)-√e(y)|` (`exists_ballDist_scaled_bounds`).
+- `ψ(s)=s√(2-s²)`: the two bounds are obtained from `(ψs-ψt)(ψs+ψt)=(s-t)(s+t)(2-s²-t²)`, without derivatives.
+- `exists_mem_adaptedBall`: `|s(z)|≤|z-x|≤|x-y|+η≤2D` (no estimate of the normals in this step); `δ=min(r/9, 1/(C+1))`.
+- `abs_sqrt_bdDist_sub_le` (`|√d(x)-√d(y)|≤√|x-y|`) was added as a public lemma of `Geometry`, used also in `Metric`.
