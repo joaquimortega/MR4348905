@@ -1,0 +1,7 @@
+# D. `Localized/Basic`
+The arguments of Lemma B and Theorem 6 that are common to the ball and to convex domains. `B(x,r)=distBall ρ S x r`, all points in `S`.
+- **`exists_lintegral_le` (Lemma B).** Shells `S_0=B(x,1/k)`, `S_l={2^{l-1}≤kρ(x,y)<2^l}`, `l≥1`. On `S_l`: `V_k(y)^β≤C(V_k(x)2^{lq})^β`, `(1+kρ)^{-γ}≤2^{-(l-1)γ}`, `μ(S_l)≤C2^{lQ}/V_k(x)`. The series converges for `γ>qβ+Q`.
+- **`exists_card_le`.** The balls `B(b,ε/(2k))` are disjoint, contained in `B(x,(R+ε)/k)` and of measure `≥c/V_k(b)≥c'/V_k(x)`; the measure of the large one is `≤C/V_k(x)`. (`R≤0`: the ball is empty.)
+- **`exists_measure_ball_le`.** A maximal `ε/k`-separated subset of `B(x,R/k)` exists by `exists_card_le`, has `≤N` points `x_i`, and the balls `B(x_i,ε/k)` cover; `1/V_k(x_i)≤C/V_k(x)` by slow variation.
+- **`exists_lintegral_le_of_ball`** (proof of Theorem 6). The balls `B(x₀,m/k)`, `m∈ℕ`, have finite measure and cover `S`, so `ν|_S` is σ-finite and Tonelli holds (the majorant is jointly measurable; `f` need not be measurable: `lintegral_mono` only needs the majorant). It is enough that `I(y)=∫_SV_k(x)(1+kρ(x,y))^{-γ}dν(x)≤CA` for all `y`. For `z∈B(x,ε/k)`: `V_k(x)≤CV_k(z)`, `1+kρ(z,y)≤C(1+kρ(x,y))`, and `1≤CV_k(x)μ(B(x,ε/k))`. So `I(y)≤C∫∫_{ρ(x,z)<ε/k}V_k(z)²(1+kρ(z,y))^{-γ}dμ(z)dν(x)=C∫V_k(z)²(1+kρ(z,y))^{-γ}ν(B(z,ε/k))dμ(z)≤CA∫V_k(z)(1+kρ(z,y))^{-γ}dμ(z)≤C'A` by Lemma B, `β=1`.
+- **`exists_sum_dirac_le`.** `ν(B(x,R/k))≤Σ_{b∈Λ∩B}1/β(b)≤N·max 1/(cV_k(b))≤C/V_k(x)`.
