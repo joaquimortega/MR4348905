@@ -30,5 +30,5 @@ The proof of Petrushev and Xu uses the pointwise asymptotics of Jacobi polynomia
 - `(1-t)S_k`: `zonalDiff` of the characteristic function of `[0,k]` is `(k+2λ)/(2(k+λ))` at `k`, `-(k+1)/(2(k+1+λ))` at `k+1`, zero elsewhere (`k≥1`). So `(1-t)|S_k|≤m_k+m_{k+1}≤Ck^{2λ}`, `S_k(1)≥ck^{2λ+1}`.
 - `eval_one_zonalSum_one`: induction with `zonalDim_succ` (`m_j=C(n+j,n)-C(n+j-2,n)`).
 - `S_k=c_kP_k^{(α+1,α)}`: both satisfy `(1-X)S=aR_k+bR_{k+1}`: contiguous relation in TauCeti `Jacobi/Recurrence`. By `eval_one_add_two_mul_jacobi`: `S_k(1-2s)/S_k(1)=Σ_{i≤k}(-k)_i(k+2α+2)_i/((α+2)_ii!)s^i`.
-- Limit: `s_k=(1-t_k)/2`, `k²s_k→z²/4`; the term `i` tends to `(-1)^i(z²/4)^i/((α+2)_ii!)` and is bounded by `B^i/i!`, `B=sup k(k+2α+2)·4|s_k|`… (`(k+2α+2+i)≤(2k+2α+2)` for `i≤k`): `tendsto_tsum_of_dominated_convergence`. The sum is `J*_{α+1}(z)/J*_{α+1}(0)`.
+- Limit (along a filter `l`, degree `k=κ_i→∞`): `s_k=(1-t_k)/2`, `k²s_k→z²/4`; the term `i` tends to `(-1)^i(z²/4)^i/((α+2)_ii!)` and is bounded by `B^i/i!`, `B=sup k(k+2α+2)·4|s_k|`… (`(k+2α+2+i)≤(2k+2α+2)` for `i≤k`): `tendsto_tsum_of_dominated_convergence`. The sum is `J*_{α+1}(z)/J*_{α+1}(0)`.
 - `besselStar`: Mathlib `Complex.besselJ`, `Complex.regularizedHGFun`, TauCeti `Bessel/J/Basic` (`hasSum_besselJ`, `besselJ_eq_cpow_mul_besselJEntire`).

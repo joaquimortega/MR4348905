@@ -29,7 +29,7 @@ theorem IsSmoothConvexDomain.isOpen (hΩ : IsSmoothConvexDomain Ω) : IsOpen Ω 
   sorry
 
 /-- For the points of the domain, the distance to the boundary is the distance to the complement. -/
-theorem IsSmoothConvexDomain.bdDist_eq (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) {x : Rn n}
+theorem IsSmoothConvexDomain.bdDist_eq (hΩ : IsSmoothConvexDomain Ω) {x : Rn n}
     (hx : x ∈ Ω) : bdDist Ω x = infDist x Ωᶜ := by
   sorry
 
@@ -50,12 +50,12 @@ theorem IsSmoothConvexDomain.exists_support (hn : 1 ≤ n) (hΩ : IsSmoothConvex
   sorry
 
 /-- Lebesgue measure on a smooth convex domain is admissible. -/
-theorem IsSmoothConvexDomain.isAdmissible (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :
+theorem IsSmoothConvexDomain.isAdmissible (hΩ : IsSmoothConvexDomain Ω) :
     IsAdmissible (volume.restrict Ω) := by
   sorry
 
 /-- The open unit ball is a smooth convex domain. -/
-theorem isSmoothConvexDomain_ball (hn : 1 ≤ n) : IsSmoothConvexDomain (ball (0 : Rn n) 1) := by
+theorem isSmoothConvexDomain_ball (n : ℕ) : IsSmoothConvexDomain (ball (0 : Rn n) 1) := by
   sorry
 
 /-- The anisotropic distance of the ball of centre `p` and radius `r`. -/
@@ -70,6 +70,20 @@ structure IsAdaptedBall (Ω : Set (Rn n)) (r C : ℝ) (x p : Rn n) : Prop where
   sub_dist_eq : r - dist x p = min r (bdDist Ω x)
   modelDist_le : ∀ y ∈ ball p r, modelDist Ω x y ≤ C * scaledDist p r x y
   scaledDist_le : ∀ y ∈ ball p r, scaledDist p r x y ≤ C * modelDist Ω x y
+
+/-- The nearest boundary points `b x`, the exterior normals `ν x` and the tangent balls of radius
+`r`, with the facts that are used later: the supporting half-spaces, the adapted balls, the
+Lipschitz property of the normals, and the comparison of the distance to the tangent hyperplane
+with the distance to the boundary (estimate (E1) of `blueprint/E_domain.md`). -/
+theorem IsSmoothConvexDomain.exists_frame (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :
+    ∃ (r C : ℝ) (b ν : Rn n → Rn n), 0 < r ∧ 0 < C ∧
+      (∀ x ∈ Ω, ‖ν x‖ = 1 ∧ b x ∈ frontier Ω ∧ x = b x - bdDist Ω x • ν x ∧
+        ball (b x - r • ν x) r ⊆ Ω ∧ ∀ y ∈ Ω, bdDist Ω y ≤ ⟪b x - y, ν x⟫) ∧
+      (∀ x ∈ Ω, IsAdaptedBall Ω r C x (if bdDist Ω x < r then b x - r • ν x else x)) ∧
+      (∀ x ∈ Ω, ∀ y ∈ Ω, bdDist Ω x ≤ r / 2 → ‖ν x - ν y‖ ≤ C * dist x y) ∧
+      ∀ x ∈ Ω, ∀ y ∈ Ω, bdDist Ω x < r / 4 → dist x y < r / 4 →
+        √⟪b x - y, ν x⟫ ≤ √(bdDist Ω y) + C * dist x y := by
+  sorry
 
 /-- There are adapted balls of a fixed radius at all the points of the domain. -/
 theorem IsSmoothConvexDomain.exists_isAdaptedBall (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :

@@ -45,6 +45,17 @@ theorem tendsto_diag_ball_zero (hn : 1 ≤ n) (hK : IsPolyKernel (ballMeasure n 
     Tendsto (fun k ↦ K k x x / dimPoly n k) atTop (𝓝 (ballMass n 0)⁻¹) := by
   sorry
 
+/-- Comparison of the kernels of `μ_a` and `μ_0` on the diagonal: with the factor
+`(1 - |y - x|² / 4)^j`, `j ≤ η k`, the weight `(1 - |y|²)^a` acts as its value at `x`. The estimate
+is uniform in the compact subsets of the open ball. -/
+theorem exists_diag_le_mul_diag_zero (hn : 1 ≤ n) (ha : 0 ≤ a) {K K₀ : ℕ → Rn n → Rn n → ℝ}
+    (hK : IsPolyKernel (ballMeasure n a) K) (hK₀ : IsPolyKernel (ballMeasure n 0) K₀) {r : ℝ}
+    (hr : r < 1) {η ε : ℝ} (hη : 0 < η) (hε : 0 < ε) :
+    ∃ k₀ : ℕ, ∀ k ≥ k₀, ∀ x ∈ closedBall (0 : Rn n) r,
+      (1 - ‖x‖ ^ 2) ^ a * K k x x ≤ (1 + ε) * K₀ (k + 2 * ⌊η * k⌋₊) x x ∧
+        K₀ (k - 2 * ⌊η * k⌋₊) x x ≤ (1 + ε) * ((1 - ‖x‖ ^ 2) ^ a * K k x x) := by
+  sorry
+
 /-- The limit of the kernels on the diagonal:
 `β_k(μ_a, x) / dim P_k → (1 - |x|²)^{-a} / μ₀(𝔹)`. -/
 theorem tendsto_diag_ball (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a) K)

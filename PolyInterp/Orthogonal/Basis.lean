@@ -37,9 +37,9 @@ theorem IsOrthogonalKernelBasis.integral_mul_eq (hn : 1 ≤ n) (ha : 0 ≤ a)
 /-- An orthogonal basis of reproducing kernels has points in the balls `B(x₀, A / k)`. -/
 theorem exists_mem_ball_of_isOrthogonalKernelBasis (hn : 1 ≤ n) (ha : 0 ≤ a)
     (hK : IsPolyKernel (ballMeasure n a) K) :
-    ∃ A : ℝ, 0 < A ∧ ∀ k : ℕ, 1 ≤ k → ∀ Λ : Set (Rn n),
+    ∃ A : ℝ, 0 < A ∧ ∀ (k : ℕ) (Λ : Set (Rn n)),
       IsOrthogonalKernelBasis k (ballMeasure n a) (K k) Λ → 4 * A ≤ k →
-        ∀ x₀ : Rn n, ‖x₀‖ ≤ 1 / 4 → ∃ b ∈ Λ, dist b x₀ < A / k := by
+        ∀ x₀ ∈ closedBall (0 : Rn n) 1, ∃ b ∈ Λ, dist b x₀ < A / k := by
   sorry
 
 /-- **The Remark after Theorem 2.** For degrees `κ j → ∞`, sets of points whose reproducing kernels

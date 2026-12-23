@@ -70,11 +70,12 @@ theorem besselStar_zero_pos {ν : ℝ} (hν : 0 ≤ ν) : 0 < besselStar ν 0 :=
 theorem continuous_besselStar {ν : ℝ} (hν : 0 ≤ ν) : Continuous (besselStar ν) := by
   sorry
 
-/-- **The formula of Mehler and Heine** for the partial sums. -/
-theorem tendsto_eval_zonalSum_one (hα : -1 / 2 ≤ α) {t : ℕ → ℝ} {z : ℝ}
-    (ht : Tendsto (fun k : ℕ ↦ 2 * (k : ℝ) ^ 2 * (1 - t k)) atTop (𝓝 (z ^ 2))) :
-    Tendsto (fun k : ℕ ↦ (zonalSum α (fun _ ↦ 1) k).eval (t k) /
-        (zonalSum α (fun _ ↦ 1) k).eval 1) atTop
+/-- **The formula of Mehler and Heine** for the partial sums, along any filter. -/
+theorem tendsto_eval_zonalSum_one (hα : -1 / 2 ≤ α) {ι : Type*} {l : Filter ι} {κ : ι → ℕ}
+    (hκ : Tendsto κ l atTop) {t : ι → ℝ} {z : ℝ}
+    (ht : Tendsto (fun i ↦ 2 * (κ i : ℝ) ^ 2 * (1 - t i)) l (𝓝 (z ^ 2))) :
+    Tendsto (fun i ↦ (zonalSum α (fun _ ↦ 1) (κ i)).eval (t i) /
+        (zonalSum α (fun _ ↦ 1) (κ i)).eval 1) l
       (𝓝 (besselStar (α + 1) z / besselStar (α + 1) 0)) := by
   sorry
 
