@@ -6,14 +6,16 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PolyInterp.Ball.Distance
+public import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Tangent balls of a smooth convex domain
 
 The geometry used in `PolyInterp/Domain/Geometry.lean`: the interior ball of fixed radius and the
-supporting half-space (copied from `RealSampling/Convex/DomainGeometry.lean` of the project
-MR3805019), the coordinates with respect to a tangent ball, and the comparison of the anisotropic
-distance of a ball with `|x - y| + |√e x - √e y|`, `e` the distance to the sphere.
+supporting half-space (adapted from `RealSampling/Convex/DomainGeometry.lean` of the project
+MR3805019), elementary facts on the distance to the boundary and on square roots, the coordinates
+with respect to a tangent ball, and the comparison of the anisotropic distance of a ball with
+`|x - y| + |√e x - √e y|`, `e` the distance to the sphere.
 See `blueprint/E_domain.md`.
 -/
 
@@ -26,14 +28,14 @@ namespace PolyInterp
 
 variable {n : ℕ} {Ω : Set (Rn n)}
 
-/-! ## The interior ball
+/-! ## The interior ball and the supporting half-space
 
 Adapted from `RealSampling/Convex/DomainGeometry.lean` (project MR3805019). -/
 
-/-- A domain defined by a smooth function is open. -/
-private lemma isOpen_of_smoothConvex (hΩ : IsSmoothConvexDomain Ω) : IsOpen Ω := by
-  obtain ⟨ρ, hρ, hΩρ, -⟩ := hΩ.exists_defining
-  exact hΩρ ▸ isOpen_lt hρ.continuous continuous_const
+/-- A smooth convex domain is open. -/
+theorem IsSmoothConvexDomain.isOpen (hΩ : IsSmoothConvexDomain Ω) : IsOpen Ω := by
+  obtain ⟨σ, hσ, hΩσ, -⟩ := hΩ.exists_defining
+  exact hΩσ ▸ isOpen_lt hσ.continuous continuous_const
 
 /-- A point of an open set has a nearest point in the complement, which is in the closure of the
 set. -/
@@ -44,8 +46,6 @@ private lemma exists_nearest_compl {x : Rn n} (hΩ : IsOpen Ω) (hne : Ωᶜ.Non
   refine ⟨b, hbc, ?_, hbd, hd0⟩
   refine closure_mono (ball_infDist_compl_subset : ball x (infDist x Ωᶜ) ⊆ Ω) ?_
   rw [closure_ball x (hbd ▸ hd0.ne'), mem_closedBall, dist_comm, ← hbd]
-
-/-! ## The interior ball -/
 
 /-- A second order Taylor bound for a smooth function near the points of a compact set. -/
 private lemma exists_taylor_bound {ρ : Rn n → ℝ} (hρ : ContDiff ℝ ∞ ρ) (B : ℝ) :
@@ -170,7 +170,7 @@ theorem IsSmoothConvexDomain.exists_interior_ball (hΩ : IsSmoothConvexDomain Ω
       min r (infDist x Ωᶜ) ≤ r - dist x a := by
   obtain ⟨ρ, hρ, hΩρ, hgrad⟩ := hΩ.exists_defining
   have hρc : Continuous ρ := hρ.continuous
-  have hΩo : IsOpen Ω := isOpen_of_smoothConvex hΩ
+  have hΩo : IsOpen Ω := hΩ.isOpen
   -- the boundary is compact and the gradient does not vanish on it
   set S : Set (Rn n) := closure Ω ∩ {x | ρ x = 0}
   have hSc : IsCompact S :=
@@ -241,7 +241,7 @@ theorem IsSmoothConvexDomain.exists_interior_ball (hΩ : IsSmoothConvexDomain Ω
     exact (min_le_right _ _).trans (by linarith)
 
 /-- The complement of the domain is not empty. -/
-private lemma compl_nonempty_of_smoothConvex (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :
+theorem IsSmoothConvexDomain.compl_nonempty (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :
     Ωᶜ.Nonempty := by
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   rw [nonempty_compl]
@@ -255,8 +255,8 @@ segment from `x`. -/
 private lemma exists_halfSpace (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     {x : Rn n} (hx : x ∈ Ω) : ∃ b ν : Rn n, ‖ν‖ = 1 ∧ b ∈ closure Ω ∧ b ∉ Ω ∧
       x = b - infDist x Ωᶜ • ν ∧ ∀ y ∈ Ω, inner ℝ (y - b) ν ≤ (0 : ℝ) := by
-  have hΩo := isOpen_of_smoothConvex hΩ
-  have hne := compl_nonempty_of_smoothConvex hn hΩ
+  have hΩo := hΩ.isOpen
+  have hne := hΩ.compl_nonempty hn
   have hd0 : 0 < infDist x Ωᶜ :=
     (hΩo.isClosed_compl.notMem_iff_infDist_pos hne).1 (not_not.2 hx)
   obtain ⟨b, hbc, hbcl, hbd, -⟩ := exists_nearest_compl hΩo hne hx
@@ -306,7 +306,7 @@ theorem IsSmoothConvexDomain.exists_support_compl (hn : 1 ≤ n) (hΩ : IsSmooth
       x = b - infDist x Ωᶜ • ν ∧ ∀ y ∈ Ω, infDist y Ωᶜ ≤ ⟪b - y, ν⟫ := by
   obtain ⟨b, ν, hν, hbcl, hbc, hxb, hhalf⟩ := exists_halfSpace hn hΩ hx
   refine ⟨b, ν, hν, ?_, hxb, fun y hy ↦ ?_⟩
-  · rw [(isOpen_of_smoothConvex hΩ).frontier_eq]
+  · rw [(hΩ.isOpen).frontier_eq]
     exact ⟨hbcl, hbc⟩
   have h0 : 0 ≤ ⟪b - y, ν⟫ := by
     have := hhalf y hy
@@ -324,26 +324,39 @@ theorem IsSmoothConvexDomain.exists_support_compl (hn : 1 ≤ n) (hΩ : IsSmooth
     real_inner_self_eq_norm_sq, hν] at h1
   linarith
 
+/-- For the points of the domain, the distance to the boundary is the distance to the complement. -/
+theorem IsSmoothConvexDomain.bdDist_eq (hΩ : IsSmoothConvexDomain Ω) {x : Rn n}
+    (hx : x ∈ Ω) : bdDist Ω x = infDist x Ωᶜ := by
+  rcases Ωᶜ.eq_empty_or_nonempty with h | h
+  · rw [bdDist, h, compl_empty_iff.1 h, frontier_univ]
+  obtain ⟨b, hb, hbcl, hbd, -⟩ := exists_nearest_compl hΩ.isOpen h hx
+  have hsub : frontier Ω ⊆ Ωᶜ := by
+    rw [hΩ.isOpen.frontier_eq]
+    exact fun y hy ↦ hy.2
+  have hbf : b ∈ frontier Ω := by
+    rw [hΩ.isOpen.frontier_eq]
+    exact ⟨hbcl, hb⟩
+  refine le_antisymm ?_ (infDist_le_infDist_of_subset hsub ⟨b, hbf⟩)
+  exact hbd ▸ infDist_le_dist_of_mem hbf
+
 /-! ## Square roots -/
 
 /-- The square root is Lipschitz away from zero. -/
 theorem abs_sqrt_sub_sqrt_le_div {a b c : ℝ} (hc : 0 < c) (hca : c ≤ a) (hb : 0 ≤ b) :
     |√a - √b| ≤ |a - b| / √c := by
   have ha : 0 ≤ a := hc.le.trans hca
-  have hsc : 0 < √c := Real.sqrt_pos.2 hc
-  rw [le_div_iff₀ hsc]
-  have h : (√a - √b) * (√a + √b) = a - b := by
-    linear_combination Real.sq_sqrt ha - Real.sq_sqrt hb
-  rw [← h, abs_mul, abs_of_nonneg (add_nonneg (Real.sqrt_nonneg a) (Real.sqrt_nonneg b))]
+  rw [le_div_iff₀ (Real.sqrt_pos.2 hc), ← Real.abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt a b ha hb]
   exact mul_le_mul_of_nonneg_left
     (le_add_of_le_of_nonneg (Real.sqrt_le_sqrt hca) (Real.sqrt_nonneg b)) (abs_nonneg _)
 
 /-- If `a ≤ b + c²`, then `√a ≤ √b + c`. -/
-theorem sqrt_le_sqrt_add {a b c : ℝ} (hb : 0 ≤ b) (hc : 0 ≤ c) (h : a ≤ b + c ^ 2) :
-    √a ≤ √b + c := by
-  refine Real.sqrt_le_iff.2 ⟨add_nonneg (Real.sqrt_nonneg _) hc, h.trans ?_⟩
-  have := mul_nonneg (Real.sqrt_nonneg b) hc
-  nlinarith [Real.sq_sqrt hb]
+theorem sqrt_le_sqrt_add {a b c : ℝ} (hc : 0 ≤ c) (h : a ≤ b + c ^ 2) : √a ≤ √b + c :=
+  (Real.sqrt_le_sqrt h).trans <|
+    (Real.sqrt_add_le_add_sqrt _ _).trans_eq (by rw [Real.sqrt_sq hc])
+
+/-- The square root of a quarter. -/
+private lemma sqrt_div_four {r : ℝ} (hr : 0 ≤ r) : √(r / 4) = √r / 2 := by
+  rw [Real.sqrt_div hr, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
 
 /-! ## Coordinates of a tangent ball
 
@@ -384,6 +397,14 @@ theorem height_sub_le {b y ν : Rn n} (hν : ‖ν‖ = 1) {r d : ℝ} (hr : 0 <
     mul_le_mul_of_nonneg_left (by linarith) (by linarith)
   nlinarith
 
+/-- A point belongs to the tangent ball of radius `r` if and only if the square of its distance to
+the normal line is less than `τ (2 r - τ)`, where `τ` is its height. -/
+theorem mem_ball_sub_smul_iff {b z ν : Rn n} (hν : ‖ν‖ = 1) {r : ℝ} (hr : 0 ≤ r) :
+    z ∈ ball (b - r • ν) r ↔
+      ‖b - z‖ ^ 2 - ⟪b - z, ν⟫ ^ 2 < ⟪b - z, ν⟫ * (2 * r - ⟪b - z, ν⟫) := by
+  rw [mem_ball, dist_eq_norm, ← sq_lt_sq₀ (norm_nonneg _) hr, sq_norm_sub_center b z hν r]
+  constructor <;> intro h <;> nlinarith
+
 /-! ## Heights -/
 
 /-- The height of the point of the inner normal at depth `d` is `d`. -/
@@ -404,9 +425,7 @@ theorem inner_sub_le_add_dist {b ν : Rn n} (hν : ‖ν‖ = 1) (x y : Rn n) :
 theorem abs_sqrt_sub_sqrt_le_of_quarter {r u v δ : ℝ} (hr : 0 < r) (hu : r / 4 ≤ u) (hv : 0 ≤ v)
     (h : |u - v| ≤ δ) : |√u - √v| ≤ 2 / √r * δ := by
   have h1 := abs_sqrt_sub_sqrt_le_div (by positivity : (0 : ℝ) < r / 4) hu hv
-  have h4 : √(r / 4) = √r / 2 := by
-    rw [Real.sqrt_div hr.le, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
-  rw [h4, div_div_eq_mul_div] at h1
+  rw [sqrt_div_four hr.le, div_div_eq_mul_div] at h1
   refine h1.trans ?_
   rw [div_mul_eq_mul_div, mul_comm 2]
   gcongr
@@ -419,9 +438,11 @@ theorem le_mul_of_quarter_le {r M δ : ℝ} (hr : 0 < r) (hM : 0 ≤ M) (h : r /
 
 /-! ## The distance of a ball in terms of the distance to the sphere -/
 
-/-- The height of the sphere as a function of the square root `s` of the distance to the boundary of
-the unit ball. -/
-private lemma abs_lift_sub_le {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hs1 : s ≤ 1) (ht1 : t ≤ 1) :
+/-- The function `s √(2 - s²)`, which is the height of the sphere as a function of the square root
+`s` of the distance to the boundary of the unit ball, is `2`-Lipschitz on `[0, 1]`; on `[0, 1/2]`
+it also increases distances. -/
+theorem abs_mul_sqrt_two_sub_sq_sub_le {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hs1 : s ≤ 1)
+    (ht1 : t ≤ 1) :
     |s * √(2 - s ^ 2) - t * √(2 - t ^ 2)| ≤ 2 * |s - t| ∧
       (s ≤ 1 / 2 → t ≤ 1 / 2 → |s - t| ≤ |s * √(2 - s ^ 2) - t * √(2 - t ^ 2)|) := by
   have hs2 : s ^ 2 ≤ 1 := pow_le_one₀ hs hs1
@@ -492,7 +513,7 @@ private lemma height_scaled_bounds {p x y : Rn n} {r : ℝ} (hr : 0 < r) (hx : x
     ring
   obtain ⟨hX, hX1⟩ := key x hx
   obtain ⟨hY, hY1⟩ := key y hy
-  obtain ⟨h1, h2⟩ := abs_lift_sub_le (by positivity) (by positivity) hX1 hY1
+  obtain ⟨h1, h2⟩ := abs_mul_sqrt_two_sub_sq_sub_le (by positivity) (by positivity) hX1 hY1
   rw [← hX, ← hY] at h1 h2
   have hdiff : |√(r - dist x p) / √r - √(r - dist y p) / √r| =
       |√(r - dist x p) - √(r - dist y p)| / √r := by
@@ -512,9 +533,7 @@ private lemma height_scaled_bounds {p x y : Rn n} {r : ℝ} (hr : 0 < r) (hx : x
     have h3 := h2 (hhalf _ h.1) (hhalf _ h.2)
     rw [div_le_iff₀ hsr, mul_comm] at h3
     exact h3.trans (le_add_of_nonneg_left (by positivity))
-  · have h4 : √(r / 4) = √r / 2 := by
-      rw [Real.sqrt_div hr.le, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
-    have h3 : |√(r - dist x p) - √(r - dist y p)| ≤ dist x y / √(r / 4) := by
+  · have h3 : |√(r - dist x p) - √(r - dist y p)| ≤ dist x y / √(r / 4) := by
       rcases not_and_or.1 h with h | h
       · refine (abs_sqrt_sub_sqrt_le_div (by positivity) (not_le.1 h).le
           (sub_nonneg.2 hy)).trans ?_
@@ -524,8 +543,14 @@ private lemma height_scaled_bounds {p x y : Rn n} {r : ℝ} (hr : 0 < r) (hx : x
           (sub_nonneg.2 hx)).trans ?_
         rw [abs_sub_comm]
         gcongr
-    rw [h4, div_div_eq_mul_div] at h3
+    rw [sqrt_div_four hr.le, div_div_eq_mul_div] at h3
     refine h3.trans (le_add_of_le_of_nonneg (le_of_eq (by ring)) (by positivity))
+
+/-- The affine map that sends the ball of centre `p` and radius `r` to the unit ball. -/
+theorem inv_smul_sub_mem_closedBall {p y : Rn n} {r : ℝ} (hr : 0 < r) (hy : y ∈ closedBall p r) :
+    r⁻¹ • (y - p) ∈ closedBall (0 : Rn n) 1 := by
+  rw [mem_closedBall_iff_norm] at hy
+  rwa [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hr.le, inv_mul_le_one₀ hr]
 
 /-- In the ball of centre `p` and radius `r` the anisotropic distance is comparable to
 `|x - y| + |√e x - √e y|`, where `e z = r - |z - p|` is the distance to the sphere. -/
@@ -537,12 +562,8 @@ theorem exists_ballDist_scaled_bounds {r : ℝ} (hr : 0 < r) :
           C * ballDist (r⁻¹ • (x - p)) (r⁻¹ • (y - p)) := by
   have hsr : 0 < √r := Real.sqrt_pos.2 hr
   refine ⟨2 / r + 4 / √r + r + 3 * √r, by positivity, fun p x y hx hy ↦ ?_⟩
-  have hmem : ∀ z ∈ closedBall p r, r⁻¹ • (z - p) ∈ closedBall (0 : Rn n) 1 := fun z hz ↦ by
-    rw [mem_closedBall_iff_norm] at hz
-    rwa [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos hr,
-      inv_mul_le_one₀ hr]
-  have hx' := hmem x hx
-  have hy' := hmem y hy
+  have hx' := inv_smul_sub_mem_closedBall hr hx
+  have hy' := inv_smul_sub_mem_closedBall hr hy
   obtain ⟨h1, h2⟩ := height_scaled_bounds hr hx hy
   have hd : dist (r⁻¹ • (x - p)) (r⁻¹ • (y - p)) = dist x y / r := by
     rw [dist_smul₀, dist_sub_right, norm_inv, Real.norm_eq_abs, abs_of_pos hr, inv_mul_eq_div]

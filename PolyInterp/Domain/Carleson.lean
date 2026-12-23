@@ -84,13 +84,13 @@ private lemma exists_abs_sub_le_of_isAdaptedBall (hn : 1 ≤ n) (hΩ : IsSmoothC
       setIntegral_scaledKernel_mul hn hφ hq p hr,
       setIntegral_scaledKernel_mul hn hφ hq p hr]
   set M : ℝ := Cs * (k * modelDist Ω x z) * domainSize Ω k x with hM
-  have hρ : 0 ≤ modelDist Ω x z := add_nonneg dist_nonneg (abs_nonneg _)
+  have hρ : 0 ≤ modelDist Ω x z := modelDist_nonneg _ _ _
   have : 0 ≤ M := by positivity
   have hg2 : ∫ y in ball p r, g y ^ 2 ≤ M ^ 2 * (CB * (domainSize Ω k x)⁻¹) := by
     have hle : ∀ y ∈ ball p r, g y ^ 2 ≤
         M ^ 2 * (1 / (1 + k * modelDist Ω x y) ^ γ₀) := by
       intro y hy
-      have hρy : 0 ≤ modelDist Ω x y := add_nonneg dist_nonneg (abs_nonneg _)
+      have hρy : 0 ≤ modelDist Ω x y := modelDist_nonneg _ _ _
       have h1 : (1 : ℝ) ≤ 1 + k * modelDist Ω x y :=
         le_add_of_nonneg_right (mul_nonneg hk0.le hρy)
       have ht := Real.one_le_rpow h1 hγ₀.le
@@ -141,7 +141,7 @@ theorem IsSmoothConvexDomain.exists_abs_sub_le (hn : 1 ≤ n) (hΩ : IsSmoothCon
   refine ⟨C₁ * C * (1 + √M), δ, by positivity, hδ, fun k hk p hp x hx y hy hxy ↦ ?_⟩
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hρ : 0 ≤ modelDist Ω x y := add_nonneg dist_nonneg (abs_nonneg _)
+  have hρ : 0 ≤ modelDist Ω x y := modelDist_nonneg _ _ _
   obtain ⟨a, b, z, ha, hb, hza, hzb, hxz, hyz⟩ :=
     hmid x hx y hy (hxy.trans ((div_le_self hδ.le hk1).trans (min_le_left _ _)))
   have hsmall : C * modelDist Ω x y ≤ δ₂ / k := by
@@ -197,7 +197,7 @@ theorem IsRieszFischer.exists_separated (hn : 1 ≤ n) (hΩ : IsSmoothConvexDoma
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   have hbΩ := hΛΩ k hb
   have hcΩ := hΛΩ k hc
-  have hρ0 : 0 ≤ modelDist Ω b c := add_nonneg dist_nonneg (abs_nonneg _)
+  have hρ0 : 0 ≤ modelDist Ω b c := modelDist_nonneg _ _ _
   suffices h : η / k ≤ modelDist Ω b c by
     refine le_trans ?_ (hcomp b hbΩ c hcΩ).1
     rw [mul_div_assoc]
@@ -301,7 +301,7 @@ private lemma exists_sq_le_lintegral (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain 
   have hV := domainSize_pos Ω hk x
   set w : Rn n → ℝ := fun y ↦ domainSize Ω k x / (1 + k * modelDist Ω x y) ^ γ with hw
   have hbase : ∀ y, (1 : ℝ) ≤ 1 + k * modelDist Ω x y := fun y ↦
-    le_add_of_nonneg_right (mul_nonneg hk0.le (add_nonneg dist_nonneg (abs_nonneg _)))
+    le_add_of_nonneg_right (mul_nonneg hk0.le (modelDist_nonneg _ _ _))
   have hw0 : ∀ y, 0 ≤ w y := fun y ↦
     div_nonneg hV.le (Real.rpow_nonneg (zero_le_one.trans (hbase y)) _)
   have hker := continuous_scaledKernel φ (2 * k) a r x
@@ -313,7 +313,7 @@ private lemma exists_sq_le_lintegral (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain 
     have ht : (1 + k * modelDist Ω x y) ^ γ ≤ (1 + (2 * k : ℕ) * modelDist Ω x y) ^ γ := by
       refine Real.rpow_le_rpow (zero_le_one.trans (hbase y)) ?_ hγ
       refine add_le_add le_rfl (mul_le_mul_of_nonneg_right ?_
-        (add_nonneg dist_nonneg (abs_nonneg _)))
+        (modelDist_nonneg _ _ _))
       exact_mod_cast (by omega : k ≤ 2 * k)
     have htpos := Real.rpow_pos_of_pos (one_pos.trans_le (hbase y)) γ
     have hL : scaledKernel φ (2 * k) a r x y ≤ D * w y := by
@@ -324,9 +324,8 @@ private lemma exists_sq_le_lintegral (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain 
       exact div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_left hV2 hC.le) htpos ht
     exact (mul_le_mul_of_nonneg_right hL (sq_nonneg _)).trans_eq (by ring)
   have hwc : ContinuousOn (fun y ↦ w y * (D * p y ^ 2)) univ := by
-    have hbd : Continuous fun y ↦ bdDist Ω y := continuous_infDist_pt _
     have hρ : Continuous fun y ↦ modelDist Ω x y :=
-      (continuous_const.dist continuous_id).add (continuous_const.sub hbd.sqrt).abs
+      (continuous_modelDist Ω).comp₂ continuous_const continuous_id
     have hden : Continuous fun y ↦ (1 + k * modelDist Ω x y) ^ γ :=
       (continuous_const.add (continuous_const.mul hρ)).rpow_const fun _ ↦ Or.inr hγ
     exact ((continuous_const.div hden fun y ↦

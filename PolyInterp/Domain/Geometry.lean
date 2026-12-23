@@ -10,9 +10,10 @@ public import PolyInterp.Domain.Frame
 /-!
 # The geometry of a smooth convex domain
 
-Interior tangent balls, supporting half-spaces and the anisotropic distance of a smooth bounded
-convex domain (Section 2.2 of the paper). The first part is adapted from
-`RealSampling/Convex/DomainGeometry.lean` of the project MR3805019. See `blueprint/E_domain.md`.
+The model distance `|x - y| + |√d(x) - √d(y)|` of a smooth bounded convex domain, the adapted
+balls in which it is comparable to the anisotropic distance of a ball, and the frame of nearest
+boundary points and normals (Section 2.2 of the paper). The interior balls and the supporting
+half-spaces are in `PolyInterp/Domain/Frame.lean`. See `blueprint/E_domain.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -24,39 +25,11 @@ namespace PolyInterp
 
 variable {n : ℕ} {Ω : Set (Rn n)}
 
-/-- A smooth convex domain is open. -/
-theorem IsSmoothConvexDomain.isOpen (hΩ : IsSmoothConvexDomain Ω) : IsOpen Ω := by
-  obtain ⟨σ, hσ, hΩσ, -⟩ := hΩ.exists_defining
-  exact hΩσ ▸ isOpen_lt hσ.continuous continuous_const
-
-/-- For the points of the domain, the distance to the boundary is the distance to the complement. -/
-theorem IsSmoothConvexDomain.bdDist_eq (hΩ : IsSmoothConvexDomain Ω) {x : Rn n}
-    (hx : x ∈ Ω) : bdDist Ω x = infDist x Ωᶜ := by
-  rcases Ωᶜ.eq_empty_or_nonempty with h | h
-  · rw [bdDist, h, compl_empty_iff.1 h, frontier_univ]
-  obtain ⟨b, hb, hbd⟩ := hΩ.isOpen.isClosed_compl.exists_infDist_eq_dist h x
-  have hsub : frontier Ω ⊆ Ωᶜ := by
-    rw [hΩ.isOpen.frontier_eq]
-    exact fun y hy ↦ hy.2
-  have hd0 : 0 < dist x b := dist_pos.2 fun h ↦ hb (h ▸ hx)
-  have hbf : b ∈ frontier Ω := by
-    rw [hΩ.isOpen.frontier_eq]
-    refine ⟨?_, hb⟩
-    refine closure_mono (ball_infDist_compl_subset : ball x (infDist x Ωᶜ) ⊆ Ω) ?_
-    rw [closure_ball x (hbd ▸ hd0.ne'), mem_closedBall, dist_comm, ← hbd]
-  refine le_antisymm ?_ (infDist_le_infDist_of_subset hsub ⟨b, hbf⟩)
-  exact hbd ▸ infDist_le_dist_of_mem hbf
-
 /-- The distance from a point of the domain to the boundary is positive. -/
 theorem IsSmoothConvexDomain.bdDist_pos (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) {x : Rn n}
     (hx : x ∈ Ω) : 0 < bdDist Ω x := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  have hne : Ωᶜ.Nonempty := by
-    rw [nonempty_compl]
-    rintro rfl
-    exact NormedSpace.unbounded_univ ℝ (Rn n) hΩ.isBounded
   rw [hΩ.bdDist_eq hx]
-  exact (hΩ.isOpen.isClosed_compl.notMem_iff_infDist_pos hne).1 (not_not.2 hx)
+  exact (hΩ.isOpen.isClosed_compl.notMem_iff_infDist_pos (hΩ.compl_nonempty hn)).1 (not_not.2 hx)
 
 /-- The distance to the boundary is a Lipschitz function. -/
 theorem abs_bdDist_sub_le (Ω : Set (Rn n)) (x y : Rn n) :
@@ -66,12 +39,70 @@ theorem abs_bdDist_sub_le (Ω : Set (Rn n)) (x y : Rn n) :
 
 /-- The square root of the distance to the boundary is Hölder continuous. -/
 theorem abs_sqrt_bdDist_sub_le (Ω : Set (Rn n)) (x y : Rn n) :
-    |√(bdDist Ω x) - √(bdDist Ω y)| ≤ √(dist x y) := by
-  have h := abs_le.1 (abs_bdDist_sub_le Ω x y)
-  rw [abs_sub_le_iff, sub_le_iff_le_add', sub_le_iff_le_add']
-  refine ⟨sqrt_le_sqrt_add infDist_nonneg (Real.sqrt_nonneg _) ?_,
-    sqrt_le_sqrt_add infDist_nonneg (Real.sqrt_nonneg _) ?_⟩ <;>
-  rw [Real.sq_sqrt dist_nonneg] <;> linarith [h.1, h.2]
+    |√(bdDist Ω x) - √(bdDist Ω y)| ≤ √(dist x y) :=
+  (Real.abs_sqrt_sub_sqrt_le _ _).trans (Real.sqrt_le_sqrt (abs_bdDist_sub_le Ω x y))
+
+/-- The distance to the boundary is a continuous function. -/
+theorem continuous_bdDist (Ω : Set (Rn n)) : Continuous (bdDist Ω) := continuous_infDist_pt _
+
+/-- The boundary of the domain is not empty. -/
+theorem IsSmoothConvexDomain.frontier_nonempty (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :
+    (frontier Ω).Nonempty := by
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  exact nonempty_frontier_iff.2
+    ⟨hΩ.nonempty, fun h ↦ NormedSpace.unbounded_univ ℝ (Rn n) (h ▸ hΩ.isBounded)⟩
+
+/-- The distance to the boundary is bounded on the domain by the diameter of the domain. -/
+theorem IsSmoothConvexDomain.bdDist_le_diam (hΩ : IsSmoothConvexDomain Ω) {x : Rn n}
+    (hx : x ∈ Ω) : bdDist Ω x ≤ diam (closure Ω) := by
+  rcases (frontier Ω).eq_empty_or_nonempty with h | ⟨b, hb⟩
+  · rw [bdDist, h, infDist_empty]
+    exact diam_nonneg
+  exact (infDist_le_dist_of_mem hb).trans
+    (dist_le_diam_of_mem hΩ.isBounded.closure (subset_closure hx) (frontier_subset_closure hb))
+
+/-- A ball contained in an open set bounds the distance to the boundary from below. -/
+theorem sub_dist_le_bdDist (ho : IsOpen Ω) (hf : (frontier Ω).Nonempty) {p : Rn n}
+    {R : ℝ} (hball : ball p R ⊆ Ω) (y : Rn n) : R - dist y p ≤ bdDist Ω y := by
+  refine (le_infDist hf).2 fun z hz ↦ ?_
+  rw [ho.frontier_eq] at hz
+  have hz' : R ≤ dist z p := not_lt.1 fun h ↦ hz.2 (hball h)
+  linarith [dist_triangle z y p, dist_comm y z]
+
+/-! ### The model distance -/
+
+/-- The model distance is nonnegative. -/
+theorem modelDist_nonneg (Ω : Set (Rn n)) (x y : Rn n) : 0 ≤ modelDist Ω x y :=
+  add_nonneg dist_nonneg (abs_nonneg _)
+
+/-- The Euclidean distance is at most the model distance. -/
+theorem dist_le_modelDist (Ω : Set (Rn n)) (x y : Rn n) : dist x y ≤ modelDist Ω x y :=
+  le_add_of_nonneg_right (abs_nonneg _)
+
+/-- The model distance from a point to itself is zero. -/
+theorem modelDist_self (Ω : Set (Rn n)) (x : Rn n) : modelDist Ω x x = 0 := by
+  simp [modelDist]
+
+/-- The model distance is symmetric. -/
+theorem modelDist_comm (Ω : Set (Rn n)) (x y : Rn n) : modelDist Ω x y = modelDist Ω y x := by
+  rw [modelDist, modelDist, dist_comm, abs_sub_comm]
+
+/-- The triangle inequality of the model distance. -/
+theorem modelDist_triangle (Ω : Set (Rn n)) (x y z : Rn n) :
+    modelDist Ω x z ≤ modelDist Ω x y + modelDist Ω y z := by
+  simp only [modelDist]
+  linarith [dist_triangle x y z,
+    abs_sub_le (√(bdDist Ω x)) (√(bdDist Ω y)) (√(bdDist Ω z))]
+
+/-- The model distance is a continuous function. -/
+theorem continuous_modelDist (Ω : Set (Rn n)) :
+    Continuous fun p : Rn n × Rn n ↦ modelDist Ω p.1 p.2 :=
+  continuous_dist.add (((continuous_bdDist Ω).comp continuous_fst).sqrt.sub
+    ((continuous_bdDist Ω).comp continuous_snd).sqrt).abs
+
+/-- The model distance is an anisotropic distance. -/
+theorem isAnisotropicDist_modelDist (Ω : Set (Rn n)) : IsAnisotropicDist Ω (modelDist Ω) :=
+  ⟨1, one_pos, fun x _ y _ ↦ by simp⟩
 
 /-- The supporting half-space at a boundary point nearest to `x`. -/
 theorem IsSmoothConvexDomain.exists_support (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) {x : Rn n}
@@ -109,6 +140,10 @@ theorem isSmoothConvexDomain_ball (n : ℕ) : IsSmoothConvexDomain (ball (0 : Rn
 /-- The anisotropic distance of the ball of centre `p` and radius `r`. -/
 def scaledDist (p : Rn n) (r : ℝ) (x y : Rn n) : ℝ := ballDist (r⁻¹ • (x - p)) (r⁻¹ • (y - p))
 
+/-- The scaled distance is nonnegative. -/
+theorem scaledDist_nonneg (p : Rn n) (r : ℝ) (x y : Rn n) : 0 ≤ scaledDist p r x y :=
+  (ballDist_mem_Icc _ _).1
+
 /-- The ball of centre `p` and radius `r` in `Ω` is adapted to the point `x`: the distance from `x`
 to its boundary is `min (r, d(x, ∂Ω))`, and in this ball the distances from `x`
 for the anisotropic distances of the ball and of `Ω` are comparable, with constant `C`. When `x` is
@@ -136,16 +171,8 @@ private lemma le_inner_of_ball_subset {b ν c : Rn n} {r : ℝ} (hr : 0 < r) (h�
 
 /-- The distance to the boundary of the centre of a ball in the domain is at least its radius. -/
 private lemma le_bdDist_of_ball_subset (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) {y : Rn n}
-    (hy : y ∈ Ω) {e : ℝ} (h : ball y e ⊆ Ω) : e ≤ bdDist Ω y := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  have hne : Ωᶜ.Nonempty := by
-    rw [nonempty_compl]
-    rintro rfl
-    exact NormedSpace.unbounded_univ ℝ (Rn n) hΩ.isBounded
-  rw [hΩ.bdDist_eq hy]
-  refine (le_infDist hne).2 fun z hz ↦ ?_
-  rw [dist_comm]
-  exact not_lt.1 fun hlt ↦ hz (h hlt)
+    {e : ℝ} (h : ball y e ⊆ Ω) : e ≤ bdDist Ω y := by
+  simpa using sub_dist_le_bdDist hΩ.isOpen (hΩ.frontier_nonempty hn) h y
 
 /-- The distance from the point of the inner normal at depth `d` to the centre of the tangent
 ball. -/
@@ -205,24 +232,23 @@ private lemma exists_isAdaptedBall_self (hΩ : IsSmoothConvexDomain Ω) {r : ℝ
 /-- Below half of the radius, the square root of the height exceeds `√e` at most by a multiple of
 the distance to the point of the axis, `e` being the distance to the sphere. -/
 private lemma sqrt_height_le_sqrt_ball {r d : ℝ} (hr : 0 < r) {x y b ν : Rn n} (hν : ‖ν‖ = 1)
-    (hxb : x = b - d • ν) (he : 0 ≤ r - dist y (b - r • ν)) (h : ⟪b - y, ν⟫ ≤ r / 2) :
+    (hxb : x = b - d • ν) (h : ⟪b - y, ν⟫ ≤ r / 2) :
     √⟪b - y, ν⟫ ≤ √(r - dist y (b - r • ν)) + √(2 / r) * dist x y := by
   have h1 := height_sub_le (d := d) hν hr h
   rw [← dist_eq_norm, ← dist_eq_norm, ← hxb, dist_comm y x] at h1
-  refine sqrt_le_sqrt_add he (by positivity) ?_
+  refine sqrt_le_sqrt_add (by positivity) ?_
   rw [mul_pow, Real.sq_sqrt (by positivity), div_mul_eq_mul_div]
   linarith
 
 /-- In the tangent ball, `√d` varies from a point of the axis at most as `|x - y| + |√e|`. -/
 private lemma abs_sqrt_bdDist_le_ball {r D A : ℝ} (hr : 0 < r) {x y b ν : Rn n} (hν : ‖ν‖ = 1)
-    (hxb : x = b - bdDist Ω x • ν) (hy : y ∈ ball (b - r • ν) r)
+    (hxb : x = b - bdDist Ω x • ν)
     (hed : r - dist y (b - r • ν) ≤ bdDist Ω y) (hdτ : bdDist Ω y ≤ ⟪b - y, ν⟫)
     (hyD : bdDist Ω y ≤ D) (hA1 : 1 ≤ A) (hAc : √(2 / r) ≤ A) (hAh : 2 / √r ≤ A)
     (hAD : 4 * √D / r ≤ A) :
     |√(bdDist Ω x) - √(bdDist Ω y)| ≤
       A * (dist x y + |√(bdDist Ω x) - √(r - dist y (b - r • ν))|) := by
-  have he0 : 0 ≤ r - dist y (b - r • ν) := sub_nonneg.2 (mem_ball.1 hy).le
-  have hτ := sqrt_height_le_sqrt_ball (y := y) hr hν hxb he0
+  have hτ := sqrt_height_le_sqrt_ball (y := y) hr hν hxb
   set e := r - dist y (b - r • ν)
   set d := bdDist Ω x
   set d' := bdDist Ω y
@@ -271,7 +297,7 @@ private lemma abs_sqrt_ball_le_modelDist {r A : ℝ} (hr : 0 < r) {x y b ν : Rn
     (hA1 : 1 ≤ A) (hAc : √(2 / r) ≤ A) (hAh : 2 / √r ≤ A) (hAr : 4 * √r / r ≤ A) :
     |√(bdDist Ω x) - √(r - dist y (b - r • ν))| ≤ A * modelDist Ω x y := by
   have he0 : 0 ≤ r - dist y (b - r • ν) := sub_nonneg.2 (mem_ball.1 hy).le
-  have hτ := sqrt_height_le_sqrt_ball (y := y) hr hν hxb he0
+  have hτ := sqrt_height_le_sqrt_ball (y := y) hr hν hxb
   set e := r - dist y (b - r • ν) with he
   set d := bdDist Ω x
   set d' := bdDist Ω y
@@ -323,17 +349,16 @@ private lemma exists_isAdaptedBall_tangent (hn : 1 ≤ n) (hΩ : IsSmoothConvexD
       x = b - bdDist Ω x • ν → ball (b - r • ν) r ⊆ Ω → (∀ y ∈ Ω, bdDist Ω y ≤ ⟪b - y, ν⟫) →
       bdDist Ω x < r → IsAdaptedBall Ω r C x (b - r • ν) := by
   obtain ⟨K, hK, hσ⟩ := exists_ballDist_scaled_bounds (n := n) hr
-  have hcl := hΩ.isBounded.closure
   set D := diam (closure Ω)
   set A := 1 + √(2 / r) + 2 / √r + 4 * √D / r + 4 * √r / r
   have hA0 : 0 ≤ A := by positivity
-  refine ⟨K * (1 + A), by positivity, fun x _ b ν hν hb hxb hball hsup hxr ↦ ?_⟩
+  refine ⟨K * (1 + A), by positivity, fun x _ b ν hν _ hxb hball hsup hxr ↦ ?_⟩
   have hdist : dist x (b - r • ν) = r - bdDist Ω x := dist_tangent_center hν hxb hxr.le
   have hex : r - dist x (b - r • ν) = bdDist Ω x := by rw [hdist, sub_sub_cancel]
-  have hD : ∀ z ∈ Ω, bdDist Ω z ≤ D := fun z hz ↦ (infDist_le_dist_of_mem hb).trans
-    (dist_le_diam_of_mem hcl (subset_closure hz) (frontier_subset_closure hb))
+  have hD : ∀ z ∈ Ω, bdDist Ω z ≤ D := fun z hz ↦ hΩ.bdDist_le_diam hz
   have hed : ∀ y ∈ ball (b - r • ν) r, r - dist y (b - r • ν) ≤ bdDist Ω y := fun y hy ↦
-    le_bdDist_of_ball_subset hn hΩ (hball hy) ((ball_subset_ball' (by linarith)).trans hball)
+    le_bdDist_of_ball_subset hn hΩ
+      ((ball_subset_ball' (by linarith [mem_ball.1 hy])).trans hball)
   have h1 : 0 ≤ √(2 / r) := Real.sqrt_nonneg _
   have h2 : 0 ≤ 2 / √r := by positivity
   have h3 : 0 ≤ 4 * √D / r := by positivity
@@ -344,15 +369,11 @@ private lemma exists_isAdaptedBall_tangent (hn : 1 ≤ n) (hΩ : IsSmoothConvexD
   refine isAdaptedBall_of_bounds hK.le hA0 hball (by rw [hex, min_eq_right hxr.le])
     (fun y hy ↦ hσ _ x y hxmem (ball_subset_closedBall hy)) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
   · rw [hex]
-    exact abs_sqrt_bdDist_le_ball (D := D) hr hν hxb hy (hed y hy) (hsup y (hball hy))
+    exact abs_sqrt_bdDist_le_ball (D := D) hr hν hxb (hed y hy) (hsup y (hball hy))
       (hD y (hball hy)) (by linarith) (by linarith) (by linarith) (by linarith)
   · rw [hex]
     exact abs_sqrt_ball_le_modelDist hr hν hxb hxr hy (hed y hy) (hsup y (hball hy))
       (by linarith) (by linarith) (by linarith) (by linarith)
-
-/-- The scaled distance is nonnegative. -/
-private lemma scaledDist_nonneg (p : Rn n) (r : ℝ) (x y : Rn n) : 0 ≤ scaledDist p r x y :=
-  (ballDist_mem_Icc _ _).1
 
 /-- The constant of an adapted ball may be increased. -/
 private lemma IsAdaptedBall.mono {r C C' : ℝ} {x p : Rn n} (h : IsAdaptedBall Ω r C x p)
@@ -362,7 +383,7 @@ private lemma IsAdaptedBall.mono {r C C' : ℝ} {x p : Rn n} (h : IsAdaptedBall 
   modelDist_le y hy := (h.modelDist_le y hy).trans
     (mul_le_mul_of_nonneg_right hC (scaledDist_nonneg _ _ _ _))
   scaledDist_le y hy := (h.scaledDist_le y hy).trans
-    (mul_le_mul_of_nonneg_right hC (add_nonneg dist_nonneg (abs_nonneg _)))
+    (mul_le_mul_of_nonneg_right hC (modelDist_nonneg _ _ _))
 
 /-- The tangent ball of fixed radius at the nearest boundary point is in the domain. -/
 private lemma exists_tangent_ball (hΩ : IsSmoothConvexDomain Ω) :
@@ -453,21 +474,14 @@ private lemma sqrt_height_le (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) {r :
     have h := inner_sub_le_add_dist (b := b) hν x y
     rw [inner_sub_of_eq hν hxb] at h
     linarith
-  have hd : 0 ≤ bdDist Ω y := infDist_nonneg
-  rcases le_or_gt 0 (r - dist y (b - r • ν)) with h3 | h3
-  · have h4 : r - dist y (b - r • ν) ≤ bdDist Ω y := by
-      rcases h3.eq_or_lt with h | h
-      · exact h ▸ hd
-      have hmem : y ∈ ball (b - r • ν) r := by
-        rw [mem_ball]
-        linarith
-      exact le_bdDist_of_ball_subset hn hΩ (hball hmem) ((ball_subset_ball' (by linarith)).trans
-        hball)
-    exact (sqrt_height_le_sqrt_ball hr hν hxb h3 hτ).trans
+  rcases le_or_gt 0 (r - dist y (b - r • ν)) with _ | h3
+  · have h4 : r - dist y (b - r • ν) ≤ bdDist Ω y :=
+      le_bdDist_of_ball_subset hn hΩ ((ball_subset_ball' (by linarith)).trans hball)
+    exact (sqrt_height_le_sqrt_ball hr hν hxb hτ).trans
       (add_le_add (Real.sqrt_le_sqrt h4) le_rfl)
   · have h1 := height_sub_le (d := bdDist Ω x) hν hr hτ
     rw [← dist_eq_norm, ← dist_eq_norm, ← hxb, dist_comm y x] at h1
-    refine (sqrt_le_sqrt_add le_rfl (by positivity) ?_).trans
+    refine (sqrt_le_sqrt_add (by positivity) ?_).trans
       (add_le_add (by rw [Real.sqrt_zero]; exact Real.sqrt_nonneg _) le_rfl)
     rw [mul_pow, Real.sq_sqrt (by positivity), div_mul_eq_mul_div]
     linarith
@@ -522,10 +536,7 @@ private lemma mem_tangent_balls_of_shift {r D : ℝ} (hr : 0 < r) {x y b b' ν �
       have h7 : η / 2 * r ≤ ⟪b - z, ν⟫ * (2 * r - ⟪b - z, ν⟫) :=
         mul_le_mul h2 (by linarith) hr.le (le_trans (by positivity) h2)
       nlinarith
-    rw [mem_ball, dist_eq_norm]
-    refine (sq_lt_sq₀ (norm_nonneg _) hr.le).1 ?_
-    rw [sq_norm_sub_center (b) z hν r]
-    nlinarith
+    exact (mem_ball_sub_smul_iff hν hr.le).2 ((h1.trans_eq (by ring)).trans_lt h5)
   · have e : z = b' - (bdDist Ω y + η) • ν' := by
       rw [hz]
       conv_lhs => arg 1; rw [hyb]
@@ -536,7 +547,7 @@ private lemma mem_tangent_balls_of_shift {r D : ℝ} (hr : 0 < r) {x y b b' ν �
     constructor <;> linarith
 
 /-- The model distance between two points at the Euclidean distance `9 D² / r`. -/
-private lemma modelDist_le_of_dist_eq {r D : ℝ} (hr : 0 < r) (hD : 0 ≤ D) (hD9 : D ≤ r / 9)
+theorem modelDist_le_of_dist_eq {r D : ℝ} (hr : 0 < r) (hD : 0 ≤ D) (hD9 : D ≤ r / 9)
     {y z : Rn n} (h : dist y z = 9 * D ^ 2 / r) :
     modelDist Ω y z ≤ (1 + 3 / √r) * D := by
   have h1 := abs_sqrt_bdDist_sub_le Ω y z
@@ -610,7 +621,7 @@ theorem IsSmoothConvexDomain.exists_mem_adaptedBall (hn : 1 ≤ n) (hΩ : IsSmoo
   have hδ0 : 0 < δ := lt_min (by positivity) (by positivity)
   refine ⟨r, C', δ, hr, by positivity, hδ0, fun x hx y hy hD ↦ ?_⟩
   set D := modelDist Ω x y with hDdef
-  have hD0 : 0 ≤ D := add_nonneg dist_nonneg (abs_nonneg _)
+  have hD0 : 0 ≤ D := modelDist_nonneg _ _ _
   have hxyD : dist x y ≤ D := le_add_of_nonneg_right (abs_nonneg _)
   have hD9 : D ≤ r / 9 := hD.trans (min_le_left _ _)
   have hDC : D * (C + 1) ≤ 1 :=
@@ -623,8 +634,7 @@ theorem IsSmoothConvexDomain.exists_mem_adaptedBall (hn : 1 ≤ n) (hΩ : IsSmoo
         z ∈ ball p r ∧ z ∈ ball q r ∧ modelDist Ω x z ≤ C' * D ∧ modelDist Ω y z ≤ C' * D := by
     intro p q hp hq h1 h2
     refine ⟨p, q, y, hp.mono hCC, hq.mono hCC, h1, h2, le_mul_of_one_le_left hD0 h1C, ?_⟩
-    have : modelDist Ω y y = 0 := by simp [modelDist]
-    rw [this]
+    rw [modelDist_self]
     positivity
   have hself : ∀ (w p : Rn n), IsAdaptedBall Ω r C w p → w ∈ Ω → w ∈ ball p r := by
     intro w p h hw
@@ -665,9 +675,7 @@ theorem IsSmoothConvexDomain.exists_mem_adaptedBall (hn : 1 ≤ n) (hΩ : IsSmoo
   have hyz := modelDist_le_of_dist_eq (Ω := Ω) hr hDpos.le hD9 hyz
   refine ⟨_, _, z, hp.mono hCC, hq.mono hCC, hzp, hzq, ?_,
     hyz.trans (mul_le_mul_of_nonneg_right (by linarith) hD0)⟩
-  have htri : modelDist Ω x z ≤ D + modelDist Ω y z := by
-    simp only [hDdef, modelDist]
-    linarith [dist_triangle x y z, abs_sub_le (√(bdDist Ω x)) (√(bdDist Ω y)) (√(bdDist Ω z))]
+  have htri : modelDist Ω x z ≤ D + modelDist Ω y z := modelDist_triangle Ω x y z
   refine htri.trans ((add_le_add le_rfl hyz).trans ?_)
   rw [show D + (1 + 3 / √r) * D = (2 + 3 / √r) * D by ring]
   exact mul_le_mul_of_nonneg_right (by linarith) hD0

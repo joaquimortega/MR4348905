@@ -24,8 +24,6 @@ one. See `blueprint/F_riemannian.md`.
   derivative is at most a constant times the speed everywhere. No subdivision of `[0, 1]` is needed.
 * Upper bound: the cases on `d(x)` and `|x - y|` use the radius of `exists_frame`, which may be
   larger than the radius `r` of the metric.
-* The concavity of `d` on `Ω` and the bound `R - |y - p| ≤ d(y)` for a ball `B(p, R) ⊆ Ω` are
-  not among the statements of `Domain/Geometry`; they are proved here.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -38,14 +36,6 @@ namespace PolyInterp
 variable {n : ℕ} {Ω : Set (Rn n)}
 
 /-! ### The distance to the boundary -/
-
-/-- A ball contained in an open set bounds the distance to the boundary from below. -/
-private theorem sub_dist_le_bdDist (ho : IsOpen Ω) (hf : (frontier Ω).Nonempty) {p : Rn n}
-    {R : ℝ} (hball : ball p R ⊆ Ω) (y : Rn n) : R - dist y p ≤ bdDist Ω y := by
-  refine (le_infDist hf).2 fun z hz ↦ ?_
-  rw [ho.frontier_eq] at hz
-  have hz' : R ≤ dist z p := not_lt.1 fun h ↦ hz.2 (hball h)
-  linarith [dist_triangle z y p, dist_comm y z]
 
 /-- The distance to the boundary is concave on a convex domain. -/
 private theorem IsSmoothConvexDomain.concaveOn_bdDist (hΩ : IsSmoothConvexDomain Ω)
@@ -156,28 +146,17 @@ private theorem IsSmoothConvexDomain.exists_lipschitzOnWith_sqrt_bdDist (hn : 1 
   rw [uIcc_of_le zero_le_one]
   obtain ⟨K, hK⟩ := hγ.contDiffOn.exists_lipschitzOnWith (s := Icc (0 : ℝ) 1) one_ne_zero
     (convex_Icc 0 1) isCompact_Icc
-  have hd : Continuous (bdDist Ω) := continuous_infDist_pt _
+  have hd := continuous_bdDist Ω
   obtain ⟨θ₀, hθ₀, hmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 zero_le_one)
     (hd.comp hγ.continuous).continuousOn
   set δ := bdDist Ω (γ θ₀)
   have hδ : 0 < δ := hΩ.bdDist_pos hn (hmem θ₀ hθ₀)
-  refine ⟨Real.toNNReal (K / (2 * √δ)), LipschitzOnWith.of_dist_le_mul fun a ha c hc ↦ ?_⟩
-  have h1 : δ ≤ bdDist Ω (γ a) := hmin ha
-  have h2 : δ ≤ bdDist Ω (γ c) := hmin hc
-  have h3 : |bdDist Ω (γ a) - bdDist Ω (γ c)| ≤ K * dist a c :=
+  refine ⟨Real.toNNReal (K / √δ), LipschitzOnWith.of_dist_le_mul fun a ha c hc ↦ ?_⟩
+  have h : |bdDist Ω (γ a) - bdDist Ω (γ c)| ≤ K * dist a c :=
     (abs_bdDist_sub_le Ω _ _).trans (hK.dist_le_mul a ha c hc)
-  have h4 : |√(bdDist Ω (γ a)) - √(bdDist Ω (γ c))| * (2 * √δ)
-      ≤ |bdDist Ω (γ a) - bdDist Ω (γ c)| := by
-    have e : bdDist Ω (γ a) - bdDist Ω (γ c)
-        = (√(bdDist Ω (γ a)) - √(bdDist Ω (γ c)))
-          * (√(bdDist Ω (γ a)) + √(bdDist Ω (γ c))) := by
-      linear_combination -(Real.sq_sqrt (hδ.le.trans h1)) + Real.sq_sqrt (hδ.le.trans h2)
-    rw [e, abs_mul, abs_of_nonneg (show 0 ≤ √(bdDist Ω (γ a)) + √(bdDist Ω (γ c)) by
-      positivity), two_mul]
-    gcongr
-  rw [Real.dist_eq, Real.coe_toNNReal _ (by positivity), div_mul_eq_mul_div,
-    le_div_iff₀ (by positivity)]
-  exact h4.trans h3
+  rw [Real.dist_eq, Real.coe_toNNReal _ (by positivity), div_mul_eq_mul_div]
+  exact (abs_sqrt_sub_sqrt_le_div hδ (hmin ha) infDist_nonneg).trans
+    (div_le_div_of_nonneg_right h (Real.sqrt_nonneg _))
 
 /-- The integral of the absolute value of the derivative of a concave function. -/
 private theorem exists_integral_abs_deriv_eq {u : ℝ → ℝ} {K : ℝ≥0}
@@ -253,6 +232,7 @@ private structure IsGluing (Ω : Set (Rn n)) (r s t : ℝ) (χ : Rn n → ℝ) (
 
 variable {r s t : ℝ} {χ : Rn n → ℝ} {ν : Rn n → Rn n}
 
+/-- On `Ω` the glued metric is the Euclidean one plus a multiple of the normal component. -/
 private theorem IsGluing.gluedMetric_eq (h : IsGluing Ω r s t χ ν) {x : Rn n} (hx : x ∈ Ω)
     (v : Rn n) : gluedMetric Ω r χ x v = ‖v‖ ^ 2 + normalWeight Ω r χ x * ⟪ν x, v⟫ ^ 2 := by
   rcases lt_or_ge (bdDist Ω x) r with hd | hd
@@ -261,6 +241,7 @@ private theorem IsGluing.gluedMetric_eq (h : IsGluing Ω r s t χ ν) {x : Rn n}
   · rw [gluedMetric, normalWeight, h.eq_zero x hx (h.s_lt.le.trans hd)]
     ring
 
+/-- The weight of the normal direction is nonnegative. -/
 private theorem IsGluing.normalWeight_nonneg (h : IsGluing Ω r s t χ ν) {x : Rn n}
     (hx : x ∈ Ω) : 0 ≤ normalWeight Ω r χ x := by
   rcases lt_or_ge (bdDist Ω x) s with hd | hd
@@ -270,6 +251,7 @@ private theorem IsGluing.normalWeight_nonneg (h : IsGluing Ω r s t χ ν) {x : 
     nlinarith
   · simp [normalWeight, h.eq_zero x hx hd]
 
+/-- The weight of the normal direction is at most `r / d(x, ∂Ω)`. -/
 private theorem IsGluing.normalWeight_le (h : IsGluing Ω r s t χ ν) {x : Rn n}
     (hd0 : 0 < bdDist Ω x) (hd : bdDist Ω x < r) :
     normalWeight Ω r χ x ≤ r / bdDist Ω x := by
@@ -282,6 +264,8 @@ private theorem IsGluing.normalWeight_le (h : IsGluing Ω r s t χ ν) {x : Rn n
   rw [normalWeight, ← hdd]
   exact (mul_le_of_le_one_left (div_nonneg (sq_nonneg _) hden.le) (h.mem_Icc x).2).trans hA
 
+/-- Near the boundary the weight of the normal direction is at least
+`(r - s)² / (2 r d(x, ∂Ω))`. -/
 private theorem IsGluing.le_normalWeight (h : IsGluing Ω r s t χ ν) {x : Rn n} (hx : x ∈ Ω)
     (hd0 : 0 < bdDist Ω x) (hd : bdDist Ω x ≤ t) :
     (r - s) ^ 2 / (2 * r * bdDist Ω x) ≤ normalWeight Ω r χ x := by
@@ -294,12 +278,13 @@ private theorem IsGluing.le_normalWeight (h : IsGluing Ω r s t χ ν) {x : Rn n
   · exact pow_le_pow_left₀ (by linarith) (by linarith) 2
   · nlinarith
 
+/-- The speed of a `C¹` curve of `Ω`, for the glued metric, is continuous. -/
 private theorem IsGluing.continuousOn (h : IsGluing Ω r s t χ ν) (hn : 1 ≤ n)
     (hΩ : IsSmoothConvexDomain Ω) {γ : ℝ → Rn n} (hγ : ContDiff ℝ 1 γ)
     (hmem : ∀ θ ∈ Icc (0 : ℝ) 1, γ θ ∈ Ω) :
     ContinuousOn (fun θ ↦ √(gluedMetric Ω r χ (γ θ) (deriv γ θ))) (Icc 0 1) := by
   have hv : Continuous (deriv γ) := hγ.continuous_deriv le_rfl
-  have hd : Continuous (bdDist Ω) := continuous_infDist_pt _
+  have hd := continuous_bdDist Ω
   refine ContinuousOn.sqrt (ContinuousOn.congr (f := fun θ ↦ ‖deriv γ θ‖ ^ 2 +
     normalWeight Ω r χ (γ θ) * ⟪ν (γ θ), deriv γ θ⟫ ^ 2) ?_
     fun θ hθ ↦ h.gluedMetric_eq (hmem θ hθ) _)
@@ -422,6 +407,15 @@ private theorem IsGluing.modelDist_le (h : IsGluing Ω r s t χ ν) (hn : 1 ≤ 
   rw [modelDist, add_mul, one_mul]
   exact add_le_add h1 h2
 
+/-- The parametrization of a segment is smooth. -/
+private lemma contDiff_lineMap (x y : Rn n) :
+    ContDiff ℝ 1 (AffineMap.lineMap x y : ℝ → Rn n) := by
+  have e : (AffineMap.lineMap x y : ℝ → Rn n) = fun θ : ℝ ↦ θ • (y - x) + x := by
+    funext θ
+    simp [AffineMap.lineMap_apply_module']
+  rw [e]
+  fun_prop
+
 /-- The length of a segment is at most its Euclidean length plus the variation of `√d`. -/
 private theorem IsGluing.exists_integral_segment_le (h : IsGluing Ω r s t χ ν) (hn : 1 ≤ n)
     (hΩ : IsSmoothConvexDomain Ω) (hf : (frontier Ω).Nonempty) {x y : Rn n} (hx : x ∈ Ω)
@@ -433,12 +427,7 @@ private theorem IsGluing.exists_integral_segment_le (h : IsGluing Ω r s t χ ν
           - √(bdDist Ω x) - √(bdDist Ω y)) := by
   set γ : ℝ → Rn n := ⇑(AffineMap.lineMap (k := ℝ) x y) with hγdef
   set u := fun θ ↦ √(bdDist Ω (γ θ))
-  have hγ : ContDiff ℝ 1 γ := by
-    have e : γ = fun θ : ℝ ↦ θ • (y - x) + x := by
-      funext θ
-      simp [hγdef, AffineMap.lineMap_apply_module']
-    rw [e]
-    fun_prop
+  have hγ : ContDiff ℝ 1 γ := contDiff_lineMap x y
   have hmem : ∀ θ ∈ Icc (0 : ℝ) 1, γ θ ∈ Ω := fun θ hθ ↦ hΩ.convex.lineMap_mem hx hy hθ
   have hv : ∀ θ, deriv γ θ = y - x := fun θ ↦ AffineMap.hasDerivAt_lineMap.deriv
   obtain ⟨K, hK⟩ := hΩ.exists_lipschitzOnWith_sqrt_bdDist hn hγ hmem
@@ -505,7 +494,7 @@ private theorem IsSmoothConvexDomain.exists_sqrt_bdDist_segment_le (hΩ : IsSmoo
     ∃ A : ℝ, 0 < A ∧ ∀ x ∈ Ω, ∀ y ∈ Ω, ∀ m ∈ Icc (0 : ℝ) 1,
       √(bdDist Ω (AffineMap.lineMap x y m))
         ≤ max √(bdDist Ω x) √(bdDist Ω y) + A * dist x y := by
-  have hd : Continuous (bdDist Ω) := continuous_infDist_pt _
+  have hd := continuous_bdDist Ω
   obtain ⟨M, hM⟩ := hΩ.isBounded.isCompact_closure.bddAbove_image hd.continuousOn
   set A := C + 2 / √R + 4 * √M / R
   have h2R : (0 : ℝ) ≤ 2 / √R := by positivity
@@ -559,30 +548,10 @@ private theorem IsSmoothConvexDomain.exists_sqrt_bdDist_segment_le (hΩ : IsSmoo
     · exact (hE1 x hx y hy hdx hxy).trans (by gcongr; exact le_max_right _ _)
   · refine key (2 / √R) (by linarith) ?_
     refine le_trans ?_ (add_le_add_left (le_max_left _ _) _)
-    rcases le_or_gt (bdDist Ω z) (bdDist Ω x) with hle | hlt
-    · exact le_add_of_le_of_nonneg (Real.sqrt_le_sqrt hle) (mul_nonneg h2R dist_nonneg)
-    have h1 : √R / 2 ≤ √(bdDist Ω x) := by
-      refine Real.le_sqrt_of_sq_le ?_
-      rw [div_pow, Real.sq_sqrt hR.le]
-      linarith
-    have h2 : √(bdDist Ω x) ≤ √(bdDist Ω z) := Real.sqrt_le_sqrt hlt.le
-    have h3 : (√(bdDist Ω z) - √(bdDist Ω x)) * (√(bdDist Ω z) + √(bdDist Ω x))
-        = bdDist Ω z - bdDist Ω x := by
-      have a : √(bdDist Ω z) ^ 2 = bdDist Ω z := Real.sq_sqrt infDist_nonneg
-      have c : √(bdDist Ω x) ^ 2 = bdDist Ω x := Real.sq_sqrt infDist_nonneg
-      linear_combination a - c
-    have h4 : bdDist Ω z - bdDist Ω x ≤ dist x y :=
-      (le_abs_self _).trans ((abs_bdDist_sub_le Ω z x).trans hzx)
-    have h5 : (√(bdDist Ω z) - √(bdDist Ω x)) * √R ≤ dist x y := by
-      refine (mul_le_mul_of_nonneg_left ?_ (sub_nonneg.2 h2)).trans (h3.le.trans h4)
-      linarith
-    have h6 : √(bdDist Ω z) - √(bdDist Ω x) ≤ dist x y / √R :=
-      (le_div_iff₀ (Real.sqrt_pos.2 hR)).2 h5
-    have h7 : dist x y / √R ≤ 2 / √R * dist x y := by
-      rw [div_mul_eq_mul_div]
-      gcongr
-      linarith [dist_nonneg (x := x) (y := y)]
-    linarith
+    have h1 : |√(bdDist Ω x) - √(bdDist Ω z)| ≤ 2 / √R * dist x y :=
+      abs_sqrt_sub_sqrt_le_of_quarter hR hdx infDist_nonneg
+        ((abs_bdDist_sub_le Ω x z).trans (by rwa [dist_comm]))
+    linarith [(abs_le.1 h1).1]
 
 /-! ### The distances -/
 
@@ -630,21 +599,16 @@ theorem IsSmoothConvexDomain.isAnisotropicDist_gluedDist (hn : 1 ≤ n)
   have hB0 : 0 < B := by positivity
   refine ⟨K + B, add_pos hK0 hB0, fun x hx y hy ↦ ?_⟩
   have hf : (frontier Ω).Nonempty := ⟨b x, (hframe x hx).2.1⟩
-  have hρ : 0 ≤ modelDist Ω x y := add_nonneg dist_nonneg (abs_nonneg _)
+  have hρ : 0 ≤ modelDist Ω x y := modelDist_nonneg _ _ _
   set S := {L | ∃ γ : ℝ → Rn n, ContDiff ℝ 1 γ ∧ γ 0 = x ∧ γ 1 = y ∧
     (∀ θ ∈ Icc (0 : ℝ) 1, γ θ ∈ Ω) ∧
     L = ∫ θ in (0 : ℝ)..1, √(gluedMetric Ω r χ (γ θ) (deriv γ θ))}
   have hglued : gluedDist Ω r χ x y = sInf S := rfl
-  set γ : ℝ → Rn n := ⇑(AffineMap.lineMap (k := ℝ) x y) with hγdef
+  set γ : ℝ → Rn n := ⇑(AffineMap.lineMap (k := ℝ) x y)
   set I := ∫ θ in (0 : ℝ)..1, √(gluedMetric Ω r χ (γ θ) (deriv γ θ))
   have hIS : I ∈ S := by
-    refine ⟨γ, ?_, AffineMap.lineMap_apply_zero x y, AffineMap.lineMap_apply_one x y,
-      fun θ hθ ↦ hΩ.convex.lineMap_mem hx hy hθ, rfl⟩
-    have e : γ = fun θ : ℝ ↦ θ • (y - x) + x := by
-      funext θ
-      simp [hγdef, AffineMap.lineMap_apply_module']
-    rw [e]
-    fun_prop
+    exact ⟨γ, contDiff_lineMap x y, AffineMap.lineMap_apply_zero x y,
+      AffineMap.lineMap_apply_one x y, fun θ hθ ↦ hΩ.convex.lineMap_mem hx hy hθ, rfl⟩
   have hbdd : BddBelow S := by
     refine ⟨0, fun L ⟨_, _, _, _, _, hL⟩ ↦ hL ▸ ?_⟩
     exact intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ Real.sqrt_nonneg _

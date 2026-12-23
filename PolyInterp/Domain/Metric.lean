@@ -36,10 +36,6 @@ theorem domainSize_pos (Ω : Set (Rn n)) {k : ℕ} (hk : 1 ≤ k) (x : Rn n) :
   unfold domainSize
   positivity
 
-/-- A ball of a distance on `S` is a subset of `S`. -/
-private lemma distBall_subset (ρ : Rn n → Rn n → ℝ) (S : Set (Rn n)) (x : Rn n) (t : ℝ) :
-    distBall ρ S x t ⊆ S := sep_subset _ _
-
 /-- The volume of the balls of the anisotropic distance of the ball of centre `p` and radius `r`:
 the estimate (3.8) for `a = 1 / 2`, scaled. -/
 private lemma exists_volume_scaledDist_bounds (hn : 1 ≤ n) {r : ℝ} (hr : 0 < r) :
@@ -51,18 +47,15 @@ private lemma exists_volume_scaledDist_bounds (hn : 1 ≤ n) {r : ℝ} (hr : 0 <
   obtain ⟨C, hC, h⟩ := exists_ballMeasure_distBall_bounds (n := n) (a := 1 / 2) hn (by norm_num)
   have hrn : 0 < r ^ n := pow_pos hr n
   refine ⟨C * (r ^ n + (r ^ n)⁻¹), by positivity, fun p x hx ρ hρ hρ1 ↦ ?_⟩
-  set x' := r⁻¹ • (x - p) with hx'
-  have hmem : x' ∈ closedBall (0 : Rn n) 1 := by
-    rw [mem_closedBall_iff_norm] at hx
-    rwa [mem_closedBall_zero_iff, hx', norm_smul, norm_inv, Real.norm_eq_abs, abs_of_pos hr,
-      inv_mul_le_one₀ hr]
+  set x' := r⁻¹ • (x - p)
+  have hmem : x' ∈ closedBall (0 : Rn n) 1 := inv_smul_sub_mem_closedBall hr hx
   obtain ⟨h1, h2⟩ := h x' hmem ρ hρ (hρ1.trans (by linarith [Real.pi_gt_three]))
   set B := distBall ballDist (closedBall (0 : Rn n) 1) x' ρ with hB
   have hμ : (ballMeasure n (1 / 2)).real B = volume.real B := by
     have : ballMeasure n (1 / 2) = volume.restrict (closedBall 0 1) := by
       simp [ballMeasure]
     rw [this, measureReal_def, measureReal_def,
-      Measure.restrict_eq_self _ (distBall_subset _ _ _ _)]
+      Measure.restrict_eq_self _ (show B ⊆ closedBall 0 1 from sep_subset _ _)]
   have himg : {y ∈ closedBall p r | scaledDist p r x y < ρ} = p +ᵥ r • B := by
     ext y
     rw [mem_vadd_set_iff_neg_vadd_mem, mem_smul_set_iff_inv_smul_mem₀ hr.ne', vadd_eq_add,
@@ -142,7 +135,7 @@ private lemma exists_le_volume_distBall (hn : 1 ≤ n) (hΩ : IsSmoothConvexDoma
   have h2 : volume.real {y ∈ closedBall p r | scaledDist p r x y < ρ'} ≤
       volume.real (distBall (modelDist Ω) Ω x ρ) := by
     have hfin : volume (distBall (modelDist Ω) Ω x ρ) ≠ ⊤ :=
-      ((hΩ.isBounded.subset (distBall_subset _ _ _ _)).measure_lt_top).ne
+      ((hΩ.isBounded.subset (sep_subset _ _)).measure_lt_top).ne
     refine ENNReal.toReal_mono hfin (measure_mono_ae ?_)
     have hs : ∀ᵐ y : Rn n, y ∉ sphere p r := by
       have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
@@ -167,14 +160,7 @@ private lemma exists_le_volume_distBall (hn : 1 ≤ n) (hΩ : IsSmoothConvexDoma
       rcases le_total r (bdDist Ω x) with h6 | h6
       · rw [min_eq_left h6] at h5
         have h7 : 1 ≤ h := le_of_mul_le_mul_right (by rwa [one_mul]) hsr
-        have hne : (frontier Ω).Nonempty := by
-          have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-          refine nonempty_frontier_iff.2 ⟨⟨x, hx⟩, fun h ↦ ?_⟩
-          exact NormedSpace.unbounded_univ ℝ (Rn n) (h ▸ hΩ.isBounded)
-        obtain ⟨b, hb⟩ := hne
-        have hDx : bdDist Ω x ≤ D := (infDist_le_dist_of_mem hb).trans
-          (dist_le_diam_of_mem hΩ.isBounded.closure (subset_closure hx)
-            (frontier_subset_closure hb))
+        have hDx : bdDist Ω x ≤ D := hΩ.bdDist_le_diam hx
         have h8 : √D ≤ A := by
           have : 0 ≤ 1 + √r + C' := by positivity
           linarith
@@ -204,7 +190,7 @@ private lemma exists_le_volume_distBall (hn : 1 ≤ n) (hΩ : IsSmoothConvexDoma
 gives a point of the tangent ball of `x` which is still at model distance `O(ρ)` from `x`. -/
 private lemma shift_mem_ball {r ρ : ℝ} (hr : 0 < r) {x y b ν : Rn n} (hν : ‖ν‖ = 1)
     (hxb : x = b - bdDist Ω x • ν) (hρ : 0 < ρ) (hρ9 : ρ ≤ r / 9) (hxr : bdDist Ω x < r / 2)
-    (hsub : ball (b - r • ν) r ⊆ Ω) (hsup : bdDist Ω y ≤ ⟪b - y, ν⟫)
+    (hsup : bdDist Ω y ≤ ⟪b - y, ν⟫)
     (hxy : modelDist Ω x y < ρ) :
     -((9 * ρ ^ 2 / r) • ν) + y ∈ ball (b - r • ν) r ∧
       modelDist Ω x (-((9 * ρ ^ 2 / r) • ν) + y) ≤ (3 + 3 / √r) * ρ := by
@@ -215,8 +201,6 @@ private lemma shift_mem_ball {r ρ : ℝ} (hr : 0 < r) {x y b ν : Rn n} (hν : 
     nlinarith
   set z := -(η • ν) + y with hz
   have hdxy : dist x y < ρ := (le_add_of_nonneg_right (abs_nonneg _)).trans_lt hxy
-  have hsxy : |√(bdDist Ω x) - √(bdDist Ω y)| < ρ :=
-    (le_add_of_nonneg_left dist_nonneg).trans_lt hxy
   have hτz : ⟪b - z, ν⟫ = ⟪b - y, ν⟫ + η := by
     rw [show b - z = (b - y) + η • ν by rw [hz]; abel, inner_add_left,
       real_inner_smul_left, real_inner_self_eq_norm_sq, hν]
@@ -231,7 +215,7 @@ private lemma shift_mem_ball {r ρ : ℝ} (hr : 0 < r) {x y b ν : Rn n} (hν : 
     ring
   have hs : ‖b - z‖ ^ 2 - ⟪b - z, ν⟫ ^ 2 ≤ ρ ^ 2 := by
     rw [horth]
-    refine (sq_tangent_le_sq_norm (b) y hν (bdDist Ω x)).trans ?_
+    refine (sq_tangent_le_sq_norm b y hν (bdDist Ω x)).trans ?_
     rw [← hxb, ← dist_eq_norm, dist_comm]
     exact pow_le_pow_left₀ dist_nonneg hdxy.le 2
   have hzb : z ∈ ball (b - r • ν) r := by
@@ -245,26 +229,14 @@ private lemma shift_mem_ball {r ρ : ℝ} (hr : 0 < r) {x y b ν : Rn n} (hν : 
         mul_le_mul h2 (by linarith) hr.le (hη0.le.trans h2)
       have : 0 < ρ ^ 2 := by positivity
       linarith
-    rw [mem_ball, dist_eq_norm]
-    refine (sq_lt_sq₀ (norm_nonneg _) hr.le).1 ?_
-    rw [sq_norm_sub_center (b) z hν r]
-    nlinarith
-  have : z ∈ Ω := hsub hzb
+    exact (mem_ball_sub_smul_iff hν hr.le).2 (hs.trans_lt h5)
   have hyz : dist y z = η := by
     rw [dist_eq_norm, hz, show y - (-(η • ν) + y) = η • ν by abel, norm_smul, hν, mul_one,
       Real.norm_eq_abs, abs_of_pos hη0]
-  have hsyz : |√(bdDist Ω y) - √(bdDist Ω z)| ≤ 3 / √r * ρ := by
-    have h1 := abs_sqrt_bdDist_sub_le Ω y z
-    rw [hyz] at h1
-    refine h1.trans_eq ?_
-    rw [hη, Real.sqrt_div (by positivity), show (9 : ℝ) * ρ ^ 2 = (3 * ρ) ^ 2 by ring,
-      Real.sqrt_sq (by positivity), div_mul_eq_mul_div]
-  have hmod : modelDist Ω x z ≤ (3 + 3 / √r) * ρ := by
-    have h1 : dist x z ≤ dist x y + η := hyz ▸ dist_triangle x y z
-    have h2 := abs_sub_le (√(bdDist Ω x)) (√(bdDist Ω y)) (√(bdDist Ω z))
-    rw [modelDist, add_mul]
-    linarith
-  exact ⟨hzb, hmod⟩
+  refine ⟨hzb, ?_⟩
+  have h1 := modelDist_le_of_dist_eq (Ω := Ω) hr hρ.le hρ9 hyz
+  have h2 := modelDist_triangle Ω x y z
+  linarith
 
 /-- The upper bound for the volume of the balls with small radius, centred near the boundary:
 the translation by `-η ν` sends them into the anisotropic balls of the tangent ball. -/
@@ -299,7 +271,7 @@ private lemma exists_volume_distBall_le_near (hn : 1 ≤ n) (hΩ : IsSmoothConve
   set T := {z ∈ closedBall p r | scaledDist p r x z < 2 * L * ρ}
   have hsub : distBall (modelDist Ω) Ω x ρ ⊆ (fun y ↦ -((9 * ρ ^ 2 / r) • ν x) + y) ⁻¹' T := by
     rintro y ⟨hy, hxy⟩
-    obtain ⟨hzb, hmod⟩ := shift_mem_ball hr hν hxb hρ hρ9 hxr hp.subset (hsup y hy) hxy
+    obtain ⟨hzb, hmod⟩ := shift_mem_ball hr hν hxb hρ hρ9 hxr (hsup y hy) hxy
     set z := -((9 * ρ ^ 2 / r) • ν x) + y
     refine ⟨ball_subset_closedBall hzb, ?_⟩
     have h1 := (hp.scaledDist_le z hzb).trans (mul_le_mul_of_nonneg_left hmod hC₁.le)
@@ -381,7 +353,7 @@ theorem IsSmoothConvexDomain.exists_volume_distBall_bounds (hn : 1 ≤ n)
 private lemma domainSize_le_mul (Ω : Set (Rn n)) {k : ℕ} (hk : 1 ≤ k) (x y : Rn n) :
     domainSize Ω k y ≤ domainSize Ω k x * (1 + k * modelDist Ω x y) := by
   have : (0 : ℝ) < k := by exact_mod_cast hk
-  have hρ : 0 ≤ modelDist Ω x y := add_nonneg dist_nonneg (abs_nonneg _)
+  have hρ : 0 ≤ modelDist Ω x y := modelDist_nonneg _ _ _
   have h1 : √(bdDist Ω x) ≤ √(bdDist Ω y) + modelDist Ω x y := by
     have h := (le_abs_self (√(bdDist Ω x) - √(bdDist Ω y))).trans
       (le_add_of_nonneg_left (dist_nonneg (x := x) (y := y)))
@@ -412,8 +384,9 @@ private lemma exists_measure_distBall_le (hΩ : IsSmoothConvexDomain Ω) {C : �
   have : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have hR0 : 0 < R := one_pos.trans_le hR
   have hfin : volume (distBall (modelDist Ω) Ω x (R / k)) ≠ ⊤ :=
-    ((hΩ.isBounded.subset (distBall_subset _ _ _ _)).measure_lt_top).ne
-  rw [Measure.restrict_eq_self _ (distBall_subset _ _ _ _), ← ENNReal.ofReal_toReal hfin,
+    ((hΩ.isBounded.subset (sep_subset _ _)).measure_lt_top).ne
+  rw [Measure.restrict_eq_self _ (show distBall (modelDist Ω) Ω x (R / k) ⊆ Ω from sep_subset _ _),
+    ← ENNReal.ofReal_toReal hfin,
     ← measureReal_def, Real.rpow_natCast, div_eq_mul_inv ((C + V) * R ^ (n + 1)), domainSize,
     inv_div]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -434,7 +407,7 @@ private lemma exists_measure_distBall_le (hΩ : IsSmoothConvexDomain Ω) {C : �
   · refine le_trans ?_ (le_add_of_nonneg_left (by
       rw [mul_assoc]; exact mul_nonneg hC.le hX))
     have h1 : volume.real (distBall (modelDist Ω) Ω x (R / k)) ≤ V :=
-      measureReal_mono (distBall_subset _ _ _ _) hΩ.isBounded.measure_lt_top.ne
+      measureReal_mono (sep_subset _ _) hΩ.isBounded.measure_lt_top.ne
     refine h1.trans ?_
     rw [mul_assoc]
     refine le_mul_of_one_le_right hV0 ?_
@@ -457,32 +430,27 @@ private lemma exists_measure_distBall_le (hΩ : IsSmoothConvexDomain Ω) {C : �
 theorem IsSmoothConvexDomain.isLocalized (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :
     IsLocalized Ω (modelDist Ω) (volume.restrict Ω) (domainSize Ω) := by
   obtain ⟨C, hC, hvol⟩ := hΩ.exists_volume_distBall_bounds hn
-  have hbd : Continuous (bdDist Ω) := continuous_infDist_pt _
+  have hbd := continuous_bdDist Ω
   have hfin : IsFiniteMeasure (volume.restrict Ω) := hΩ.isAdmissible.isFiniteMeasure
   have hreal : ∀ x, ∀ ρ : ℝ, (volume.restrict Ω) (distBall (modelDist Ω) Ω x ρ) =
       ENNReal.ofReal (volume.real (distBall (modelDist Ω) Ω x ρ)) := fun x ρ ↦ by
-    rw [Measure.restrict_eq_self _ (distBall_subset _ _ _ _), measureReal_def,
+    rw [Measure.restrict_eq_self _ (show distBall (modelDist Ω) Ω x ρ ⊆ Ω from sep_subset _ _),
+      measureReal_def,
       ENNReal.ofReal_toReal]
-    exact ((hΩ.isBounded.subset (distBall_subset _ _ _ _)).measure_lt_top).ne
+    exact ((hΩ.isBounded.subset (sep_subset _ _)).measure_lt_top).ne
   have hinv : ∀ (k : ℕ) (x : Rn n), (domainSize Ω k x)⁻¹ =
       (√(bdDist Ω x) + 1 / k) / (k : ℝ) ^ n := fun k x ↦ inv_div _ _
-  have hmod : Continuous fun p : Rn n × Rn n ↦ modelDist Ω p.1 p.2 := by
-    unfold modelDist
-    fun_prop
   refine
     { measurableSet := hΩ.isOpen.measurableSet
-      measurable_dist := hmod.measurable
+      measurable_dist := (continuous_modelDist Ω).measurable
       measurable_size := fun k ↦ by
         unfold domainSize
         fun_prop
       isFiniteMeasure := hfin
-      dist_self := fun x _ ↦ by simp [modelDist]
-      dist_nonneg := fun x _ y _ ↦ add_nonneg dist_nonneg (abs_nonneg _)
-      dist_comm := fun x _ y _ ↦ by rw [modelDist, modelDist, dist_comm, abs_sub_comm]
-      dist_triangle := fun x _ y _ z _ ↦ by
-        simp only [modelDist]
-        linarith [dist_triangle x y z,
-          abs_sub_le (√(bdDist Ω x)) (√(bdDist Ω y)) (√(bdDist Ω z))]
+      dist_self := fun x _ ↦ modelDist_self Ω x
+      dist_nonneg := fun x _ y _ ↦ modelDist_nonneg Ω x y
+      dist_comm := fun x _ y _ ↦ modelDist_comm Ω x y
+      dist_triangle := fun x _ y _ z _ ↦ modelDist_triangle Ω x y z
       size_pos := fun k hk x _ ↦ domainSize_pos Ω hk x
       exists_size_le := ?_
       exists_measure_le := ?_

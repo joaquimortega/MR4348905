@@ -28,9 +28,7 @@ namespace PolyInterp
 
 variable {n : ℕ} {Ω : Set (Rn n)} {K : ℕ → Rn n → Rn n → ℝ}
 
-private theorem continuous_bdDist (Ω : Set (Rn n)) : Continuous (bdDist Ω) :=
-  continuous_infDist_pt _
-
+/-- The function `d(x, ∂Ω)^{-1/2}` is measurable. -/
 private theorem measurable_inv_sqrt_bdDist (Ω : Set (Rn n)) :
     Measurable fun x ↦ (√(bdDist Ω x))⁻¹ :=
   (continuous_bdDist Ω).sqrt.measurable.inv
@@ -135,7 +133,6 @@ private theorem measure_le_of_lintegral_le {X : Type*} [MetricSpace X] [Measurab
         simp
     exact hμ.trans ((h f f.continuous hfc fun x ↦ (hf01 x).1).trans (by gcongr))
   refine Measure.le_iff.2 fun A _ ↦ ?_
-  have : IsFiniteMeasure (D • ν) := inferInstance
   rw [A.measure_eq_iInf_isOpen (D • ν)]
   refine le_iInf₂ fun U hAU ↦ le_iInf fun hU ↦ (measure_mono hAU).trans ?_
   exact hopen U hU
@@ -275,11 +272,7 @@ theorem IsInterpolating.limsupLE_convex (hn : 1 ≤ n) (hΩ : IsSmoothConvexDoma
     {μeq : Measure (Rn n)} [IsProbabilityMeasure μeq]
     (hlim : BergmanConvergence (volume.restrict Ω) K μeq) :
     LimsupLE (fun k ↦ countingMeasure (dimPoly n k) (Λ k)) μeq := by
-  have hρ : IsAnisotropicDist Ω (modelDist Ω) := by
-    refine ⟨1, one_pos, fun x _ y _ ↦ ?_⟩
-    rw [inv_one, one_mul]
-    exact ⟨le_rfl, le_rfl⟩
-  have hsep := hΛ.isRieszFischer.exists_separated hn hΩ hρ hK hΛΩ
+  have hsep := hΛ.isRieszFischer.exists_separated hn hΩ (isAnisotropicDist_modelDist Ω) hK hΛΩ
   exact hΛ.limsupLE_of_bessel hΩ.isAdmissible hK (hΩ.exists_sum_le_succ hn hK hΛΩ hsep) hlim
 
 end PolyInterp

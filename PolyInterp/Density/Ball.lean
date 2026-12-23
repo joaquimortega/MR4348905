@@ -44,19 +44,6 @@ theorem IsInterpolating.limsupLE_ball (hn : 1 ≤ n) (ha : 0 ≤ a)
   exact hΛ.limsupLE_of_bessel (isAdmissible_ballMeasure hn ha) hK
     (exists_sum_le_succ_ball hn ha hK hΛB hsep) (bergmanConvergence_ball hn ha hK)
 
-/-- The measure `μ_{1/2}` is Lebesgue measure in the open ball. -/
-private theorem ballMeasure_one_half (hn : 1 ≤ n) :
-    ballMeasure n (1 / 2) = volume.restrict (ball (0 : Rn n) 1) := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  have hae : closedBall (0 : Rn n) 1 =ᵐ[volume] ball (0 : Rn n) 1 := by
-    rw [← ball_union_sphere]
-    exact union_ae_eq_left_of_ae_eq_empty
-      (ae_eq_empty.2 (Measure.addHaar_sphere_of_ne_zero volume _ one_ne_zero))
-  rw [ballMeasure, sub_self]
-  simp only [Real.rpow_zero, ENNReal.ofReal_one]
-  rw [show (fun _ : Rn n ↦ (1 : ℝ≥0∞)) = 1 from rfl, withDensity_one,
-    Measure.restrict_congr_set hae]
-
 /-- The equilibrium measure of the unit ball (Section 2.1 of the paper) is `ballEquilibrium n`. -/
 theorem eq_ballEquilibrium (hn : 1 ≤ n) (hBBN : BermanBoucksomWittNystrom (ball (0 : Rn n) 1))
     {μeq : Measure (Rn n)} (hμeq : IsEquilibriumMeasure (closedBall 0 1) μeq) :
@@ -69,7 +56,7 @@ theorem eq_ballEquilibrium (hn : 1 ≤ n) (hBBN : BermanBoucksomWittNystrom (bal
     refine hBBN K μeq (hΩ.exists_sq_le hn) hK ?_
     rwa [closure_ball _ one_ne_zero]
   have h2 : BergmanConvergence (volume.restrict (ball (0 : Rn n) 1)) K (ballEquilibrium n) := by
-    rw [← ballMeasure_one_half hn] at hK ⊢
+    rw [← ballMeasure_one_half n] at hK ⊢
     exact bergmanConvergence_ball hn (by norm_num) hK
   exact Measure.ext_of_integral_eq_on_compactlySupported fun f ↦
     tendsto_nhds_unique (h1 f f.continuous f.hasCompactSupport)
@@ -80,9 +67,9 @@ theorem ballEquilibrium_absolutelyContinuous (n : ℕ) :
     ballEquilibrium n ≪ volume.restrict (closedBall 0 1) :=
   Measure.smul_absolutelyContinuous.trans (withDensity_absolutelyContinuous _ _)
 
+/-- The distance to a fixed point is continuous. -/
 private theorem continuous_ballDist_right (x : Rn n) : Continuous fun y : Rn n ↦ ballDist x y :=
-  Continuous.comp (g := fun p : Rn n × Rn n ↦ ballDist p.1 p.2) (f := fun y : Rn n ↦ (x, y))
-    continuous_ballDist (by fun_prop)
+  continuous_ballDist.comp₂ continuous_const continuous_id
 
 /-- The balls of the anisotropic distance are open in the closed unit ball: they are the
 intersection with it of an open set. -/

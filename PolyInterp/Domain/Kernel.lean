@@ -55,7 +55,7 @@ private lemma setIntegral_ball_scale (p : Rn n) {r : ℝ} (hr : 0 < r) (f : Rn n
     Measure.integral_comp_inv_smul_of_nonneg _ _ hr.le, finrank_euclideanSpace_fin, smul_eq_mul]
 
 /-- The measure `μ_{1/2}` is Lebesgue measure on the open unit ball. -/
-private lemma ballMeasure_half (n : ℕ) :
+theorem ballMeasure_one_half (n : ℕ) :
     ballMeasure n (1 / 2) = volume.restrict (ball (0 : Rn n) 1) := by
   have h : (fun x : Rn n ↦ ENNReal.ofReal ((1 - ‖x‖ ^ 2) ^ ((1 : ℝ) / 2 - 1 / 2))) = 1 := by
     funext x
@@ -94,7 +94,7 @@ theorem setIntegral_scaledKernel_mul (hn : 1 ≤ n) (hφ : IsCutoff φ) {k : ℕ
     rw [smul_inv_smul₀ hr.ne', sub_add_cancel]
   have h := integral_locKernel_mul (a := 1 / 2) hn (by norm_num) hφ
     (comp_scale_mem_polySpace hq p r) x'
-  rw [ballMeasure_half] at h
+  rw [ballMeasure_one_half] at h
   rw [show q x = q (r • x' + p) from congrArg q (hback x).symm, ← h]
   have h2 := setIntegral_ball_scale p hr
     fun z ↦ locKernel (1 / 2) φ k x' z * q (r • z + p)
@@ -102,27 +102,6 @@ theorem setIntegral_scaledKernel_mul (hn : 1 ≤ n) (hφ : IsCutoff φ) {k : ℕ
   simp only [scaledKernel, mul_assoc]
   rw [integral_const_mul, h2, mul_inv, mul_assoc, mul_left_comm, inv_mul_cancel_left₀]
   exact (pow_pos hr n).ne'
-
-/-- The distance to the boundary is bounded on a smooth convex domain. -/
-private lemma exists_bdDist_le (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :
-    ∃ D : ℝ, 0 ≤ D ∧ ∀ x ∈ Ω, bdDist Ω x ≤ D := by
-  refine ⟨diam (closure Ω), diam_nonneg, fun x hx ↦ ?_⟩
-  obtain ⟨b, ν, hν, hb, hxb, -⟩ := hΩ.exists_support hn hx
-  have h0 : 0 ≤ bdDist Ω x := infDist_nonneg
-  have h : dist x b = bdDist Ω x := by
-    have e : x - b = -(bdDist Ω x • ν) := by
-      conv_lhs => arg 1; rw [hxb]
-      abel
-    rw [dist_eq_norm, e, norm_neg, norm_smul, hν, mul_one, Real.norm_of_nonneg h0]
-  rw [← h]
-  exact dist_le_diam_of_mem hΩ.isBounded.closure (subset_closure hx) (frontier_subset_closure hb)
-
-/-- A point is in its adapted ball, which in the coordinates of the unit ball is this. -/
-private lemma norm_scaled_le {p y : Rn n} {r : ℝ} (hr : 0 < r) (hy : y ∈ ball p r) :
-    r⁻¹ • (y - p) ∈ closedBall (0 : Rn n) 1 := by
-  rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hr.le,
-    inv_mul_le_iff₀ hr, mul_one, ← dist_eq_norm]
-  exact (mem_ball.1 hy).le
 
 /-- A point of the domain belongs to its adapted balls. -/
 private lemma mem_ball_of_isAdaptedBall (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
@@ -138,7 +117,7 @@ private lemma exists_ballSize_domainSize (hn : 1 ≤ n) (hΩ : IsSmoothConvexDom
     (hr : 0 < r) (C₀ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, 1 ≤ k → ∀ x ∈ Ω, ∀ p, IsAdaptedBall Ω r C₀ x p →
       ballSize n (1 / 2) k (r⁻¹ • (x - p)) ≤ C * domainSize Ω k x := by
-  obtain ⟨D, _, hbd⟩ := exists_bdDist_le hn hΩ
+  set D : ℝ := diam (closure Ω)
   set M : ℝ := max 1 (max (√r) (√D))
   have hM1 : 1 ≤ M := le_max_left _ _
   have hM0 : 0 < M := one_pos.trans_le hM1
@@ -147,7 +126,7 @@ private lemma exists_ballSize_domainSize (hn : 1 ≤ n) (hΩ : IsSmoothConvexDom
   set x' := r⁻¹ • (x - p) with hx'
   set d := bdDist Ω x with hd
   have hd0 : 0 < d := hΩ.bdDist_pos hn hx
-  have hdD : d ≤ D := hbd x hx
+  have hdD : d ≤ D := hΩ.bdDist_le_diam hx
   have := mem_ball_of_isAdaptedBall hn hΩ hr hx hp
   set t : ℝ := min r d / r with ht
   have ht0 : 0 ≤ t := div_nonneg (le_min hr.le hd0.le) hr.le
@@ -219,7 +198,7 @@ private lemma IsAdaptedBall.comparison {r C₀ : ℝ} {x p y : Rn n} (h : IsAdap
     modelDist Ω x y ≤ max C₀ 1 * scaledDist p r x y ∧
       scaledDist p r x y ≤ max C₀ 1 * modelDist Ω x y := by
   have h1 : 0 ≤ scaledDist p r x y := (ballDist_mem_Icc _ _).1
-  have h2 : 0 ≤ modelDist Ω x y := add_nonneg dist_nonneg (abs_nonneg _)
+  have h2 : 0 ≤ modelDist Ω x y := modelDist_nonneg _ _ _
   exact ⟨(h.modelDist_le y hy).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) h1),
     (h.scaledDist_le y hy).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) h2)⟩
 
@@ -254,8 +233,9 @@ theorem exists_abs_scaledKernel_le (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω
   refine ⟨(r ^ n * ballMass n (1 / 2))⁻¹ * Cl * Cv * M ^ |γ|, by positivity,
     fun k hk x hx p hp y hy ↦ ?_⟩
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-  have hx' := norm_scaled_le hr (mem_ball_of_isAdaptedBall hn hΩ hr hx hp)
-  have hy' := norm_scaled_le hr hy
+  have hx' := inv_smul_sub_mem_closedBall hr
+      (ball_subset_closedBall (mem_ball_of_isAdaptedBall hn hΩ hr hx hp))
+  have hy' := inv_smul_sub_mem_closedBall hr (ball_subset_closedBall hy)
   obtain ⟨h1, h2⟩ := hp.comparison hy
   rw [← hM] at h1 h2
   set x' := r⁻¹ • (x - p) with hx'def
@@ -264,7 +244,7 @@ theorem exists_abs_scaledKernel_le (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω
   change modelDist Ω x y ≤ M * σ at h1
   change σ ≤ M * modelDist Ω x y at h2
   have hσ0 : 0 ≤ σ := (ballDist_mem_Icc x' y').1
-  have hρ0 : 0 ≤ modelDist Ω x y := add_nonneg dist_nonneg (abs_nonneg _)
+  have hρ0 : 0 ≤ modelDist Ω x y := modelDist_nonneg _ _ _
   have ht : (0 : ℝ) < 1 + k * σ := by positivity
   have := ballSize_pos (n := n) (1 / 2) hk x'
   have hdom := domainSize_pos Ω hk x
@@ -311,9 +291,10 @@ theorem exists_abs_scaledKernel_sub_le (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomai
   refine ⟨(r ^ n * ballMass n (1 / 2))⁻¹ * Cl * M * Cv * M ^ |γ|, M⁻¹, by positivity,
     inv_pos.2 hM0, fun k hk x hx p hp z hz hxz y hy ↦ ?_⟩
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-  have hx' := norm_scaled_le hr (mem_ball_of_isAdaptedBall hn hΩ hr hx hp)
-  have hy' := norm_scaled_le hr hy
-  have hz' := norm_scaled_le hr hz
+  have hx' := inv_smul_sub_mem_closedBall hr
+      (ball_subset_closedBall (mem_ball_of_isAdaptedBall hn hΩ hr hx hp))
+  have hy' := inv_smul_sub_mem_closedBall hr (ball_subset_closedBall hy)
+  have hz' := inv_smul_sub_mem_closedBall hr (ball_subset_closedBall hz)
   obtain ⟨h1, h2⟩ := hp.comparison hy
   obtain ⟨-, h3⟩ := hp.comparison hz
   rw [← hM] at h1 h2 h3
@@ -327,8 +308,8 @@ theorem exists_abs_scaledKernel_sub_le (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomai
   have h3' : τ ≤ M * modelDist Ω x z := by rw [hτ, ballDist_comm]; exact h3
   have hσ0 : 0 ≤ σ := (ballDist_mem_Icc y' x').1
   have hτ0 : 0 ≤ τ := (ballDist_mem_Icc z' x').1
-  have hρ0 : 0 ≤ modelDist Ω x y := add_nonneg dist_nonneg (abs_nonneg _)
-  have hρz : 0 ≤ modelDist Ω x z := add_nonneg dist_nonneg (abs_nonneg _)
+  have hρ0 : 0 ≤ modelDist Ω x y := modelDist_nonneg _ _ _
+  have hρz : 0 ≤ modelDist Ω x z := modelDist_nonneg _ _ _
   have hτk : τ ≤ 1 / k := by
     refine h3'.trans ?_
     refine (mul_le_mul_of_nonneg_left hxz hM0.le).trans_eq ?_
@@ -477,11 +458,7 @@ private lemma exists_line_kernel (hφ : IsCutoff φ) :
     have h2j : 1 ≤ 2 * j := by omega
     have hd := (hdiag (2 * j) h2j X hX).2
     have hmu : ballMeasure 1 (1 / 2) = volume.restrict (closedBall (0 : Rn 1) 1) := by
-      rw [ballMeasure_half]
-      refine Measure.restrict_congr_set (ae_eq_set.2 ⟨?_, ?_⟩)
-      · rw [sdiff_eq_empty.2 ball_subset_closedBall, measure_empty]
-      · rw [closedBall_sdiff_ball]
-        exact Measure.addHaar_sphere_of_ne_zero _ _ one_ne_zero
+      simp [ballMeasure]
     have h24 : ballSize 1 (1 / 2) (2 * j) X ≤ 4 * ballSize 1 (1 / 2) j X := by
       have hj0 : (0 : ℝ) < j := by exact_mod_cast hj
       have hh : 0 ≤ height X := Real.sqrt_nonneg _
@@ -494,39 +471,6 @@ private lemma exists_line_kernel (hφ : IsCutoff φ) :
     have h := hnorm.trans (hd.trans (mul_le_mul_of_nonneg_left h24 hCd.le))
     rw [hmu, inv_pow, inv_mul_le_iff₀ (by positivity)] at h
     exact h.trans_eq (by ring)
-
-/-- The function `u √(2 - u²)` is Lipschitz on `[0, 1]`. -/
-private lemma abs_mul_sqrt_sub_le {u v : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) (hv : v ∈ Icc (0 : ℝ) 1) :
-    |u * √(2 - u ^ 2) - v * √(2 - v ^ 2)| ≤ 2 * |u - v| := by
-  have key : ∀ w ∈ Icc (0 : ℝ) 1, w ≤ w * √(2 - w ^ 2) ∧ (w * √(2 - w ^ 2)) ^ 2 =
-      w ^ 2 * (2 - w ^ 2) := by
-    intro w hw
-    have h2 : w ^ 2 ≤ 1 := pow_le_one₀ hw.1 hw.2
-    refine ⟨le_mul_of_one_le_right hw.1 (Real.one_le_sqrt.2 (by linarith)), ?_⟩
-    rw [mul_pow, Real.sq_sqrt (by linarith)]
-  obtain ⟨hA, hA2⟩ := key u hu
-  obtain ⟨hB, hB2⟩ := key v hv
-  set A := u * √(2 - u ^ 2)
-  set B := v * √(2 - v ^ 2)
-  rcases (add_nonneg hu.1 hv.1).eq_or_lt with h0 | h0
-  · have hu0 : u = 0 := by linarith [hu.1, hv.1]
-    have hv0 : v = 0 := by linarith [hu.1, hv.1]
-    simp [A, B, hu0, hv0]
-  have hAB : 0 < A + B := by linarith
-  refine le_of_mul_le_mul_right ?_ hAB
-  have e : (A - B) * (A + B) = (u - v) * ((u + v) * (2 - u ^ 2 - v ^ 2)) := by
-    linear_combination hA2 - hB2
-  have h2 : 0 ≤ 2 - u ^ 2 - v ^ 2 := by
-    have := pow_le_one₀ (n := 2) hu.1 hu.2
-    have := pow_le_one₀ (n := 2) hv.1 hv.2
-    linarith
-  calc |A - B| * (A + B) = |(A - B) * (A + B)| := by rw [abs_mul, abs_of_pos hAB]
-    _ = |u - v| * ((u + v) * (2 - u ^ 2 - v ^ 2)) := by
-        rw [e, abs_mul, abs_of_nonneg (mul_nonneg h0.le h2)]
-    _ ≤ |u - v| * ((A + B) * 2) := by
-        refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-        exact mul_le_mul (add_le_add hA hB) (by nlinarith [sq_nonneg u, sq_nonneg v]) h2 hAB.le
-    _ = 2 * |u - v| * (A + B) := by ring
 
 /-- The height of the point `1 - s` of the line. -/
 private lemma height_single_one_sub {s : ℝ} (hs : 0 ≤ s) :
@@ -577,8 +521,8 @@ private lemma ballDist_single_le {d τ L : ℝ} (hd : 0 ≤ d) (hτ : 0 ≤ τ) 
   have h3 : |height (EuclideanSpace.single (0 : Fin 1) (1 - d / L)) -
       height (EuclideanSpace.single (0 : Fin 1) (1 - τ / L))| ≤ 2 * Δ := by
     rw [height_single_one_sub (div_nonneg hd hL0.le), height_single_one_sub (div_nonneg hτ hL0.le)]
-    exact (abs_mul_sqrt_sub_le (hIcc d hdL) (hIcc τ hτL)).trans
-      (mul_le_mul_of_nonneg_left h2 zero_le_two)
+    exact (abs_mul_sqrt_two_sub_sq_sub_le (hIcc d hdL).1 (hIcc τ hτL).1 (hIcc d hdL).2
+      (hIcc τ hτL).2).1.trans (mul_le_mul_of_nonneg_left h2 zero_le_two)
   have h := (chord_bounds (hunit d hd hdL) (hunit τ hτ hτL)).1
   rw [PiLp.dist_single_same, Real.dist_eq] at h
   have h4 := pow_le_pow_left₀ (abs_nonneg _) h1 2
@@ -647,7 +591,7 @@ private lemma exists_cube_coord (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :
     · rw [hne y i hi]
       have h := hmem y hy i
       exact abs_le.2 ⟨by linarith [h.1], by linarith [h.2]⟩
-  · have hρ : 0 ≤ modelDist Ω x y := add_nonneg dist_nonneg (abs_nonneg _)
+  · have hρ : 0 ≤ modelDist Ω x y := modelDist_nonneg _ _ _
     rcases eq_or_ne i i₀ with rfl | hi
     · rw [hb x, hb y, hxd]
       have hτy := hτ y hy
@@ -887,7 +831,7 @@ theorem IsSmoothConvexDomain.exists_diag_bounds (hn : 1 ≤ n) (hΩ : IsSmoothCo
     obtain ⟨q, hq, h1, h2⟩ := hpeak k hk x hx
     have hxx : x ∈ distBall (modelDist Ω) Ω x (ε / k) := by
       refine ⟨hx, ?_⟩
-      simp only [modelDist, dist_self, sub_self, abs_zero, add_zero]
+      rw [modelDist_self]
       positivity
     have h3 := (hK k).sq_le (hμ.isL2Space k) hq x
     have hdom := domainSize_pos Ω hk x
@@ -907,13 +851,14 @@ theorem IsSmoothConvexDomain.exists_diag_bounds (hn : 1 ≤ n) (hΩ : IsSmoothCo
     have hdiag_eq : K k x x = ∫ y in Ω, q y ^ 2 := (hK k).diag_eq x
     have hKx := hK.diag_pos hμ k x
     set x' := r⁻¹ • (x - p)
-    have hx'1 := norm_scaled_le hr (mem_ball_of_isAdaptedBall hn hΩ hr hx hp)
+    have hx'1 := inv_smul_sub_mem_closedBall hr
+      (ball_subset_closedBall (mem_ball_of_isAdaptedBall hn hΩ hr hx hp))
     have hback : ∀ y : Rn n, r • (r⁻¹ • (y - p)) + p = y := fun y ↦ by
       rw [smul_inv_smul₀ hr.ne', sub_add_cancel]
     have h1 := (hKb k).sq_le (hμb.isL2Space k) (comp_scale_mem_polySpace hq p r) x'
     have h2 := setIntegral_ball_scale p hr fun z ↦ q (r • z + p) ^ 2
     simp only [hback] at h2
-    rw [ballMeasure_half] at h1
+    rw [ballMeasure_one_half] at h1
     rw [show q (r • x' + p) = q x from congrArg q (hback x)] at h1
     have h3 : ∫ y in ball p r, q y ^ 2 ≤ ∫ y in Ω, q y ^ 2 :=
       setIntegral_mono_set ((hμ.integrable (hqc.pow 2)))
