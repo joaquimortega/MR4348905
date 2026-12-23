@@ -81,8 +81,8 @@ private lemma exists_abs_sub_le_of_isAdaptedBall (hn : 1 ≤ n) (hΩ : IsSmoothC
   have hrep : q x - q z = ∫ y in ball p r, g y * q y := by
     simp only [hg, sub_mul]
     rw [integral_sub (hint _ (by exact (hker x).mul hqc)) (hint _ (by exact (hker z).mul hqc)),
-      setIntegral_scaledKernel_mul hn hφ hk hq p hr,
-      setIntegral_scaledKernel_mul hn hφ hk hq p hr]
+      setIntegral_scaledKernel_mul hn hφ hq p hr,
+      setIntegral_scaledKernel_mul hn hφ hq p hr]
   set M : ℝ := Cs * (k * modelDist Ω x z) * domainSize Ω k x with hM
   have hρ : 0 ≤ modelDist Ω x z := add_nonneg dist_nonneg (abs_nonneg _)
   have : 0 ≤ M := by positivity
@@ -334,7 +334,7 @@ private lemma exists_sq_le_lintegral (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain 
         (continuous_const.mul (hpc.pow 2))).continuousOn
   have hFc := continuousOn_univ.1 hwc
   have hreal : p x ^ 2 ≤ ∫ y in ball a r, w y * (D * p y ^ 2) := by
-    rw [← setIntegral_scaledKernel_mul hn hφ h2k hp2 a hr x]
+    rw [← setIntegral_scaledKernel_mul hn hφ hp2 a hr x]
     exact setIntegral_mono_on ((hμ.integrable (hker.mul (hpc.pow 2))).mono_measure hνμ)
       ((hμ.integrable hFc).mono_measure hνμ) measurableSet_ball hpt
   refine (ENNReal.ofReal_le_ofReal hreal).trans ?_
@@ -488,7 +488,7 @@ theorem IsSmoothConvexDomain.exists_sum_le_succ (hn : 1 ≤ n) (hΩ : IsSmoothCo
       (inv_mul_le_iff₀ hCd).1 (hdiag k hk b (hΛΩ k hb)).1
     rw [inv_mul_le_iff₀ (by positivity), mul_comm Cd, mul_assoc]
     exact h1.trans (mul_le_mul_of_nonneg_left h2 (by positivity))
-  have h := hs (k + 1) hk1 ν A (hA (k + 1) hk1 (Λ k) (fun b ↦ K k b b) (hΛΩ k) hsep' hβ) p hp
+  have h := hs (k + 1) hk1 ν A (hA (k + 1) hk1 (Λ k) (fun b ↦ K k b b) hsep' hβ) p hp
   have hsum : ∫⁻ x in Ω, ENNReal.ofReal (p x ^ 2) ∂ν =
       ENNReal.ofReal (∑ b ∈ Λ k, p b ^ 2 / K k b b) := by
     classical

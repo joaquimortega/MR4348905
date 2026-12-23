@@ -86,8 +86,8 @@ theorem continuous_scaledKernel (φ : ℝ → ℝ) (k : ℕ) (p : Rn n) (r : ℝ
     (by fun_prop : Continuous fun y : Rn n ↦ r⁻¹ • (y - p)))
 
 /-- The kernel reproduces the polynomials of degree at most `k`. -/
-theorem setIntegral_scaledKernel_mul (hn : 1 ≤ n) (hφ : IsCutoff φ) {k : ℕ} (hk : 1 ≤ k)
-    {q : Rn n → ℝ} (hq : q ∈ polySpace n k) (p : Rn n) {r : ℝ} (hr : 0 < r) (x : Rn n) :
+theorem setIntegral_scaledKernel_mul (hn : 1 ≤ n) (hφ : IsCutoff φ) {k : ℕ} {q : Rn n → ℝ}
+    (hq : q ∈ polySpace n k) (p : Rn n) {r : ℝ} (hr : 0 < r) (x : Rn n) :
     ∫ y in ball p r, scaledKernel φ k p r x y * q y = q x := by
   set x' := r⁻¹ • (x - p)
   have hback : ∀ y : Rn n, r • (r⁻¹ • (y - p)) + p = y := fun y ↦ by

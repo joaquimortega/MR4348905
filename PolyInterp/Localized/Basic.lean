@@ -467,13 +467,13 @@ theorem IsLocalized.exists_lintegral_le_of_ball (h : IsLocalized S ρ μ V) :
 /-- The measures `∑ δ_a / β(a)` of separated finite sets satisfy the Carleson condition. -/
 theorem IsLocalized.exists_sum_dirac_le (h : IsLocalized S ρ μ V) {ε c : ℝ} (hε : 0 < ε)
     (hc : 0 < c) (R : ℝ) :
-    ∃ A : ℝ≥0, ∀ k : ℕ, 1 ≤ k → ∀ (Λ : Finset (Rn n)) (β : Rn n → ℝ), (Λ : Set (Rn n)) ⊆ S →
+    ∃ A : ℝ≥0, ∀ k : ℕ, 1 ≤ k → ∀ (Λ : Finset (Rn n)) (β : Rn n → ℝ),
       ((Λ : Set (Rn n)).Pairwise fun a b ↦ ε / k ≤ ρ a b) → (∀ a ∈ Λ, c * V k a ≤ β a) →
         ∀ x ∈ S, (∑ a ∈ Λ, ENNReal.ofReal (β a)⁻¹ • Measure.dirac a) (distBall ρ S x (R / k)) ≤
           A * ENNReal.ofReal (V k x)⁻¹ := by
   obtain ⟨M, hM, hsize⟩ := h.exists_size_le_mul |R| (abs_nonneg R)
   obtain ⟨N, hN⟩ := h.exists_card_le hε R
-  refine ⟨N * (M / c).toNNReal, fun k hk Λ β hΛ hsep hβ x hx ↦ ?_⟩
+  refine ⟨N * (M / c).toNNReal, fun k hk Λ β hsep hβ x hx ↦ ?_⟩
   classical
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   have hVx := h.size_pos k hk x hx

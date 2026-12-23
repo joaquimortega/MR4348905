@@ -508,7 +508,7 @@ theorem exists_sum_le_succ_ball (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel
       (inv_mul_le_iff₀ hCd).1 (hdiag k hk b (hΛB k hb)).1
     rw [inv_mul_le_iff₀ (by positivity), mul_comm Cd, mul_assoc]
     exact h1.trans (mul_le_mul_of_nonneg_left h2 hr0.le)
-  have h := hs (k + 1) hk1 ν A (hA (k + 1) hk1 (Λ k) (fun b ↦ K k b b) (hΛB k) hsep' hβ) p hp
+  have h := hs (k + 1) hk1 ν A (hA (k + 1) hk1 (Λ k) (fun b ↦ K k b b) hsep' hβ) p hp
   have hsum : ∫⁻ x in closedBall 0 1, ENNReal.ofReal (p x ^ 2) ∂ν =
       ENNReal.ofReal (∑ b ∈ Λ k, p b ^ 2 / K k b b) := by
     classical
