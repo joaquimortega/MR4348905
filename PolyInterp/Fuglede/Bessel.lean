@@ -20,8 +20,7 @@ the distance between two large zeros `r < r'` is close to a multiple of `π`, wi
 
 * The equation `f'' = -(1 - (ν² - 1/4) / r²) f` is obtained from the derivative `-r J*_{ν+1}` of
   `J*_ν` and the contiguous relation of `J*` (both from the entire function `besselJEntire` of
-  Tau Ceti), not from `besselJ_ode`. It holds for every `ν`: the hypothesis `0 ≤ ν` of
-  `exists_hasDerivAt_sqrt_mul_bessel` is not used.
+  Tau Ceti), not from `besselJ_ode`. It holds for every `ν`.
 * The Grönwall inequality for `F` is proved in both directions by the monotonicity of
   `‖F r‖² exp (±2K / r)`.
 -/
@@ -295,7 +294,7 @@ theorem integral_exp_inner_ball (hn : 1 ≤ n) (ξ : Rn n) :
   ring
 
 /-- The function `√r J_ν(r)` satisfies `f'' = -(1 - (ν² - 1/4) / r²) f`. -/
-theorem exists_hasDerivAt_sqrt_mul_bessel {ν : ℝ} (hν : 0 ≤ ν) :
+theorem exists_hasDerivAt_sqrt_mul_bessel (ν : ℝ) :
     ∃ f' : ℝ → ℝ, ∀ r : ℝ, 0 < r →
       HasDerivAt (fun s ↦ √s * (s ^ ν * besselStar ν s)) (f' r) r ∧
         HasDerivAt f' (-(1 - (ν ^ 2 - 1 / 4) / r ^ 2) * (√r * (r ^ ν * besselStar ν r))) r := by
@@ -332,7 +331,7 @@ theorem exists_hasDerivAt_sqrt_mul_bessel {ν : ℝ} (hν : 0 ≤ ν) :
 
 /-- The data of the analysis of `f = √r J_ν(r)`: with `F = e^{-ir} (f' + i f)` one has
 `F' = e^{-ir} q f` and `|F'| ≤ K r⁻² |F|`. -/
-private lemma exists_besselWave {ν : ℝ} (hν : 0 ≤ ν) :
+private lemma exists_besselWave (ν : ℝ) :
     ∃ (f f' : ℝ → ℝ) (F : ℝ → ℂ) (K : ℝ), 0 < K ∧
       (∀ r : ℝ, 0 < r → f r = √r * (r ^ ν * besselStar ν r)) ∧
       (∀ r : ℝ, F r = Complex.exp (-(r : ℂ) * Complex.I) * ((f' r : ℂ) + (f r : ℂ) * Complex.I)) ∧
@@ -342,7 +341,7 @@ private lemma exists_besselWave {ν : ℝ} (hν : 0 ≤ ν) :
         (((ν ^ 2 - 1 / 4) / r ^ 2 * f r : ℝ) : ℂ)) r) ∧
       (∀ r : ℝ, 0 < r → ‖Complex.exp (-(r : ℂ) * Complex.I) *
         (((ν ^ 2 - 1 / 4) / r ^ 2 * f r : ℝ) : ℂ)‖ ≤ K / r ^ 2 * ‖F r‖) := by
-  obtain ⟨f', hf'⟩ := exists_hasDerivAt_sqrt_mul_bessel hν
+  obtain ⟨f', hf'⟩ := exists_hasDerivAt_sqrt_mul_bessel ν
   have hunit : ∀ r : ℝ, ‖Complex.exp (-(r : ℂ) * Complex.I)‖ = 1 := fun r ↦ by
     rw [← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
   refine ⟨fun r ↦ √r * (r ^ ν * besselStar ν r), f', fun r ↦ Complex.exp (-(r : ℂ) * Complex.I) *
@@ -500,7 +499,7 @@ private lemma norm_besselWave_sub_le {F F' : ℝ → ℂ} {K r s : ℝ} (hK : 0 
 theorem exists_abs_sin_sub_le {ν : ℝ} (hν : 0 ≤ ν) :
     ∃ C R : ℝ, 0 < C ∧ 0 < R ∧ ∀ r r' : ℝ, R ≤ r → r ≤ r' → besselStar ν r = 0 →
       besselStar ν r' = 0 → |Real.sin (r' - r)| ≤ C * (r' - r) / r ^ 2 := by
-  obtain ⟨f, f', F, K, hK, hf, hFdef, -, hF, hF'⟩ := exists_besselWave hν
+  obtain ⟨f, f', F, K, hK, hf, hFdef, -, hF, hF'⟩ := exists_besselWave ν
   refine ⟨K * Real.exp K, 1, by positivity, one_pos, fun r r' hR hrr hz hz' ↦ ?_⟩
   have hr0 : (0 : ℝ) < r := by linarith
   have hfF : ∀ s, |f s| ≤ ‖F s‖ := fun s ↦ by
@@ -647,7 +646,7 @@ theorem exists_sin_sub_ne_zero {ν : ℝ} (hν : 1 / 2 < ν) (D : ℝ) :
     ∃ R : ℝ, 0 < R ∧ ∀ r r' : ℝ, R ≤ r → r < r' → r' ≤ r + D → besselStar ν r = 0 →
       besselStar ν r' = 0 → Real.sin (r' - r) ≠ 0 := by
   have hν0 : (0 : ℝ) ≤ ν := by linarith
-  obtain ⟨f, f', F, K, hK, hf, hFdef, hff, hF, hF'⟩ := exists_besselWave hν0
+  obtain ⟨f, f', F, K, hK, hf, hFdef, hff, hF, hF'⟩ := exists_besselWave ν
   obtain ⟨a, ha⟩ : ∃ a : ℝ, a = ν ^ 2 - 1 / 4 := ⟨_, rfl⟩
   have ha0 : 0 < a := by rw [ha]; nlinarith
   obtain ⟨C₀, hC⟩ : ∃ C₀ : ℝ, C₀ = K * Real.exp K * |D| := ⟨_, rfl⟩

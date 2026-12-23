@@ -12,11 +12,6 @@ public import PolyInterp.Fuglede.Bessel
 
 Theorem D of the paper (Fuglede): in dimension `n > 1` there is no infinite set of exponentials
 pairwise orthogonal in `L²(𝔹)`. See `blueprint/H_orthogonal.md`.
-
-## Implementation notes
-
-The hypothesis `1 ≤ n` of `collinear_of_besselStar_eq_zero` and
-`sin_dist_eq_zero_of_besselStar_eq_zero` is not used: for `n = 0` there is no infinite set.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -303,7 +298,7 @@ private lemma exists_direction {Λ : Set (Rn n)} (hΛ : Λ.Infinite)
   rwa [Real.sin_neg, neg_eq_zero] at this
 
 /-- An infinite set whose distances are zeros of `J_{n/2}` is in a line. -/
-theorem collinear_of_besselStar_eq_zero (hn : 1 ≤ n) {Λ : Set (Rn n)} (hΛ : Λ.Infinite)
+theorem collinear_of_besselStar_eq_zero {Λ : Set (Rn n)} (hΛ : Λ.Infinite)
     (h : Λ.Pairwise fun a b ↦ besselStar (n / 2) ‖a - b‖ = 0) : Collinear ℝ Λ := by
   obtain ⟨a, ha⟩ := hΛ.nonempty
   obtain ⟨η, -, hη⟩ := exists_direction hΛ h ha
@@ -311,7 +306,7 @@ theorem collinear_of_besselStar_eq_zero (hn : 1 ≤ n) {Λ : Set (Rn n)} (hΛ : 
   rw [vadd_eq_add, ← (hη b hb).1, sub_add_cancel]
 
 /-- The distances of an infinite set, if they are zeros of `J_{n/2}`, are multiples of `π`. -/
-theorem sin_dist_eq_zero_of_besselStar_eq_zero (hn : 1 ≤ n) {Λ : Set (Rn n)} (hΛ : Λ.Infinite)
+theorem sin_dist_eq_zero_of_besselStar_eq_zero {Λ : Set (Rn n)} (hΛ : Λ.Infinite)
     (h : Λ.Pairwise fun a b ↦ besselStar (n / 2) ‖a - b‖ = 0) {a b : Rn n} (ha : a ∈ Λ)
     (hb : b ∈ Λ) : Real.sin ‖a - b‖ = 0 := by
   obtain ⟨η, hη1, hη⟩ := exists_direction hΛ h ha
@@ -327,13 +322,12 @@ theorem sin_dist_eq_zero_of_besselStar_eq_zero (hn : 1 ≤ n) {Λ : Set (Rn n)} 
 /-- **Theorem D** for the function `J*_{n/2}`. -/
 theorem finite_of_besselStar_eq_zero (hn : 2 ≤ n) {Λ : Set (Rn n)}
     (h : Λ.Pairwise fun a b ↦ besselStar (n / 2) ‖a - b‖ = 0) : Λ.Finite := by
-  have hn1 : 1 ≤ n := by omega
   by_contra hΛ
   change Λ.Infinite at hΛ
   obtain ⟨a, ha, b, hb, hab⟩ := hΛ.nontrivial
   obtain ⟨D, hD⟩ : ∃ D : ℝ, D = ‖a - b‖ := ⟨_, rfl⟩
   have hD0 : 0 < D := hD ▸ norm_pos_iff.2 (sub_ne_zero.2 hab)
-  have hsinD : Real.sin D = 0 := hD ▸ sin_dist_eq_zero_of_besselStar_eq_zero hn1 hΛ h ha hb
+  have hsinD : Real.sin D = 0 := hD ▸ sin_dist_eq_zero_of_besselStar_eq_zero hΛ h ha hb
   have hν : (1 : ℝ) / 2 < (n : ℝ) / 2 := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith
