@@ -51,7 +51,7 @@ theorem eval_one_zonal (hα : -1 / 2 ≤ α) (j : ℕ) : (zonal α j).eval 1 = 1
   sorry
 
 /-- `R_0 = 1`. -/
-theorem zonal_zero (hα : -1 / 2 ≤ α) : zonal α 0 = 1 := by
+theorem zonal_zero (α : ℝ) : zonal α 0 = 1 := by
   sorry
 
 /-- `R_1 = t`. -/

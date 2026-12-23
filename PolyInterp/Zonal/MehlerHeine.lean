@@ -57,7 +57,7 @@ theorem besselJ_eq_rpow_mul_besselStar (ν : ℝ) {r : ℝ} (hr : 0 < r) :
   sorry
 
 /-- The power series of `J*_ν`. -/
-theorem hasSum_besselStar {ν : ℝ} (hν : 0 ≤ ν) (r : ℝ) :
+theorem hasSum_besselStar (ν r : ℝ) :
     HasSum (fun j : ℕ ↦ (-1) ^ j * (r / 2) ^ (2 * j) /
       (2 ^ ν * (j.factorial * Real.Gamma (j + ν + 1)))) (besselStar ν r) := by
   sorry
@@ -67,7 +67,7 @@ theorem besselStar_zero_pos {ν : ℝ} (hν : 0 ≤ ν) : 0 < besselStar ν 0 :=
   sorry
 
 /-- `J*_ν` is continuous. -/
-theorem continuous_besselStar {ν : ℝ} (hν : 0 ≤ ν) : Continuous (besselStar ν) := by
+theorem continuous_besselStar (ν : ℝ) : Continuous (besselStar ν) := by
   sorry
 
 /-- **The formula of Mehler and Heine** for the partial sums, along any filter. -/

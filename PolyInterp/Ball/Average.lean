@@ -50,7 +50,7 @@ theorem isProbabilityMeasure_latMeasure (ha : 0 ≤ a) : IsProbabilityMeasure (l
   sorry
 
 /-- `τ_a` is carried by `[-1, 1]`. -/
-theorem ae_mem_latMeasure (ha : 0 ≤ a) : ∀ᵐ u ∂latMeasure a, u ∈ Icc (-1 : ℝ) 1 := by
+theorem ae_mem_latMeasure (a : ℝ) : ∀ᵐ u ∂latMeasure a, u ∈ Icc (-1 : ℝ) 1 := by
   sorry
 
 /-- The kernel `T_g(x, y)` for points of the ball. -/
@@ -111,7 +111,7 @@ theorem ballMass_pos (hn : 1 ≤ n) (ha : 0 ≤ a) : 0 < ballMass n a := by
   sorry
 
 /-- `μ_a` is carried by the open ball. -/
-theorem ae_mem_ball_ballMeasure (hn : 1 ≤ n) (a : ℝ) : ∀ᵐ x ∂ballMeasure n a, x ∈ ball 0 1 := by
+theorem ae_mem_ball_ballMeasure (n : ℕ) (a : ℝ) : ∀ᵐ x ∂ballMeasure n a, x ∈ ball 0 1 := by
   sorry
 
 /-- An integral with respect to `μ_a`. -/

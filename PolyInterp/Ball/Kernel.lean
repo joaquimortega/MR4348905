@@ -69,7 +69,7 @@ theorem continuous_locKernel (a : ℝ) (φ : ℝ → ℝ) (k : ℕ) :
     Continuous fun p : Rn n × Rn n ↦ locKernel a φ k p.1 p.2 := continuous_zonalKer _ _
 
 /-- The kernel reproduces the polynomials of degree at most `k`: property (3). -/
-theorem integral_locKernel_mul (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutoff φ) {k : ℕ} (hk : 1 ≤ k)
+theorem integral_locKernel_mul (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutoff φ) {k : ℕ}
     {p : Rn n → ℝ} (hp : p ∈ polySpace n k) (x : Rn n) :
     (ballMass n a)⁻¹ * ∫ y, locKernel a φ k x y * p y ∂ballMeasure n a = p x := by
   sorry
@@ -92,8 +92,7 @@ theorem exists_abs_locKernel_sub_le (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutof
 
 /-- The kernels on the diagonal: `β_k ≤ μ_a(𝔹)⁻¹ L_k^a(x, x) ≤ β_{2k}`. -/
 theorem diag_le_locKernel_le_diag (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutoff φ)
-    {K : ℕ → Rn n → Rn n → ℝ} (hK : IsPolyKernel (ballMeasure n a) K) {k : ℕ} (hk : 1 ≤ k)
-    (x : Rn n) :
+    {K : ℕ → Rn n → Rn n → ℝ} (hK : IsPolyKernel (ballMeasure n a) K) (k : ℕ) (x : Rn n) :
     K k x x ≤ (ballMass n a)⁻¹ * locKernel a φ k x x ∧
       (ballMass n a)⁻¹ * locKernel a φ k x x ≤ K (2 * k) x x := by
   sorry
@@ -101,8 +100,7 @@ theorem diag_le_locKernel_le_diag (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutoff 
 /-- The norm of `L_k^a(x, ·)`, as in the proof of Theorem 7:
 `β_k ≤ μ_a(𝔹)⁻² ‖L_k^a(x, ·)‖² ≤ β_{2k}`. -/
 theorem diag_le_integral_locKernel_sq_le_diag (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutoff φ)
-    {K : ℕ → Rn n → Rn n → ℝ} (hK : IsPolyKernel (ballMeasure n a) K) {k : ℕ} (hk : 1 ≤ k)
-    (x : Rn n) :
+    {K : ℕ → Rn n → Rn n → ℝ} (hK : IsPolyKernel (ballMeasure n a) K) (k : ℕ) (x : Rn n) :
     K k x x ≤ (ballMass n a)⁻¹ ^ 2 * ∫ y, locKernel a φ k x y ^ 2 ∂ballMeasure n a ∧
       (ballMass n a)⁻¹ ^ 2 * ∫ y, locKernel a φ k x y ^ 2 ∂ballMeasure n a ≤ K (2 * k) x x := by
   sorry
