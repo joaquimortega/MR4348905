@@ -14,3 +14,9 @@ Paper: Theorems 1, C, 8 and the Remark after Theorem 8.
 - `volume_frontier_distBall`: the frontier is in `{|y|=1}∪{h(x)h(y)=cos r-⟨x,y⟩}`, contained in the zeros of `(cos r-⟨x,y⟩)²-(1-|x|²)(1-|y|²)`, not identically zero: along `y=tv`, `v⊥x` or `v=x`, the coefficient of `t²` is `(1-|x|²)|v|²+⟨x,v⟩²>0` for `v=x≠0` or, if `x=0`, any `v≠0`. Zeros of a polynomial have measure zero (Mathlib `MvPolynomial` / sibling lemma). For `r≤0` or `r>π` trivial.
 - `Main`: `hBBN` and `exists_sq_le` give `hlim`; `μeq≪volume` by `exists_limit_bounds`; spheres have measure zero. `theorem1` and `theorem8` use the route of the paper (`limsupLE_convex`, `limsupLE_ball`), the general versions use `IsInterpolating.limsupLE`. `theorem8_distBall`, sampling: the interior of the ball has the same measure.
 - NOTEBOOK. Remark after Theorem 8: "any open set" is right for sampling; for interpolation the boundary must have measure zero (document I).
+
+## Implementation notes
+- `exists_diag_le_mul_diag_zero`: the case of large `η` is reduced to `η≤1/4` by the monotonicity of the diagonal in the degree (for both inequalities), so `β_k→∞` is not used. New public lemmas: `integral_ballMeasure_eq_integral_zero`, `ballMeasure_le_ballMeasure_zero`.
+- `integrableOn_inv_sqrt_bdDist` needs only the lower bound of Theorem 3, not `isLocalized`.
+- `exists_limit_bounds`: since `d^{-1/2} dV` is integrable, the integrals are Bochner integrals and the lower inequality uses dominated convergence instead of Fatou.
+- `volume_frontier_distBall`: the quadric is nonzero for every `r`, so there is no case `r≤0` or `r>π`; its zeros are null by `MvPolynomial.volume_setOfPred_eval_eq_zero` (Tau Ceti).
