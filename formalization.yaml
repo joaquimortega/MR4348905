@@ -1,0 +1,346 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Necessary conditions for interpolation by multivariate polynomials (Antezana, Marzo, Ortega-Cerdà 2021)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of J. Antezana, J. Marzo, J. Ortega-Cerdà, "Necessary conditions
+    for interpolation by multivariate polynomials", Comput. Methods Funct. Theory 21 (2021), 831-849 (MR4348905).
+
+    Proved here: the necessary conditions for interpolating sequences for the polynomials of degree at most k in
+    smooth convex domains (separation, Theorem 5; density, Theorem 1), the size of the reproducing kernels
+    (Theorem 3, Proposition 4), the Carleson measures (Theorems 6, 7), the density theorem for the ball with the
+    weights (1-|x|^2)^(a-1/2) (Theorem 8), and the non-existence of orthogonal bases of reproducing kernels in
+    the ball in dimension n > 1 (Theorem 2). The results that the paper quotes are proved too, with one
+    exception: the localized kernels of Petrushev and Xu, the volumes of the anisotropic balls, the density of
+    sampling sequences, Fuglede's theorem for the ball, the limits of the kernels of the ball. The exception is
+    the theorem of Berman, Boucksom and Witt Nyström on the convergence of the Bergman measures, an explicit
+    hypothesis of the statements for general convex domains (theorem1, theoremC) and of eq_ballEquilibrium.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the corrections,
+    clarifications and simplifications; a corrected version of the paper is
+    fixed/interpolation_polynomials_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Necessary conditions for interpolation by multivariate polynomials"
+    authors: ["Jorge Antezana", "Jordi Marzo", "Joaquim Ortega-Cerdà"]
+    id: "doi:10.1007/s40315-021-00410-8"
+    type: "article"
+    location: "all the paper"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative, except for the errors recorded in NOTEBOOK.md: a gap in the proof of
+      Theorem 5, the Remark after Theorem 8 for interpolating sequences, the position of the points in Theorem 2,
+      and some degrees and constants in proofs.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Lake dependency (commit b1f62893), through AnalysisToolkit v0.3.0."
+  - id: "https://github.com/joaquimortega/MR3805019"
+    relationship: "builds-on"
+    note: "Reproducing kernels, transport plans and geometry of convex domains, adapted in PolyInterp/Hilbert/ and PolyInterp/Domain/Frame.lean."
+
+classification:
+  arxiv: ["math.CA", "math.CV"]
+  msc2020: ["42C05", "41A10", "41A63"]
+
+status:
+  scope: >-
+    Proved: all the numbered results of the paper; Theorems 1 and C for general convex domains with one theorem of
+    the literature as an explicit hypothesis. About 17700 lines in PolyInterp/ (37 files); no sorry, axiom
+    or native_decide; no linter warning with the Mathlib standard set; 38 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "PolyInterp.theorem3"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.proposition4"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.proposition4_sphere"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theoremA"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.lemmaB"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theorem5"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theorem6"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theorem7"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theorem1"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "PolyInterp.theorem1_of_bergmanConvergence"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theoremC"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "PolyInterp.theorem8_sampling"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theorem8_interpolating"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theorem8"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theorem8_distBall"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.tendsto_of_isSampling_of_isInterpolating"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theoremD"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theoremD_bessel"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theorem2"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.IsSmoothConvexDomain.isAnisotropicDist_gluedDist"
+      file: "PolyInterp/Domain/Riemannian.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.isAnisotropicDist_ballDist"
+      file: "PolyInterp/Domain/Riemannian.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.exists_ballMeasure_distBall_bounds"
+      file: "PolyInterp/Ball/Volume.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.IsRieszFischer.exists_interpolant"
+      file: "PolyInterp/Hilbert/Density.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.isRieszFischer_of_interpolant"
+      file: "PolyInterp/Hilbert/Density.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.IsAdmissible.exists_isPolyKernel"
+      file: "PolyInterp/Hilbert/PolySpace.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.IsRieszFischer.exists_separated_ball"
+      file: "PolyInterp/Ball/Carleson.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.bergmanConvergence_ball"
+      file: "PolyInterp/Ball/Asymptotics.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.tendsto_kernel_div"
+      file: "PolyInterp/Ball/Universality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.not_forall_exists_le_ncard"
+      file: "PolyInterp/Orthogonal/Basis.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.isOrthogonalKernelBasis_line"
+      file: "PolyInterp/Examples/Line.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.exists_isInterpolating_of_separated"
+      file: "PolyInterp/Examples/Sparse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.exists_isOpen_lt_limsup"
+      file: "PolyInterp/Examples/Sparse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.theoremC_of_bergmanConvergence"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.proposition9"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.proposition10"
+      file: "PolyInterp/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.bessel_iff"
+      file: "PolyInterp/Hilbert/Interpolation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.eq_ballEquilibrium"
+      file: "PolyInterp/Density/Ball.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: ["R. Berman, S. Boucksom, D. Witt Nyström, Acta Math. 207 (2011), 1–27: convergence of the Bergman measures (hypothesis BermanBoucksomWittNystrom)"]
+    - declaration: "PolyInterp.IsSmoothConvexDomain.exists_limit_bounds"
+      file: "PolyInterp/Density/Convex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, proof documents, merging, the corrected paper.
+        Three independent referee agents reviewed definitions, statements and proof documents before the
+        implementation, and a fourth one the final state. Each agent worked in its own git worktree with a
+        memory-capped build wrapper; a script compared the reviewed statements at every merge.
+      cost:
+        wall_time: "about 5 hours (2026-12-23), pauses included"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers and quality pass: proofs of the reviewed scaffold from the proof documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Theorem 8 for interpolating sequences is stated for sets with boundary of measure zero (in particular balls);
+    for arbitrary open sets, as the Remark after it says, it is false, and a counterexample is formalized.
+    Theorem 2 is proved for points anywhere in R^n. The theorems for convex domains hold for every distance
+    comparable to |x-y| + |sqrt d(x) - sqrt d(y)|. Theorems 1 and C have the theorem of Berman, Boucksom and Witt
+    Nyström as a hypothesis; versions without it, for any limit of the Bergman measures, are given.
+    NOTEBOOK.md has the details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before the implementation. The main
+    statements are checked by lake comparator against the self-contained PolyInterpChallenge.lean.
+
+alignment:
+  namespace: "PolyInterp"
+  note: "Definitions: PolyInterp/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

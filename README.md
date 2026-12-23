@@ -55,14 +55,17 @@ The Bernstein–Markov inequality is proved. `theorem1_of_bergmanConvergence` an
 |---|---|
 | `PolyInterp/` | the formalization |
 | `PolyInterpChallenge.lean`, `PolyInterpSolution.lean`, `comparator/` | self-contained statements of the main results and the comparator check |
-| `blueprint/` | proof documents, one for each group of files |
+| `blueprint/` | proof documents, one for each group of files, and the report of the quality pass (`QUALITY_PASS.md`) |
 | `reviews/` | independent reviews |
 | `NOTEBOOK.md` | errors, clarifications and simplifications found in the paper |
 | `fixed/` | the corrected paper (the TeX and the red-marked version are kept locally) |
 
 ## Checks
 
-@CHECKS@
+- `lake build PolyInterp`: no `sorry`, no warning with the Mathlib standard linter set. `#lint`: 0 errors in 741 declarations.
+- The 38 main theorems use only the axioms `propext`, `Classical.choice`, `Quot.sound`.
+- `lake comparator` accepts the 38 theorems ([`comparator/last_run.log`](comparator/last_run.log)): their statements are those of [`PolyInterpChallenge.lean`](PolyInterpChallenge.lean), which imports only Mathlib, and the kernel accepts the proofs.
+- The definitions, the statements and the proof documents were reviewed by three independent agents before the implementation, and the final statements and texts by a fourth one ([`reviews/`](reviews)). The findings of the fourth one are corrected in the present texts.
 
 ## Building
 

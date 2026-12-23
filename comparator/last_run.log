@@ -1,0 +1,49 @@
+Resolving dependencies
+Building PolyInterpChallenge
+⚠ [18399/18401] Replayed PolyInterpChallenge
+warning: PolyInterpChallenge.lean:356:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:384:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:416:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:424:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:454:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:482:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:514:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:544:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:578:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:610:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:643:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:652:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:680:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:710:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:718:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:750:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:783:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:791:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:798:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:804:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:823:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:831:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:840:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:848:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:857:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:868:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:876:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:884:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:892:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:900:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:907:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:917:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:930:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:939:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:948:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:958:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:965:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:970:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PolyInterp.theorem3, PolyInterp.proposition4, PolyInterp.proposition4_sphere, PolyInterp.theoremA, PolyInterp.lemmaB, PolyInterp.theorem5, PolyInterp.theorem6, PolyInterp.theorem7, PolyInterp.theorem1, PolyInterp.theorem1_of_bergmanConvergence, PolyInterp.theoremC, PolyInterp.theorem8_sampling, PolyInterp.theorem8_interpolating, PolyInterp.theorem8, PolyInterp.theorem8_distBall, PolyInterp.tendsto_of_isSampling_of_isInterpolating, PolyInterp.theoremD, PolyInterp.theoremD_bessel, PolyInterp.theorem2, PolyInterp.IsSmoothConvexDomain.isAnisotropicDist_gluedDist, PolyInterp.isAnisotropicDist_ballDist, PolyInterp.exists_ballMeasure_distBall_bounds, PolyInterp.IsRieszFischer.exists_interpolant, PolyInterp.isRieszFischer_of_interpolant, PolyInterp.IsAdmissible.exists_isPolyKernel, PolyInterp.IsRieszFischer.exists_separated_ball, PolyInterp.bergmanConvergence_ball, PolyInterp.tendsto_kernel_div, PolyInterp.not_forall_exists_le_ncard, PolyInterp.isOrthogonalKernelBasis_line, PolyInterp.exists_isInterpolating_of_separated, PolyInterp.exists_isOpen_lt_limsup, PolyInterp.theoremC_of_bergmanConvergence, PolyInterp.proposition9, PolyInterp.proposition10, PolyInterp.bessel_iff, PolyInterp.eq_ballEquilibrium, PolyInterp.IsSmoothConvexDomain.exists_limit_bounds, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PolyInterpChallenge
+Building PolyInterpSolution
+Build completed successfully (19318 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PolyInterp.theorem3, PolyInterp.proposition4, PolyInterp.proposition4_sphere, PolyInterp.theoremA, PolyInterp.lemmaB, PolyInterp.theorem5, PolyInterp.theorem6, PolyInterp.theorem7, PolyInterp.theorem1, PolyInterp.theorem1_of_bergmanConvergence, PolyInterp.theoremC, PolyInterp.theorem8_sampling, PolyInterp.theorem8_interpolating, PolyInterp.theorem8, PolyInterp.theorem8_distBall, PolyInterp.tendsto_of_isSampling_of_isInterpolating, PolyInterp.theoremD, PolyInterp.theoremD_bessel, PolyInterp.theorem2, PolyInterp.IsSmoothConvexDomain.isAnisotropicDist_gluedDist, PolyInterp.isAnisotropicDist_ballDist, PolyInterp.exists_ballMeasure_distBall_bounds, PolyInterp.IsRieszFischer.exists_interpolant, PolyInterp.isRieszFischer_of_interpolant, PolyInterp.IsAdmissible.exists_isPolyKernel, PolyInterp.IsRieszFischer.exists_separated_ball, PolyInterp.bergmanConvergence_ball, PolyInterp.tendsto_kernel_div, PolyInterp.not_forall_exists_le_ncard, PolyInterp.isOrthogonalKernelBasis_line, PolyInterp.exists_isInterpolating_of_separated, PolyInterp.exists_isOpen_lt_limsup, PolyInterp.theoremC_of_bergmanConvergence, PolyInterp.proposition9, PolyInterp.proposition10, PolyInterp.bessel_iff, PolyInterp.eq_ballEquilibrium, PolyInterp.IsSmoothConvexDomain.exists_limit_bounds, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PolyInterpSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
