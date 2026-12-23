@@ -20,3 +20,4 @@ Paper: Theorems 1, C, 8 and the Remark after Theorem 8.
 - `integrableOn_inv_sqrt_bdDist` needs only the lower bound of Theorem 3, not `isLocalized`.
 - `exists_limit_bounds`: since `d^{-1/2} dV` is integrable, the integrals are Bochner integrals and the lower inequality uses dominated convergence instead of Fatou.
 - `volume_frontier_distBall`: the quadric is nonzero for every `r`, so there is no case `r≤0` or `r>π`; its zeros are null by `MvPolynomial.volume_setOfPred_eval_eq_zero` (Tau Ceti).
+- `Main`: the hypothesis `hn` of `theoremC_of_bergmanConvergence` is not used (`IsSampling.liminfGE`, `isAdmissible` and `LiminfGE.measure_le` do not need it); the statement is kept and the linter warns.
