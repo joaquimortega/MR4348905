@@ -69,13 +69,22 @@ theorem IsInterpolating.card_le (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K)
     (hΛ : IsInterpolating μ K Λ) {k : ℕ} (hk : 1 ≤ k) : (Λ k).card ≤ dimPoly n k := by
   sorry
 
-/-- **The density of an interpolating sequence**: if the Bessel inequality holds in degree `k + 1`
-and the Bergman measures converge to `μeq`, then `lim sup σ_k ≤ μeq`. -/
-theorem IsInterpolating.limsupLE (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K)
+/-- **The density of an interpolating sequence**, as in the proof of Theorem 1: if the Bessel
+inequality holds in degree `k + 1` and the Bergman measures converge to `μeq`, then
+`lim sup σ_k ≤ μeq`. -/
+theorem IsInterpolating.limsupLE_of_bessel (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K)
     (hΛ : IsInterpolating μ K Λ)
     (hB : ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p ∈ polySpace n (k + 1),
       ∑ a ∈ Λ k, p a ^ 2 / K k a a ≤ C * ∫ x, p x ^ 2 ∂μ)
     {μeq : Measure (Rn n)} [IsProbabilityMeasure μeq] (hlim : BergmanConvergence μ K μeq) :
+    LimsupLE (fun k ↦ countingMeasure (dimPoly n k) (Λ k)) μeq := by
+  sorry
+
+/-- **The density of an interpolating sequence**, without the Bessel inequality in degree `k + 1`
+and for points anywhere in `ℝⁿ`. -/
+theorem IsInterpolating.limsupLE (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K)
+    (hΛ : IsInterpolating μ K Λ) {μeq : Measure (Rn n)} [IsProbabilityMeasure μeq]
+    (hlim : BergmanConvergence μ K μeq) :
     LimsupLE (fun k ↦ countingMeasure (dimPoly n k) (Λ k)) μeq := by
   sorry
 

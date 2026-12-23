@@ -31,11 +31,15 @@
     "PolyInterp.IsRieszFischer.exists_separated_ball",
     "PolyInterp.bergmanConvergence_ball",
     "PolyInterp.tendsto_kernel_div",
-    "PolyInterp.exists_mem_distBall_of_sampling",
-    "PolyInterp.IsSampling.exists_ncard_bounds",
     "PolyInterp.not_forall_exists_le_ncard",
     "PolyInterp.isOrthogonalKernelBasis_line",
     "PolyInterp.exists_isInterpolating_of_separated",
-    "PolyInterp.exists_isOpen_lt_limsup"
+    "PolyInterp.exists_isOpen_lt_limsup",
+    "PolyInterp.theoremC_of_bergmanConvergence",
+    "PolyInterp.proposition9",
+    "PolyInterp.proposition10",
+    "PolyInterp.bessel_iff",
+    "PolyInterp.eq_ballEquilibrium",
+    "PolyInterp.IsSmoothConvexDomain.exists_limit_bounds"
   ]
 }

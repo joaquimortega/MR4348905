@@ -16,8 +16,16 @@ public import PolyInterp.Domain.Riemannian
 J. Antezana, J. Marzo, J. Ortega-Cerdà, *Necessary conditions for interpolation by multivariate
 polynomials*, Comput. Methods Funct. Theory **21** (2021), 831–849 (MR4348905).
 
-The results in the form of the paper. The hypothesis `BermanBoucksomWittNystrom Ω` in
-`theorem1` is the only result of the literature that is not proved. See `README.md`.
+The numbered results in the form of the paper. The hypothesis `BermanBoucksomWittNystrom Ω` in
+`theorem1` and `theoremC` is the only result of the literature that is not proved. Other results of
+the paper are in other files: the moment problem and (1.2) (`IsRieszFischer.exists_interpolant`,
+`bessel_iff`), the equilibrium measure of the ball and of a convex domain (`eq_ballEquilibrium`,
+`IsSmoothConvexDomain.exists_limit_bounds`), the metric of Section 2.2
+(`IsSmoothConvexDomain.isAnisotropicDist_gluedDist`), the separation for `μ_a`
+(`IsRieszFischer.exists_separated_ball`), (3.8) (`exists_ballMeasure_distBall_bounds`), the limit of
+Kroó and Lubinsky (`tendsto_kernel_div`), the Remark after Theorem 2 (`not_forall_exists_le_ncard`),
+the example of Section 3.4 (`isOrthogonalKernelBasis_line`), and a counterexample to the
+Remark after Theorem 8 (`exists_isOpen_lt_limsup`).
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -111,22 +119,23 @@ theorem theorem7 (hn : 1 ≤ n) (ha : 0 ≤ a) (ν : ℕ → Measure (Rn n)) :
 
 /-! ## Density -/
 
-/-- **Theorem 1.** The hypothesis `hBBN` is the theorem of Berman, Boucksom and Witt Nyström. -/
+/-- **Theorem 1.** The hypothesis `hBBN` is the theorem of Berman, Boucksom and Witt
+Nyström. In the paper the balls are contained in `Ω`; this is not needed. -/
 theorem theorem1 (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) (hBBN : BermanBoucksomWittNystrom Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closure Ω) μeq) (hΛΩ : ∀ k, (Λ k : Set (Rn n)) ⊆ Ω)
-    (hΛ : IsInterpolating (volume.restrict Ω) K Λ) {x : Rn n} {r : ℝ} (hxr : ball x r ⊆ Ω) :
+    (hΛ : IsInterpolating (volume.restrict Ω) K Λ) (x : Rn n) (r : ℝ) :
     limsup (fun k ↦ (((Λ k : Set (Rn n)) ∩ ball x r).ncard : ℝ≥0∞) / dimPoly n k) atTop ≤
       μeq (ball x r) := by
   sorry
 
 /-- **Theorem 1** without results of the literature: `μeq` is any limit of the Bergman measures,
-and the ball is replaced by any set with boundary of Lebesgue measure zero. -/
+the ball is replaced by any set with boundary of Lebesgue measure zero, and the points of `Λ k` can
+be anywhere in `ℝⁿ`. -/
 theorem theorem1_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)} [IsProbabilityMeasure μeq]
-    (hlim : BergmanConvergence (volume.restrict Ω) K μeq) (hΛΩ : ∀ k, (Λ k : Set (Rn n)) ⊆ Ω)
-    (hΛ : IsInterpolating (volume.restrict Ω) K Λ) {A : Set (Rn n)}
-    (hA : volume (frontier A) = 0) :
+    (hlim : BergmanConvergence (volume.restrict Ω) K μeq)
+    (hΛ : IsInterpolating (volume.restrict Ω) K Λ) {A : Set (Rn n)} (hA : volume (frontier A) = 0) :
     limsup (fun k ↦ (((Λ k : Set (Rn n)) ∩ A).ncard : ℝ≥0∞) / dimPoly n k) atTop ≤ μeq A := by
   sorry
 
@@ -138,6 +147,14 @@ theorem theoremC (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) (hBBN : BermanBo
     μeq U ≤ liminf (fun k ↦ (((Λ k : Set (Rn n)) ∩ U).ncard : ℝ≥0∞) / dimPoly n k) atTop := by
   sorry
 
+/-- **Theorem C** without results of the literature: `μeq` is any limit of the Bergman measures. -/
+theorem theoremC_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
+    (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)} [IsProbabilityMeasure μeq]
+    (hlim : BergmanConvergence (volume.restrict Ω) K μeq) (hΛ : IsSampling (volume.restrict Ω) K Λ)
+    {U : Set (Rn n)} (hU : IsOpen U) :
+    μeq U ≤ liminf (fun k ↦ (((Λ k : Set (Rn n)) ∩ U).ncard : ℝ≥0∞) / dimPoly n k) atTop := by
+  sorry
+
 /-- **Theorem 8**, sampling sequences, for all open sets. -/
 theorem theorem8_sampling (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a) K)
     (hΛ : IsSampling (ballMeasure n a) K Λ) {U : Set (Rn n)} (hU : IsOpen U) :
@@ -145,10 +162,10 @@ theorem theorem8_sampling (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ball
       liminf (fun k ↦ (((Λ k : Set (Rn n)) ∩ U).ncard : ℝ≥0∞) / dimPoly n k) atTop := by
   sorry
 
-/-- **Theorem 8**, interpolating sequences, for the sets with boundary of measure zero. -/
+/-- **Theorem 8**, interpolating sequences, for the sets with boundary of measure zero and points
+anywhere in `ℝⁿ`. -/
 theorem theorem8_interpolating (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a) K)
-    (hΛB : ∀ k, (Λ k : Set (Rn n)) ⊆ closedBall 0 1) (hΛ : IsInterpolating (ballMeasure n a) K Λ)
-    {A : Set (Rn n)} (hA : volume (frontier A) = 0) :
+    (hΛ : IsInterpolating (ballMeasure n a) K Λ) {A : Set (Rn n)} (hA : volume (frontier A) = 0) :
     limsup (fun k ↦ (((Λ k : Set (Rn n)) ∩ A).ncard : ℝ≥0∞) / dimPoly n k) atTop ≤
       ballEquilibrium n A := by
   sorry
@@ -165,7 +182,7 @@ theorem theorem8 (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n
 
 /-- The Remark after Theorem 8, for the balls of the anisotropic distance. -/
 theorem theorem8_distBall (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a) K)
-    (hΛB : ∀ k, (Λ k : Set (Rn n)) ⊆ closedBall 0 1) {x : Rn n} (hx : x ∈ closedBall 0 1) (r : ℝ) :
+    {x : Rn n} (hx : x ∈ closedBall 0 1) (r : ℝ) :
     (IsSampling (ballMeasure n a) K Λ →
       ballEquilibrium n (distBall ballDist (closedBall 0 1) x r) ≤
         liminf (fun k ↦ (((Λ k : Set (Rn n)) ∩ distBall ballDist (closedBall 0 1) x r).ncard :
@@ -178,7 +195,7 @@ theorem theorem8_distBall (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ball
 
 /-- The density of the complete interpolating sequences (Section 3.4). -/
 theorem tendsto_of_isSampling_of_isInterpolating (hn : 1 ≤ n) (ha : 0 ≤ a)
-    (hK : IsPolyKernel (ballMeasure n a) K) (hΛB : ∀ k, (Λ k : Set (Rn n)) ⊆ closedBall 0 1)
+    (hK : IsPolyKernel (ballMeasure n a) K)
     (hs : IsSampling (ballMeasure n a) K Λ) (hi : IsInterpolating (ballMeasure n a) K Λ)
     (x : Rn n) (r : ℝ) :
     Tendsto (fun k ↦ (((Λ k : Set (Rn n)) ∩ ball x r).ncard : ℝ≥0∞) / dimPoly n k) atTop
@@ -186,6 +203,25 @@ theorem tendsto_of_isSampling_of_isInterpolating (hn : 1 ≤ n) (ha : 0 ≤ a)
   sorry
 
 /-! ## Orthogonal bases -/
+
+/-- **Proposition 9.** The number `A` depends only on `C`, `ε`, `n` and `a`. -/
+theorem proposition9 (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a) K) {C ε : ℝ}
+    (hC : 0 < C) (hε : 0 < ε) :
+    ∃ A : ℝ, 0 < A ∧ ∀ k : ℕ, 1 ≤ k → ∀ S : Finset (Rn n), (S : Set (Rn n)) ⊆ closedBall 0 1 →
+      (∀ p ∈ polySpace n k, ∫ x, p x ^ 2 ∂ballMeasure n a ≤ C * ∑ b ∈ S, p b ^ 2 / K k b b) →
+        ((S : Set (Rn n)).Pairwise fun b c ↦ ε / k ≤ ballDist b c) →
+          ∀ x₀ : Rn n, ‖x₀‖ < 1 / 4 → ((S : Set (Rn n)) ∩ ball x₀ (A / k)).Nonempty := by
+  sorry
+
+/-- **Proposition 10.** -/
+theorem proposition10 (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a) K)
+    (hΛB : ∀ k, (Λ k : Set (Rn n)) ⊆ closedBall 0 1) (hΛ : IsSampling (ballMeasure n a) K Λ)
+    (hsep : ∃ ε > (0 : ℝ), ∀ k : ℕ, 1 ≤ k →
+      (Λ k : Set (Rn n)).Pairwise fun b c ↦ ε / k ≤ ballDist b c) :
+    ∃ C M₀ : ℝ, 0 < C ∧ 0 < M₀ ∧ ∀ M > M₀, ∀ k : ℕ, 4 * M ≤ k →
+      C⁻¹ * M ^ n ≤ ((Λ k : Set (Rn n)) ∩ ball 0 (M / k)).ncard ∧
+        (((Λ k : Set (Rn n)) ∩ ball 0 (M / k)).ncard : ℝ) ≤ C * M ^ n := by
+  sorry
 
 /-- **Theorem D** (Fuglede) for exponentials. -/
 theorem theoremD (hn : 2 ≤ n) {S : Set (Rn n)}

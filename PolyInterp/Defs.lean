@@ -166,7 +166,7 @@ def gluedDist (Ω : Set (Rn n)) (r : ℝ) (χ : Rn n → ℝ) (x y : Rn n) : ℝ
 def toCn (x : Rn n) : Cn n := WithLp.toLp 2 fun i ↦ (x i : ℂ)
 
 /-- The Siciak extremal function `G_L(z) = sup (log⁺ |p(z)| / deg p)` over the polynomials `p` with
-`|p| ≤ 1` on `L`. -/
+`|p| ≤ 1` on `L`. It is finite if `L` is not pluripolar, for example if `L` has interior points. -/
 def siciak (L : Set (Rn n)) (z : Cn n) : ℝ :=
   sSup {t | ∃ p : MvPolynomial (Fin n) ℂ, 1 ≤ p.totalDegree ∧
     (∀ x ∈ L, ‖MvPolynomial.eval (fun i ↦ toCn x i) p‖ ≤ 1) ∧
@@ -187,7 +187,8 @@ def complexHessian (u : Cn n → ℝ) (z : Cn n) : Matrix (Fin n) (Fin n) ℂ :=
 the Monge–Ampère measure of a locally bounded plurisubharmonic function `u` is the limit of the
 measures `c det (∂²u_j / ∂zᵢ∂z̄ⱼ) dV` for every sequence of smooth plurisubharmonic functions `u_j`
 that decreases to `u`, in any open set; this property determines it, because locally there are such
-sequences, and it is used here as the definition. -/
+sequences, and it is used here as the definition. The existence of the equilibrium measure (Bedford
+and Taylor) is not proved here. -/
 structure IsEquilibriumMeasure (L : Set (Rn n)) (μ : Measure (Rn n)) : Prop where
   isProbabilityMeasure : IsProbabilityMeasure μ
   isMongeAmpere : ∃ c > (0 : ℝ), ∀ (W : Set (Cn n)) (u : ℕ → Cn n → ℝ), IsOpen W →
@@ -205,12 +206,17 @@ def BergmanConvergence (μ : Measure (Rn n)) (K : ℕ → Rn n → Rn n → ℝ)
     Tendsto (fun k ↦ (dimPoly n k : ℝ)⁻¹ * ∫ x, f x * K k x x ∂μ) atTop (𝓝 (∫ x, f x ∂μeq))
 
 /-- **Theorem of Berman, Boucksom and Witt Nyström** (Acta Math. 207 (2011), 1–27) for Lebesgue
-measure on the domain `Ω`: the measures `(dim P_k)⁻¹ β_k(x) dV(x)` converge to the equilibrium
-measure. This is the only result of the literature that is used and is not proved here; it is a
-hypothesis of the theorems on general convex domains that mention the equilibrium measure. -/
+measure on the domain `Ω`: if the measure has the Bernstein–Markov property (the first hypothesis),
+the measures `(dim P_k)⁻¹ β_k(x) dV(x)` converge to the equilibrium measure. This is the only result
+of the literature that is used and is not proved here; it is a hypothesis of the theorems on
+general convex domains that mention the equilibrium measure. The Bernstein–Markov property of the
+convex domains is proved. -/
 def BermanBoucksomWittNystrom (Ω : Set (Rn n)) : Prop :=
-  ∀ (K : ℕ → Rn n → Rn n → ℝ) (μeq : Measure (Rn n)), IsPolyKernel (volume.restrict Ω) K →
-    IsEquilibriumMeasure (closure Ω) μeq → BergmanConvergence (volume.restrict Ω) K μeq
+  ∀ (K : ℕ → Rn n → Rn n → ℝ) (μeq : Measure (Rn n)),
+    (∃ C N : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p ∈ polySpace n k, ∀ x ∈ Ω,
+      p x ^ 2 ≤ C * (k : ℝ) ^ N * ∫ y in Ω, p y ^ 2) →
+    IsPolyKernel (volume.restrict Ω) K → IsEquilibriumMeasure (closure Ω) μeq →
+      BergmanConvergence (volume.restrict Ω) K μeq
 
 /-! ## Weak limits -/
 

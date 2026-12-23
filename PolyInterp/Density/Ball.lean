@@ -38,6 +38,12 @@ theorem IsInterpolating.limsupLE_ball (hn : 1 ≤ n) (ha : 0 ≤ a)
     LimsupLE (fun k ↦ countingMeasure (dimPoly n k) (Λ k)) (ballEquilibrium n) := by
   sorry
 
+/-- The equilibrium measure of the unit ball (Section 2.1 of the paper) is `ballEquilibrium n`. -/
+theorem eq_ballEquilibrium (hn : 1 ≤ n) (hBBN : BermanBoucksomWittNystrom (ball (0 : Rn n) 1))
+    {μeq : Measure (Rn n)} (hμeq : IsEquilibriumMeasure (closedBall 0 1) μeq) :
+    μeq = ballEquilibrium n := by
+  sorry
+
 /-- The sets of Lebesgue measure zero have measure zero for the equilibrium measure. -/
 theorem ballEquilibrium_absolutelyContinuous (n : ℕ) :
     ballEquilibrium n ≪ volume.restrict (closedBall 0 1) := by

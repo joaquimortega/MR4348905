@@ -106,7 +106,7 @@ theorem dimPoly_succ_sub (n j : ℕ) :
 
 /-- The quotient of two consecutive dimensions tends to one; more generally
 `dim P_{j k} / dim P_k → c ^ n` when `j k / k → c`. -/
-theorem tendsto_dimPoly_div {j : ℕ → ℕ} {c : ℝ} (hc : 0 < c)
+theorem tendsto_dimPoly_div {j : ℕ → ℕ} {c : ℝ}
     (hj : Tendsto (fun k ↦ (j k : ℝ) / k) atTop (𝓝 c)) :
     Tendsto (fun k ↦ (dimPoly n (j k) : ℝ) / dimPoly n k) atTop (𝓝 (c ^ n)) := by
   sorry

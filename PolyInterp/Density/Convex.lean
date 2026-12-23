@@ -25,27 +25,25 @@ namespace PolyInterp
 
 variable {n : ℕ} {Ω : Set (Rn n)} {K : ℕ → Rn n → Rn n → ℝ}
 
-/-- `lim sup σ_k(A) ≤ σ₀(A)` for the measurable sets with boundary of measure zero. -/
-theorem LimsupLE.limsup_measure_le {σ : ℕ → Measure (Rn n)} {σ₀ : Measure (Rn n)}
-    [IsFiniteMeasure σ₀] (h : LimsupLE σ σ₀) {A : Set (Rn n)} (hA : σ₀ (frontier A) = 0) :
-    limsup (fun k ↦ σ k A) atTop ≤ σ₀ A := by
-  sorry
-
-/-- `lim inf σ_k(U) ≥ σ₀(U)` for the open sets. -/
-theorem LiminfGE.le_liminf_measure {σ : ℕ → Measure (Rn n)} {σ₀ : Measure (Rn n)}
-    (h : LiminfGE σ σ₀) {U : Set (Rn n)} (hU : IsOpen U) :
-    σ₀ U ≤ liminf (fun k ↦ σ k U) atTop := by
-  sorry
-
 /-- The function `d(x, ∂Ω)^{-1/2}` is integrable in `Ω`. -/
 theorem IsSmoothConvexDomain.integrableOn_inv_sqrt_bdDist (hn : 1 ≤ n)
     (hΩ : IsSmoothConvexDomain Ω) : IntegrableOn (fun x ↦ (√(bdDist Ω x))⁻¹) Ω := by
   sorry
 
-/-- A limit of the Bergman measures of `Ω` is absolutely continuous, by Theorem 3. -/
-theorem IsSmoothConvexDomain.absolutelyContinuous (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
+/-- The Bernstein–Markov property of Lebesgue measure on a convex domain. -/
+theorem IsSmoothConvexDomain.exists_sq_le (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) :
+    ∃ C N : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p ∈ polySpace n k, ∀ x ∈ Ω,
+      p x ^ 2 ≤ C * (k : ℝ) ^ N * ∫ y in Ω, p y ^ 2 := by
+  sorry
+
+/-- A limit of the Bergman measures of `Ω` is comparable to `d(x, ∂Ω)^{-1/2} dV` (Section 2.1 of
+the paper, for the equilibrium measure). -/
+theorem IsSmoothConvexDomain.exists_limit_bounds (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)} [IsFiniteMeasure μeq]
-    (hlim : BergmanConvergence (volume.restrict Ω) K μeq) : μeq ≪ volume.restrict Ω := by
+    (hlim : BergmanConvergence (volume.restrict Ω) K μeq) :
+    ∃ C : ℝ≥0, 0 < C ∧
+      (volume.restrict Ω).withDensity (fun x ↦ ENNReal.ofReal (√(bdDist Ω x))⁻¹) ≤ C • μeq ∧
+      μeq ≤ C • (volume.restrict Ω).withDensity fun x ↦ ENNReal.ofReal (√(bdDist Ω x))⁻¹ := by
   sorry
 
 /-- **Theorem 1** for the limit `μeq` of the Bergman measures, whatever it is. -/
