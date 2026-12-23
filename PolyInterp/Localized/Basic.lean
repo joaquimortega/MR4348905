@@ -145,14 +145,14 @@ theorem IsLocalized.exists_lintegral_le (h : IsLocalized S ρ μ V) {β : ℝ} (
 /-- The points of a finite `ε / k`-separated set in a ball of radius `R / k` are at most a constant
 that depends on `ε` and `R`. -/
 theorem IsLocalized.exists_card_le (h : IsLocalized S ρ μ V) {ε : ℝ} (hε : 0 < ε) (R : ℝ) :
-    ∃ N : ℕ, ∀ k : ℕ, 1 ≤ k → ∀ Λ : Finset (Rn n), (Λ : Set (Rn n)) ⊆ S →
+    ∃ N : ℕ, ∀ k : ℕ, 1 ≤ k → ∀ Λ : Finset (Rn n),
       ((Λ : Set (Rn n)).Pairwise fun a b ↦ ε / k ≤ ρ a b) → ∀ x ∈ S,
         ((Λ : Set (Rn n)) ∩ distBall ρ S x (R / k)).ncard ≤ N := by
   obtain ⟨M, hM, hsize⟩ := h.exists_size_le_mul |R| (abs_nonneg R)
   obtain ⟨C₂, Q, hC₂, -, hμ⟩ := h.exists_measure_le
   obtain ⟨c, hc, hlow⟩ := h.exists_le_measure (ε / 2) (half_pos hε)
   set R' : ℝ := max 1 (R + ε)
-  refine ⟨⌈M * (C₂ * R' ^ Q) / c⌉₊, fun k hk Λ _ hsep x hx ↦ ?_⟩
+  refine ⟨⌈M * (C₂ * R' ^ Q) / c⌉₊, fun k hk Λ hsep x hx ↦ ?_⟩
   classical
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   have hVx := h.size_pos k hk x hx
@@ -220,7 +220,7 @@ private lemma IsLocalized.exists_cover (h : IsLocalized S ρ μ V) {ε : ℝ} (h
       (Λ : Set (Rn n)).Pairwise fun a b ↦ ε / k ≤ ρ a b
   have hbound : ∀ m, P m → m ≤ N := by
     rintro m ⟨Λ, rfl, hsub, hsep⟩
-    have := hN k hk Λ (hsub.trans fun _ hy ↦ hy.1) hsep x hx
+    have := hN k hk Λ hsep x hx
     rwa [inter_eq_left.2 hsub, ncard_coe_finset] at this
   have h0 : P 0 := ⟨∅, by simp, by simp, by simp⟩
   obtain ⟨Λ, hcard, hsub, hsep⟩ : P (Nat.findGreatest P N) :=
@@ -480,7 +480,7 @@ theorem IsLocalized.exists_sum_dirac_le (h : IsLocalized S ρ μ V) {ε c : ℝ}
   set B := distBall ρ S x (R / k)
   have hBm : MeasurableSet B := h.measurableSet_distBall _ _
   have hcard : (Λ.filter (· ∈ B)).card ≤ N := by
-    refine le_trans (le_of_eq ?_) (hN k hk Λ hΛ hsep x hx)
+    refine le_trans (le_of_eq ?_) (hN k hk Λ hsep x hx)
     rw [← ncard_coe_finset, Finset.coe_filter]
     rfl
   have hterm : ∀ a ∈ Λ.filter (· ∈ B), ENNReal.ofReal (β a)⁻¹ ≤
