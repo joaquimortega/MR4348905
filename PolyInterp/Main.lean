@@ -18,7 +18,8 @@ J. Antezana, J. Marzo, J. Ortega-Cerdà, *Necessary conditions for interpolation
 polynomials*, Comput. Methods Funct. Theory **21** (2021), 831–849 (MR4348905).
 
 The numbered results in the form of the paper. The hypothesis `BermanBoucksomWittNystrom Ω` in
-`theorem1` and `theoremC` is the only result of the literature that is not proved. Other results of
+`theorem1`, `theoremC` and `eq_ballEquilibrium` is the only result of the literature that is not
+proved. Other results of
 the paper are in other files: the moment problem and (1.2) (`IsRieszFischer.exists_interpolant`,
 `bessel_iff`), the equilibrium measure of the ball and of a convex domain (`eq_ballEquilibrium`,
 `IsSmoothConvexDomain.exists_limit_bounds`), the metric of Section 2.2
