@@ -5,6 +5,7 @@ public import PolyInterp.Ball.Average
 public import PolyInterp.Ball.Carleson
 public import PolyInterp.Ball.Distance
 public import PolyInterp.Ball.Kernel
+public import PolyInterp.Ball.KernelBounds
 public import PolyInterp.Ball.Slicing
 public import PolyInterp.Ball.Universality
 public import PolyInterp.Ball.Volume
