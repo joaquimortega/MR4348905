@@ -5,12 +5,14 @@ public import PolyInterp.Ball.Average
 public import PolyInterp.Ball.Carleson
 public import PolyInterp.Ball.Distance
 public import PolyInterp.Ball.Kernel
+public import PolyInterp.Ball.Slicing
 public import PolyInterp.Ball.Universality
 public import PolyInterp.Ball.Volume
 public import PolyInterp.Defs
 public import PolyInterp.Density.Ball
 public import PolyInterp.Density.Convex
 public import PolyInterp.Domain.Carleson
+public import PolyInterp.Domain.Frame
 public import PolyInterp.Domain.Geometry
 public import PolyInterp.Domain.Kernel
 public import PolyInterp.Domain.Metric
@@ -20,8 +22,11 @@ public import PolyInterp.Examples.Sparse
 public import PolyInterp.Fuglede.Bessel
 public import PolyInterp.Fuglede.Orthogonal
 public import PolyInterp.Hilbert.Density
+public import PolyInterp.Hilbert.Interpolation
 public import PolyInterp.Hilbert.Kernel
+public import PolyInterp.Hilbert.OffDiagonal
 public import PolyInterp.Hilbert.PolySpace
+public import PolyInterp.Hilbert.Sampling
 public import PolyInterp.Hilbert.Transport
 public import PolyInterp.Localized.Basic
 public import PolyInterp.Main
@@ -30,3 +35,4 @@ public import PolyInterp.Orthogonal.Sampling
 public import PolyInterp.Zonal.Basic
 public import PolyInterp.Zonal.Localized
 public import PolyInterp.Zonal.MehlerHeine
+public import PolyInterp.Zonal.Symbol
