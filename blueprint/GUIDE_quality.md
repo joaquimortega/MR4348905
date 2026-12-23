@@ -1,7 +1,7 @@
 # Quality pass (Tau Ceti filters): instructions
 
 You did not write these proofs. Improve the code without changing what is proved.
-Fixed: `PolyInterp/Defs.lean` and every statement whose name is in `comparator/config.json`. Other statements may be generalized or made private if nothing outside the file uses them (grep first).
+Fixed: `PolyInterp/Defs.lean` and every statement whose name is in `comparator/challenge.json` (key `theorems`). Other statements may be generalized or made private if nothing outside the file uses them (grep first).
 
 Work only in your worktree and only on your files. `cd` to it in every command. Builds: `scripts/lbuild PolyInterp.<Module>` (only the module build shows all warnings), small experiments `scripts/lbuild --file scratch/x.lean`. One build at a time, in the foreground, timeout 600000 ms. Never run lake directly; never `lake update/clean/exe cache get`.
 
