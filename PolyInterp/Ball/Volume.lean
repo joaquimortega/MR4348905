@@ -7,7 +7,6 @@ module
 
 public import PolyInterp.Ball.Kernel
 public import PolyInterp.Localized.Basic
-import PolyInterp.Ball.KernelBounds
 
 /-!
 # Volumes of the anisotropic balls and Lemma B
@@ -21,6 +20,9 @@ from the estimates of the kernels. See `blueprint/C_ball.md`.
 * The upper bound of the volume is proved first for all radii `r > 0` (the total mass is used for
   large `r`), so the dyadic shells of the tail estimate need no case distinction at `r = π`.
 * Only finitely many shells meet the ball, since `ρ ≤ π`; the sum over the shells is finite.
+* The upper bound comes from the lower estimate of `L_k` near the diagonal and the upper bound of
+  its `L²` norm; the lower bound from the lower bound of the `L²` norm and the decay of `L_k`, which
+  makes the integral far from `x` small.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -32,6 +34,7 @@ namespace PolyInterp
 
 variable {n : ℕ} {a : ℝ}
 
+/-- The anisotropic balls are measurable. -/
 private lemma measurableSet_distBall_ball (x : Rn n) (r : ℝ) :
     MeasurableSet (distBall ballDist (closedBall 0 1) x r) :=
   measurableSet_closedBall.inter <| measurableSet_lt
@@ -61,10 +64,10 @@ private lemma exists_measure_distBall_div_le (hn : 1 ≤ n) (ha : 0 ≤ a) :
   refine ⟨A / c ^ 2, ε, by positivity, hε, hε1, fun k hk x hx ↦ ?_⟩
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   have hV := ballSize_pos a hk x
-  set V := ballSize n a k x with hVdef
+  set V := ballSize n a k x
   set S := distBall ballDist (closedBall (0 : Rn n) 1) x (ε / k)
   set L : Rn n → ℝ := fun y ↦ locKernel a φ k x y
-  have hLc : Continuous L := (continuous_locKernel a φ k).comp₂ continuous_const continuous_id
+  have hLc : Continuous L := continuous_locKernel_right a φ k x
   have hLi : Integrable (fun y ↦ L y ^ 2) (ballMeasure n a) := hμ.integrable (hLc.pow 2)
   -- the kernel is large on the ball
   have hlow : ∀ y ∈ S, (c * V) ^ 2 ≤ L y ^ 2 := by
@@ -96,13 +99,7 @@ private lemma exists_measure_distBall_div_le (hn : 1 ≤ n) (ha : 0 ≤ a) :
     rw [inv_pow, inv_mul_le_iff₀ (by positivity)] at h3
     have h4 := (hdiag (2 * k) (by omega) x hx).2
     have h5 : ballSize n a (2 * k) x ≤ 2 ^ ((n : ℝ) + 2 * a) * V := by
-      have hh := height_nonneg x
-      rw [hVdef, ballSize_eq a hk, ballSize_eq a (by omega : 1 ≤ 2 * k), Nat.cast_mul,
-        Nat.cast_ofNat, Real.mul_rpow (by norm_num) hk0.le, ← mul_div_assoc]
-      refine div_le_div_of_nonneg_left (by positivity) (by positivity)
-        (Real.rpow_le_rpow (by positivity) ?_ (by positivity))
-      have := mul_nonneg hk0.le hh
-      linarith
+      exact ballSize_le_rpow_mul ha hk (by omega) (by push_cast; rfl) x
     refine h3.trans ?_
     rw [hA, mul_assoc, mul_assoc]
     exact mul_le_mul_of_nonneg_left (h4.trans (mul_le_mul_of_nonneg_left h5 hC₄.le))
@@ -206,7 +203,6 @@ private lemma exists_setIntegral_tail_le (hn : 1 ≤ n) (ha : 0 ≤ a) :
   have := (isAdmissible_ballMeasure hn ha).isFiniteMeasure
   obtain ⟨C, hC, hvol⟩ := exists_measure_distBall_mul_le hn ha
   set s : ℝ := (n : ℝ) + 2 * a
-  have : 0 ≤ s := by positivity
   refine ⟨C * 2 ^ s * 2, by positivity, fun k hk x hx R hR f hf B hB hfB ↦ ?_⟩
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   have hR0 : 0 < R := by linarith
@@ -258,7 +254,6 @@ private lemma exists_setIntegral_tail_le (hn : 1 ≤ n) (ha : 0 ≤ a) :
     have e : (2 : ℝ) ^ (j + 1) * R = 2 * (2 ^ j * R) := by ring
     simp only [hw]
     rw [e, Real.mul_rpow zero_le_two hy0.le, Real.rpow_add_one hy0.ne', one_div, inv_pow]
-    have := (Real.rpow_pos_of_pos hy0 s).ne'
     field_simp
   rw [← integral_indicator (measurableSet_distBall_ball x _).compl]
   refine (integral_mono_ae (hf.indicator (measurableSet_distBall_ball x _).compl)
@@ -289,14 +284,13 @@ private lemma exists_le_measure_distBall_div (hn : 1 ≤ n) (ha : 0 ≤ a) :
   have hR1 : 1 ≤ R := le_max_left _ _
   have hR0 : 0 < R := by linarith
   set E : ℝ := C₁ ^ 2 * (1 + R) ^ (2 * a) with hE
-  have : 0 < E := by positivity
   refine ⟨c₁ / (2 * E), R, by positivity, hR1, fun k hk x hx ↦ ?_⟩
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   have hV := ballSize_pos a hk x
   set V := ballSize n a k x with hVdef
   set S := distBall ballDist (closedBall (0 : Rn n) 1) x (R / k) with hS
   set L : Rn n → ℝ := fun y ↦ locKernel a φ k x y
-  have hLc : Continuous L := (continuous_locKernel a φ k).comp₂ continuous_const continuous_id
+  have hLc : Continuous L := continuous_locKernel_right a φ k x
   have hLi : Integrable (fun y ↦ L y ^ 2) (ballMeasure n a) := hμ.integrable (hLc.pow 2)
   have hsq : ∀ y ∈ closedBall (0 : Rn n) 1, L y ^ 2 ≤
       C₁ ^ 2 * V * ballSize n a k y /
@@ -441,7 +435,6 @@ theorem isLocalized_ball (hn : 1 ≤ n) (ha : 0 ≤ a) :
       exists_le_measure := fun ε hε ↦ ?_ }
   · have h := hup k hk x hx R hR
     have hV := ballSize_pos a hk x
-    have : 0 < R := by linarith
     exact (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (by positivity)).2 h
   set e : ℝ := min ε 1
   have he0 : 0 < e := lt_min hε one_pos

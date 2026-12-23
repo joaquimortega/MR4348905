@@ -9,6 +9,7 @@ public import PolyInterp.Hilbert.PolySpace
 public import PolyInterp.Zonal.Basic
 
 import PolyInterp.Ball.Slicing
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Averages of zonal functions on the ball
@@ -49,9 +50,29 @@ variable {n : ℕ} {a : ℝ}
 ball. -/
 def height (x : Rn n) : ℝ := √(1 - ‖x‖ ^ 2)
 
+/-- The height is nonnegative. -/
+theorem height_nonneg (x : Rn n) : 0 ≤ height x := Real.sqrt_nonneg _
+
+/-- The square of the height of a point of the ball. -/
+theorem height_sq {x : Rn n} (hx : x ∈ closedBall 0 1) : height x ^ 2 = 1 - ‖x‖ ^ 2 := by
+  rw [mem_closedBall_zero_iff] at hx
+  exact Real.sq_sqrt (by nlinarith [norm_nonneg x])
+
 /-- The parameter `α = a + n / 2 - 1` of the Jacobi polynomials that correspond to `μ_a` in
 dimension `n`. -/
 def ballParam (n : ℕ) (a : ℝ) : ℝ := a + n / 2 - 1
+
+/-- In positive dimension and for `a ≥ 0` the parameter is at least `-1 / 2`. -/
+theorem neg_half_le_ballParam (hn : 1 ≤ n) (ha : 0 ≤ a) : -1 / 2 ≤ ballParam n a := by
+  have : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  unfold ballParam
+  linarith
+
+/-- The total mass of a Jacobi measure with parameters larger than `-1` is positive. -/
+theorem jacobiMeasure_real_univ_pos {α β : ℝ} (hα : -1 < α) (hβ : -1 < β) :
+    0 < (jacobiMeasure α β).real univ := by
+  rw [jacobiMeasure_real_univ hα hβ]
+  exact mul_pos (by positivity) (ProbabilityTheory.beta_pos (by linarith) (by linarith))
 
 /-- The probability measure `τ_a` on `[-1, 1]`. -/
 def latMeasure (a : ℝ) : Measure ℝ :=
@@ -86,6 +107,21 @@ theorem ae_mem_latMeasure (a : ℝ) : ∀ᵐ u ∂latMeasure a, u ∈ Icc (-1 : 
   · exact Measure.ae_smul_measure
       ((ae_mem_Ioo_jacobiMeasure _ _).mono fun _ hu ↦ Ioo_subset_Icc_self hu) _
 
+/-- The integral for `τ_0` is the mean of the values at `±1`. -/
+theorem integral_latMeasure_zero (f : ℝ → ℝ) :
+    ∫ u, f u ∂latMeasure 0 = 2⁻¹ * (f 1 + f (-1)) := by
+  rw [latMeasure, ite_eq_left rfl, integral_smul_measure,
+    integral_add_measure (integrable_dirac (by simp)) (integrable_dirac (by simp)),
+    integral_dirac, integral_dirac]
+  simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul]
+
+/-- For `a ≠ 0` the integral for `τ_a` is the normalized integral for the Jacobi measure. -/
+theorem integral_latMeasure_of_ne (ha : a ≠ 0) (f : ℝ → ℝ) :
+    ∫ u, f u ∂latMeasure a = ((jacobiMeasure (a - 1) (a - 1)).real univ)⁻¹ *
+      ∫ u, f u ∂jacobiMeasure (a - 1) (a - 1) := by
+  rw [latMeasure, ite_eq_right ha, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul,
+    measureReal_def]
+
 /-- The kernel `T_g(x, y)` for points of the ball. -/
 def zonalAvg (a : ℝ) (g : ℝ[X]) (x y : Rn n) : ℝ :=
   ∫ u, g.eval (⟪x, y⟫ + u * (height x * height y)) ∂latMeasure a
@@ -97,6 +133,7 @@ def zonalKer (a : ℝ) (g : ℝ[X]) (x y : Rn n) : ℝ :=
     (m.choose (2 * i) : ℝ) * (∫ u, u ^ (2 * i) ∂latMeasure a) * ⟪x, y⟫ ^ (m - 2 * i) *
       ((1 - ‖x‖ ^ 2) * (1 - ‖y‖ ^ 2)) ^ i
 
+/-- A continuous function is integrable for `τ_a`. -/
 private theorem integrable_latMeasure (ha : 0 ≤ a) {f : ℝ → ℝ} (hf : Continuous f) :
     Integrable f (latMeasure a) := by
   have := isProbabilityMeasure_latMeasure ha
@@ -107,12 +144,9 @@ private theorem integrable_latMeasure (ha : 0 ≤ a) {f : ℝ → ℝ} (hf : Con
 /-- The odd moments of `τ_a` are zero. -/
 private theorem integral_pow_latMeasure_of_odd (a : ℝ) {m : ℕ} (hm : Odd m) :
     ∫ u, u ^ m ∂latMeasure a = 0 := by
-  unfold latMeasure
-  split_ifs with h
-  · rw [integral_smul_measure, integral_add_measure (integrable_dirac (by simp))
-      (integrable_dirac (by simp)), integral_dirac, integral_dirac, one_pow, hm.neg_one_pow]
-    simp
-  · rw [integral_smul_measure, integral_jacobiMeasure, ← integral_Ioc_eq_integral_Ioo,
+  rcases eq_or_ne a 0 with rfl | h
+  · rw [integral_latMeasure_zero, one_pow, hm.neg_one_pow, add_neg_cancel, mul_zero]
+  · rw [integral_latMeasure_of_ne h, integral_jacobiMeasure, ← integral_Ioc_eq_integral_Ioo,
       ← intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1)]
     set f : ℝ → ℝ := fun u ↦ ((1 - u) ^ (a - 1) * (1 + u) ^ (a - 1)) • u ^ m with hf
     have hodd : ∀ u, f (-u) = -f u := by
@@ -121,8 +155,9 @@ private theorem integral_pow_latMeasure_of_odd (a : ℝ) {m : ℕ} (hm : Odd m) 
       ring
     have h1 := intervalIntegral.integral_comp_neg (a := (-1 : ℝ)) (b := 1) f
     simp_rw [hodd, intervalIntegral.integral_neg, neg_neg] at h1
-    rw [show ∫ u in (-1 : ℝ)..1, f u = 0 by linarith, smul_zero]
+    rw [show ∫ u in (-1 : ℝ)..1, f u = 0 by linarith, mul_zero]
 
+/-- A sum whose terms of odd index vanish is the sum of the terms of even index. -/
 private theorem sum_range_eq_sum_even {m : ℕ} (f : ℕ → ℝ) (hf : ∀ j, Odd j → f j = 0) :
     ∑ j ∈ Finset.range (m + 1), f j = ∑ i ∈ Finset.range (m / 2 + 1), f (2 * i) := by
   rw [← Finset.sum_image (g := fun i ↦ 2 * i) (f := f) (fun _ _ _ _ h ↦ by simpa using h)]
@@ -134,10 +169,6 @@ private theorem sum_range_eq_sum_even {m : ℕ} (f : ℕ → ℝ) (hf : ∀ j, O
     refine hj' (Finset.mem_image.2 ⟨i, ?_, by ring⟩)
     simp only [Finset.mem_range] at hj ⊢
     omega
-
-private theorem sq_height {x : Rn n} (hx : x ∈ closedBall 0 1) : height x ^ 2 = 1 - ‖x‖ ^ 2 := by
-  rw [mem_closedBall_zero_iff] at hx
-  exact Real.sq_sqrt (by nlinarith [norm_nonneg x])
 
 /-- The two kernels coincide on the ball. -/
 theorem zonalKer_eq_zonalAvg (ha : 0 ≤ a) (g : ℝ[X]) {x y : Rn n} (hx : x ∈ closedBall 0 1)
@@ -159,7 +190,7 @@ theorem zonalKer_eq_zonalAvg (ha : 0 ≤ a) (g : ℝ[X]) {x y : Rn n} (hx : x �
     simp_rw [integral_mul_const]
     rw [sum_range_eq_sum_even _ fun j hj ↦ by rw [integral_pow_latMeasure_of_odd a hj, zero_mul]]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [pow_mul (height x * height y), mul_pow (height x), sq_height hx, sq_height hy]
+    rw [pow_mul (height x * height y), mul_pow (height x), height_sq hx, height_sq hy]
     ring
   rw [zonalAvg, zonalKer]
   simp_rw [eval_eq_sum_range]
@@ -219,9 +250,9 @@ theorem inner_add_mul_height_mem {x y : Rn n} (hx : x ∈ closedBall 0 1) (hy : 
     {u : ℝ} (hu : u ∈ Icc (-1 : ℝ) 1) : ⟪x, y⟫ + u * (height x * height y) ∈ Icc (-1 : ℝ) 1 := by
   have key : |⟪x, y⟫| + height x * height y ≤ 1 := by
     refine (add_le_add_left (abs_real_inner_le_norm x y) _).trans ?_
-    nlinarith [sq_height hx, sq_height hy, sq_nonneg (‖x‖ - ‖y‖),
+    nlinarith [height_sq hx, height_sq hy, sq_nonneg (‖x‖ - ‖y‖),
       sq_nonneg (height x - height y)]
-  have h0 : 0 ≤ height x * height y := mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+  have h0 : 0 ≤ height x * height y := mul_nonneg (height_nonneg x) (height_nonneg y)
   have h1 : |u * (height x * height y)| ≤ height x * height y := by
     rw [abs_mul, abs_of_nonneg h0]
     exact mul_le_of_le_one_left h0 (abs_le.2 hu)
@@ -236,17 +267,11 @@ theorem abs_zonalKer_le (ha : 0 ≤ a) {g : ℝ[X]} {M : ℝ}
   refine (norm_integral_le_of_norm_le_const (C := M) ?_).trans_eq (by simp)
   exact (ae_mem_latMeasure a).mono fun u hu ↦ hg _ (inner_add_mul_height_mem hx hy hu)
 
-private theorem closedBall_ae_eq_ball (hn : 1 ≤ n) :
-    closedBall (0 : Rn n) 1 =ᵐ[volume] ball 0 1 := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  refine (ae_eq_set.2 ⟨?_, ?_⟩)
-  · rw [closedBall_sdiff_ball]
-    exact Measure.addHaar_sphere_of_ne_zero _ _ one_ne_zero
-  · rw [sdiff_eq_empty.2 ball_subset_closedBall, measure_empty]
-
+/-- The density of `μ_a`, `a ≥ 0`, is integrable on the closed ball. -/
 private theorem integrableOn_ballDensity (hn : 1 ≤ n) (ha : 0 ≤ a) :
     IntegrableOn (fun x : Rn n ↦ (1 - ‖x‖ ^ 2) ^ (a - 1 / 2)) (closedBall 0 1) :=
-  (integrableOn_one_sub_norm_sq_rpow hn (by linarith)).congr_set_ae (closedBall_ae_eq_ball hn)
+  (integrableOn_one_sub_norm_sq_rpow hn (by linarith)).congr_set_ae
+    (volume.addHaar_closedBall_ae_eq_ball_of_ne_zero _ _ one_ne_zero)
 
 /-- The measure `μ_a` is finite, positive and carried by the ball. -/
 theorem isAdmissible_ballMeasure (hn : 1 ≤ n) (ha : 0 ≤ a) : IsAdmissible (ballMeasure n a) := by
@@ -277,7 +302,8 @@ theorem ballMass_pos (hn : 1 ≤ n) (ha : 0 ≤ a) : 0 < ballMass n a := by
   refine ENNReal.toReal_pos (fun h ↦ ?_) (measure_ne_top _ _)
   have h0 : volume.restrict (closedBall (0 : Rn n) 1) ≪ ballMeasure n a := by
     refine withDensity_absolutelyContinuous' (by fun_prop) ?_
-    rw [Measure.restrict_congr_set (closedBall_ae_eq_ball hn)]
+    rw [Measure.restrict_congr_set
+      (volume.addHaar_closedBall_ae_eq_ball_of_ne_zero (0 : Rn n) 1 one_ne_zero)]
     filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
     rw [mem_ball_zero_iff] at hx
     rw [Ne, ENNReal.ofReal_eq_zero, not_le]
@@ -289,12 +315,15 @@ theorem ballMass_pos (hn : 1 ≤ n) (ha : 0 ≤ a) : 0 < ballMass n a := by
 /-- `μ_a` is carried by the open ball. -/
 theorem ae_mem_ball_ballMeasure (n : ℕ) (a : ℝ) : ∀ᵐ x ∂ballMeasure n a, x ∈ ball 0 1 := by
   refine (withDensity_absolutelyContinuous _ _).ae_le ?_
-  refine (ae_restrict_iff' measurableSet_closedBall).2 ?_
-  have h : volume (sphere (0 : Rn n) 1) = 0 := Measure.addHaar_sphere_of_ne_zero _ _ one_ne_zero
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx hx1
-  rw [mem_closedBall_zero_iff] at hx1
-  rw [mem_sphere_zero_iff_norm] at hx
-  exact mem_ball_zero_iff.2 (lt_of_le_of_ne hx1 hx)
+  rw [Measure.restrict_congr_set
+    (volume.addHaar_closedBall_ae_eq_ball_of_ne_zero (0 : Rn n) 1 one_ne_zero)]
+  exact ae_restrict_mem measurableSet_ball
+
+/-- `μ_a` is carried by the closed ball. -/
+theorem restrict_closedBall_ballMeasure (n : ℕ) (a : ℝ) :
+    (ballMeasure n a).restrict (closedBall 0 1) = ballMeasure n a :=
+  Measure.restrict_eq_self_of_ae_mem
+    ((ae_mem_ball_ballMeasure n a).mono fun _ hx ↦ ball_subset_closedBall hx)
 
 /-- An integral with respect to `μ_a`. -/
 theorem integral_ballMeasure (a : ℝ) (f : Rn n → ℝ) :
@@ -309,12 +338,7 @@ theorem integral_ballMeasure (a : ℝ) (f : Rn n → ℝ) :
 
 /-! ### The reduction to one variable for `a > 0` -/
 
-private theorem integral_latMeasure_of_ne (ha : a ≠ 0) (f : ℝ → ℝ) :
-    ∫ u, f u ∂latMeasure a = ((jacobiMeasure (a - 1) (a - 1)).real univ)⁻¹ *
-      ∫ u, f u ∂jacobiMeasure (a - 1) (a - 1) := by
-  rw [latMeasure, ite_eq_right ha, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul,
-    measureReal_def]
-
+/-- The integral for the Jacobi measure with equal parameters, with the weight `(1 - t²)^α`. -/
 private theorem integral_jacobiMeasure_self (α : ℝ) (f : ℝ → ℝ) :
     ∫ t, f t ∂jacobiMeasure α α = ∫ t in Ioo (-1 : ℝ) 1, (1 - t ^ 2) ^ α * f t := by
   rw [integral_jacobiMeasure]
@@ -323,7 +347,8 @@ private theorem integral_jacobiMeasure_self (α : ℝ) (f : ℝ → ℝ) :
   congr 2
   ring
 
-/-- Lift to the ball of `ℝⁿ⁺¹`, rotation and slices. -/
+/-- Lift to the ball of `ℝⁿ⁺¹`, rotation and slices: the integral of `T_g(x, ·) q` for `μ_a` is a
+one-variable integral of `g` against the integrals of `q` over the slices. -/
 private theorem integral_zonalKer_mul_eq (hn : 1 ≤ n) (ha : 0 < a) {x : Rn n}
     (hx : x ∈ closedBall 0 1) (T : (Rn n × ℝ) ≃ₗ[ℝ] (Rn n × ℝ))
     (hT : ∀ p, ⟪x, (T p).1⟫ + height x * (T p).2 = p.2)
@@ -341,7 +366,8 @@ private theorem integral_zonalKer_mul_eq (hn : 1 ≤ n) (ha : 0 < a) {x : Rn n}
   have h1 : ∫ y, zonalKer a g x y * q y ∂ballMeasure n a =
       ((jacobiMeasure (a - 1) (a - 1)).real univ)⁻¹ * ∫ p, F p * ballWeight n a p := by
     rw [integral_ballMeasure, integral_mul_ballWeight_eq_lift hn ha hFc,
-      setIntegral_congr_set (closedBall_ae_eq_ball hn), ← integral_const_mul]
+      setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball_of_ne_zero _ _ one_ne_zero),
+      ← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_ball fun y hy ↦ ?_
     rw [zonalKer_eq_zonalAvg ha.le g hx (ball_subset_closedBall hy), zonalAvg,
       integral_latMeasure_of_ne ha.ne']
@@ -361,17 +387,23 @@ private theorem integral_zonalKer_mul_eq (hn : 1 ≤ n) (ha : 0 < a) {x : Rn n}
   refine congrArg _ (integral_congr_ae (.of_forall fun η ↦ ?_))
   simp only [hF, hT, mul_assoc]
 
-private theorem zonalKer_one (ha : 0 ≤ a) {x y : Rn n} (hx : x ∈ closedBall 0 1)
-    (hy : y ∈ closedBall 0 1) : zonalKer a 1 x y = 1 := by
+/-- The integral of the kernel of the constant polynomial `1` is the total mass. -/
+private theorem integral_zonalKer_one (ha : 0 ≤ a) {x : Rn n} (hx : x ∈ closedBall 0 1) :
+    ∫ y, zonalKer a 1 x y * 1 ∂ballMeasure n a = ballMass n a := by
   have := isProbabilityMeasure_latMeasure ha
-  rw [zonalKer_eq_zonalAvg ha 1 hx hy, zonalAvg]
-  simp
+  rw [ballMass, ← mul_one ((ballMeasure n a).real univ), ← smul_eq_mul, ← integral_const]
+  refine integral_congr_ae ((ae_mem_ball_ballMeasure n a).mono fun y hy ↦ ?_)
+  dsimp only
+  rw [zonalKer_eq_zonalAvg ha 1 hx (ball_subset_closedBall hy), zonalAvg, mul_one]
+  simp only [eval_one, integral_const, probReal_univ, one_smul]
 
+/-- The Jacobi parameter is larger than `-1`. -/
 private theorem neg_one_lt_ballParam (hn : 1 ≤ n) (ha : 0 ≤ a) : -1 < ballParam n a := by
-  have : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  unfold ballParam
+  have := neg_half_le_ballParam hn ha
   linarith
 
+/-- The reduction to one variable for `a > 0`, with the bound `|Q| ≤ M` on `[-1, 1]` if `|q| ≤ M` on
+the ball. -/
 private theorem exists_reduction_of_pos (hn : 1 ≤ n) (ha : 0 < a) {k : ℕ} {q : Rn n → ℝ}
     (hq : q ∈ polySpace n k) {x : Rn n} (hx : x ∈ closedBall 0 1) {M : ℝ}
     (hM : ∀ y ∈ closedBall (0 : Rn n) 1, |q y| ≤ M) :
@@ -379,10 +411,9 @@ private theorem exists_reduction_of_pos (hn : 1 ≤ n) (ha : 0 < a) {k : ℕ} {q
       ∀ g : ℝ[X], (ballMass n a)⁻¹ * ∫ y, zonalKer a g x y * q y ∂ballMeasure n a =
         ((jacobiMeasure (ballParam n a) (ballParam n a)).real univ)⁻¹ *
           ∫ t, g.eval t * Q.eval t ∂jacobiMeasure (ballParam n a) (ballParam n a) := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have hqc := continuous_of_mem_polySpace hq
   obtain ⟨p, hpk, rfl⟩ := mem_polySpace_iff.1 hq
-  have hxh : ‖x‖ ^ 2 + height x ^ 2 = 1 := by rw [sq_height hx]; ring
+  have hxh : ‖x‖ ^ 2 + height x ^ 2 = 1 := by rw [height_sq hx]; ring
   obtain ⟨T, hT0, hTn, hT, hTint⟩ := exists_rotation a hxh
   obtain ⟨Q₀, hQk, hQ⟩ := exists_slicePoly hn ha p hpk
     ((LinearMap.fst ℝ (Rn n) ℝ).comp T.toLinearMap)
@@ -419,16 +450,10 @@ private theorem exists_reduction_of_pos (hn : 1 ≤ n) (ha : 0 < a) {k : ℕ} {q
   -- the constants: the case `g = q = 1`
   have hmass : ballMass n a = c⁻¹ * (J.real univ * I) := by
     have h := integral_zonalKer_mul_eq hn ha hx T hT hTint (q := fun _ ↦ 1) continuous_const 1
-    have e : ∫ y, zonalKer a 1 x y * 1 ∂ballMeasure n a = ballMass n a := by
-      rw [ballMass, ← mul_one ((ballMeasure n a).real univ), ← smul_eq_mul, ← integral_const]
-      refine integral_congr_ae ((ae_mem_ball_ballMeasure n a).mono fun y hy ↦ ?_)
-      dsimp only
-      rw [zonalKer_one ha.le hx (ball_subset_closedBall hy), mul_one]
-    rw [e] at h
+    rw [integral_zonalKer_one ha.le hx] at h
     rw [h]
     simp only [eval_one, one_mul, ← hI, integral_const, smul_eq_mul, ← hJ, ← hc]
   have hc0 : c ≠ 0 := fun h ↦ (ballMass_pos hn ha.le).ne' (by rw [hmass, h]; simp)
-  have hJ0 : J.real univ ≠ 0 := fun h ↦ (ballMass_pos hn ha.le).ne' (by rw [hmass, h]; simp)
   refine ⟨C I⁻¹ * Q₀, (natDegree_C_mul_le _ _).trans hQk, ?_, fun t ht ↦ ?_, fun g ↦ ?_⟩
   · have h1 : polyFun n p x * I = Q₀.eval 1 := by
       rw [hQ 1 (by norm_num), hI, ← integral_const_mul]
@@ -549,13 +574,12 @@ private theorem abs_integral_pow_latMeasure_sub_one_le (ha : 0 < a) (ha1 : a ≤
   rw [div_le_iff₀ (by positivity)] at hZlow
   nlinarith [(Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
 
+/-- The moments of `τ_a` for `a = 1 / (j + 1)` tend to those of `τ_0`. -/
 private theorem tendsto_integral_pow_latMeasure (i : ℕ) :
     Tendsto (fun j : ℕ ↦ ∫ u, u ^ (2 * i) ∂latMeasure (1 / ((j : ℝ) + 1))) atTop
       (𝓝 (∫ u, u ^ (2 * i) ∂latMeasure 0)) := by
   have h0 : ∫ u, u ^ (2 * i) ∂latMeasure 0 = 1 := by
-    rw [latMeasure, ite_eq_left rfl, integral_smul_measure, integral_add_measure
-      (integrable_dirac (by simp)) (integrable_dirac (by simp)), integral_dirac, integral_dirac,
-      one_pow, (even_two_mul i).neg_one_pow]
+    rw [integral_latMeasure_zero, one_pow, (even_two_mul i).neg_one_pow]
     norm_num
   rw [h0, ← tendsto_sub_nhds_zero_iff]
   refine squeeze_zero_norm (a := fun j : ℕ ↦ 4 * i * (1 / ((j : ℝ) + 1))) (fun j ↦ ?_) ?_
@@ -564,12 +588,14 @@ private theorem tendsto_integral_pow_latMeasure (i : ℕ) :
     linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
   · simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (4 * i : ℝ)
 
+/-- The kernels for `a = 1 / (j + 1)` tend to the kernel for `a = 0`. -/
 private theorem tendsto_zonalKer (g : ℝ[X]) (x y : Rn n) :
     Tendsto (fun j : ℕ ↦ zonalKer (1 / ((j : ℝ) + 1)) g x y) atTop (𝓝 (zonalKer 0 g x y)) := by
   unfold zonalKer
   refine tendsto_finsetSum _ fun m _ ↦ (tendsto_finsetSum _ fun i _ ↦ ?_).const_mul _
   exact (((tendsto_integral_pow_latMeasure i).const_mul _).mul_const _).mul_const _
 
+/-- The integrals of `T_g(x, ·) q` for `μ_a`, `a = 1 / (j + 1)`, tend to the integral for `μ_0`. -/
 private theorem tendsto_integral_zonalKer_mul (hn : 1 ≤ n) (g : ℝ[X]) {x : Rn n}
     (hx : x ∈ closedBall 0 1) {q : Rn n → ℝ} (hq : Continuous q) :
     Tendsto (fun j : ℕ ↦ ∫ y, zonalKer (1 / ((j : ℝ) + 1)) g x y * q y
@@ -589,7 +615,8 @@ private theorem tendsto_integral_zonalKer_mul (hn : 1 ≤ n) (g : ℝ[X]) {x : R
       fun_prop
     exact (h2.mul (h1.mul hq.measurable)).aestronglyMeasurable
   all_goals
-    rw [Measure.restrict_congr_set (closedBall_ae_eq_ball hn)]
+    rw [Measure.restrict_congr_set
+      (volume.addHaar_closedBall_ae_eq_ball_of_ne_zero (0 : Rn n) 1 one_ne_zero)]
     filter_upwards [ae_restrict_mem measurableSet_ball] with y hy
     have hy' := ball_subset_closedBall hy
     rw [mem_ball_zero_iff] at hy
@@ -607,20 +634,15 @@ private theorem tendsto_integral_zonalKer_mul (hn : 1 ≤ n) (g : ℝ[X]) {x : R
     exact (Real.continuousAt_const_rpow h0.ne').tendsto.comp
       (tendsto_one_div_add_atTop_nhds_zero_nat.sub_const _)
 
+/-- The total mass of `μ_a` is continuous as `a → 0⁺`, along `a = 1 / (j + 1)`. -/
 private theorem tendsto_ballMass (hn : 1 ≤ n) :
     Tendsto (fun j : ℕ ↦ ballMass n (1 / ((j : ℝ) + 1))) atTop (𝓝 (ballMass n 0)) := by
-  have e : ∀ b : ℝ, 0 ≤ b →
-      ∫ y, zonalKer b 1 (0 : Rn n) y * 1 ∂ballMeasure n b = ballMass n b := by
-    intro b hb
-    rw [ballMass, ← mul_one ((ballMeasure n b).real univ), ← smul_eq_mul, ← integral_const]
-    refine integral_congr_ae ((ae_mem_ball_ballMeasure n b).mono fun y hy ↦ ?_)
-    dsimp only
-    rw [zonalKer_one hb (mem_closedBall_self zero_le_one) (ball_subset_closedBall hy), mul_one]
   have h := tendsto_integral_zonalKer_mul (n := n) hn 1 (x := 0)
     (mem_closedBall_self zero_le_one) (q := fun _ ↦ 1) continuous_const
-  rw [e 0 le_rfl] at h
-  exact h.congr fun j ↦ e _ (by positivity)
+  rw [integral_zonalKer_one le_rfl (mem_closedBall_self zero_le_one)] at h
+  exact h.congr fun j ↦ integral_zonalKer_one (by positivity) (mem_closedBall_self zero_le_one)
 
+/-- Dominated convergence for the Jacobi measures with parameter `ballParam n (b j)`, `b j → 0⁺`. -/
 private theorem tendsto_integral_jacobi (hn : 1 ≤ n) {b : ℕ → ℝ} (hb : ∀ j, 0 ≤ b j)
     (hb0 : Tendsto b atTop (𝓝 0)) {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ} {B : ℝ}
     (hf : ∀ j, Continuous (f j)) (hB : ∀ j, ∀ t ∈ Ioo (-1 : ℝ) 1, |f j t| ≤ B)
@@ -723,7 +745,6 @@ theorem exists_integral_mul_zonalKer (hn : 1 ≤ n) (ha : 0 ≤ a) {k : ℕ} {q 
   refine ⟨Q₀, hk0, ?_, fun g ↦ ?_⟩
   · exact tendsto_nhds_unique (hlim 1) (by simp only [hQ1]; exact tendsto_const_nhds)
   have h0 := neg_one_lt_ballParam (n := n) hn le_rfl
-  have := isFiniteMeasure_jacobiMeasure h0 h0
   -- the left sides converge
   have hL := ((tendsto_ballMass hn).inv₀ (ballMass_pos hn le_rfl).ne').mul
     (tendsto_integral_zonalKer_mul hn g hx hqc)
@@ -734,9 +755,7 @@ theorem exists_integral_mul_zonalKer (hn : 1 ≤ n) (ha : 0 ≤ a) {k : ℕ} {q 
   have hJ := tendsto_integral_jacobi (n := n) hn hb hsub (f := fun _ _ ↦ 1) (f₀ := fun _ ↦ 1)
     (B := 1) (fun _ ↦ continuous_const) (fun _ _ _ ↦ by simp) (fun _ ↦ tendsto_const_nhds)
   simp only [integral_const, smul_eq_mul, mul_one] at hJ
-  have hJ0 : (jacobiMeasure (ballParam n 0) (ballParam n 0)).real univ ≠ 0 := by
-    rw [jacobiMeasure_real_univ h0 h0]
-    exact (mul_pos (by positivity) (ProbabilityTheory.beta_pos (by linarith) (by linarith))).ne'
+  have hJ0 := (jacobiMeasure_real_univ_pos h0 h0).ne'
   -- the integrals against `g Q` converge
   obtain ⟨G, hG⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_bound_of_continuousOn
     g.continuous.continuousOn

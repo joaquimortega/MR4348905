@@ -13,6 +13,11 @@ public import PolyInterp.Zonal.Localized
 
 The estimates of integrals against the measure `τ_a` and the elementary inequalities for heights and
 distances that are used in the proof of (2.4) and (2.5) of the paper. See `blueprint/C_ball.md`.
+
+## Implementation notes
+
+* The integral `∫ (1 + H (1 - u))⁻ᵐ dτ_a` is split at `u = 0`, and the part `u > 0` is bounded with
+  the explicit primitive `(v / (1 + c v)) ^ a / a`, `v = 1 - u`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -25,27 +30,6 @@ namespace PolyInterp
 open Polynomial
 
 variable {n : ℕ} {a : ℝ}
-
-/-- The height is nonnegative. -/
-theorem height_nonneg (x : Rn n) : 0 ≤ height x := Real.sqrt_nonneg _
-
-/-- The square of the height of a point of the ball. -/
-theorem height_sq {x : Rn n} (hx : x ∈ closedBall 0 1) : height x ^ 2 = 1 - ‖x‖ ^ 2 := by
-  rw [mem_closedBall_zero_iff] at hx
-  exact Real.sq_sqrt (by nlinarith [norm_nonneg x])
-
-private lemma integral_latMeasure_of_ne (ha : a ≠ 0) (f : ℝ → ℝ) :
-    ∫ u, f u ∂latMeasure a = ((jacobiMeasure (a - 1) (a - 1)).real univ)⁻¹ *
-      ∫ u in Ioo (-1) 1, (1 - u) ^ (a - 1) * (1 + u) ^ (a - 1) * f u := by
-  rw [latMeasure, ite_eq_right ha, integral_smul_measure, integral_jacobiMeasure,
-    ENNReal.toReal_inv]
-  rfl
-
-private lemma jacobiMeasure_real_pos (ha : 0 < a) :
-    0 < (jacobiMeasure (a - 1) (a - 1)).real univ := by
-  have h1 : -1 < a - 1 := by linarith
-  rw [jacobiMeasure_real_univ h1 h1]
-  exact mul_pos (by positivity) (ProbabilityTheory.beta_pos (by linarith) (by linarith))
 
 /-- The primitive of `v ^ (a - 1) (1 + c v) ^ (-a - 1)`. -/
 private lemma integral_rpow_mul_rpow_neg_le (ha : 0 < a) {c : ℝ} (hc : 0 ≤ c) :
@@ -78,7 +62,6 @@ private lemma integral_rpow_mul_rpow_neg_le (ha : 0 < a) {c : ℝ} (hc : 0 ≤ c
       volume 0 1 := by
     refine (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2
       (intervalIntegral.integrableOn_deriv_of_nonneg hcont hder fun v hv ↦ ?_)
-    have := hpos v (Ioo_subset_Icc_self hv)
     have := hv.1
     positivity
   refine ⟨(intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).1 hint, ?_⟩
@@ -171,7 +154,7 @@ theorem exists_integral_latMeasure_inv_le (ha : 0 ≤ a) {m : ℕ} (hm : a + 1 �
     rw [norm_inv, norm_pow, Real.norm_of_nonneg (by linarith)]
     exact inv_le_one_of_one_le₀ (one_le_pow₀ h1)
   set J := (jacobiMeasure (a - 1) (a - 1)).real univ with hJdef
-  have hJ := jacobiMeasure_real_pos ha'
+  have hJ : 0 < J := jacobiMeasure_real_univ_pos (by linarith) (by linarith)
   set M : ℝ := max 1 (2 ^ (a - 1))
   refine ⟨1 + J⁻¹ * (M * 2 ^ m / a), by positivity, fun H hH ↦ ?_⟩
   have hH1 : 0 < 1 + H := by linarith
@@ -202,7 +185,8 @@ theorem exists_integral_latMeasure_inv_le (ha : 0 ≤ a) {m : ℕ} (hm : a + 1 �
     exact mul_le_of_le_one_left (by positivity) measureReal_le_one
   have hB : ∫ u in (Iic 0)ᶜ, f u ∂latMeasure a ≤ J⁻¹ * (M * 2 ^ m / a) * (1 + H) ^ (-a) := by
     rw [← integral_indicator measurableSet_Iic.compl, integral_latMeasure_of_ne ha'.ne',
-      ← hJdef, mul_assoc]
+      integral_jacobiMeasure, ← hJdef, mul_assoc]
+    simp only [smul_eq_mul]
     refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hJ.le)
     have e : ∫ u in Ioo (-1) 1, (1 - u) ^ (a - 1) * (1 + u) ^ (a - 1) *
           (Iic (0 : ℝ))ᶜ.indicator f u =
@@ -236,12 +220,13 @@ theorem exists_le_latMeasure_real (ha : 0 ≤ a) :
     have := ENNReal.toReal_mono (measure_ne_top _ _) h
     rwa [ENNReal.toReal_inv, ENNReal.toReal_ofNat] at this
   set J := (jacobiMeasure (a - 1) (a - 1)).real univ with hJdef
-  have hJ := jacobiMeasure_real_pos ha'
+  have hJ : 0 < J := jacobiMeasure_real_univ_pos (by linarith) (by linarith)
   set M : ℝ := min 1 (2 ^ (a - 1))
-  have : 0 < M := lt_min one_pos (by positivity)
   refine ⟨J⁻¹ * M / a, by positivity, fun s hs ↦ ?_⟩
   have hs0 : 0 ≤ 1 - s := by linarith [hs.2]
-  rw [← integral_indicator_one measurableSet_Icc, integral_latMeasure_of_ne ha'.ne', ← hJdef]
+  rw [← integral_indicator_one measurableSet_Icc, integral_latMeasure_of_ne ha'.ne',
+    integral_jacobiMeasure, ← hJdef]
+  simp only [smul_eq_mul]
   have e : J⁻¹ * M / a * s ^ a = J⁻¹ * (M * (s ^ a / a)) := by ring
   rw [e]
   refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hJ.le)
@@ -321,7 +306,7 @@ theorem one_add_mul_height_mul_le {k : ℝ} (hk : 0 ≤ k) {x y : Rn n} (hx : x 
     _ = (1 + k * height x) ^ 2 * (1 + k * ballDist x y) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right h2 (by positivity)
 
-/-- `1 - cos ρ` controls `ρ²`. -/
+/-- `1 - cos ρ` controls `ρ²`: `(1 + k ρ)² ≤ 10 (1 + k² (1 - cos ρ))`. -/
 private lemma sq_one_add_le (k : ℝ) {x y : Rn n} (hx : x ∈ closedBall 0 1)
     (hy : y ∈ closedBall 0 1) :
     (1 + k * ballDist x y) ^ 2 ≤ 10 * (1 + k ^ 2 * (1 - Real.cos (ballDist x y))) := by
@@ -336,9 +321,9 @@ private lemma sq_one_add_le (k : ℝ) {x y : Rn n} (hx : x ∈ closedBall 0 1)
     rw [e, div_le_div_iff₀ (by norm_num) (by positivity)]
     have := mul_le_mul_of_nonneg_left hπ (sq_nonneg ρ)
     linear_combination this
-  have h3 := mul_le_mul_of_nonneg_left h2 (sq_nonneg k)
   nlinarith [sq_nonneg (k * ρ - 1)]
 
+/-- If `E² ≤ 10 D` then `D⁻ᵐ` is bounded by `10ᵐ E^{-γ - a}` for `2 m ≥ γ + a`. -/
 private lemma inv_pow_le_rpow {E D γ a : ℝ} (hE : 1 ≤ E) (hD : 0 < D) {m : ℕ} (h : E ^ 2 ≤ 10 * D)
     (hm : γ + a ≤ 2 * m) : (D ^ m)⁻¹ ≤ 10 ^ m * E ^ (-γ - a) := by
   have hE0 : 0 < E := by linarith
@@ -354,6 +339,7 @@ private lemma inv_pow_le_rpow {E D γ a : ℝ} (hE : 1 ≤ E) (hD : 0 < D) {m : 
     le_div_iff₀ (Real.rpow_pos_of_pos hE0 _), inv_mul_le_iff₀ (pow_pos hD _)]
   linear_combination h3
 
+/-- If `P ≤ 2 (1 + H) E` then `(1 + H)^{-a} ≤ 2^a E^a / P^a`. -/
 private lemma one_add_rpow_neg_le {a H E P : ℝ} (ha : 0 ≤ a) (hH : 0 ≤ H) (hE : 0 < E) (hP : 0 < P)
     (h : P ≤ 2 * (1 + H) * E) : (1 + H) ^ (-a) ≤ 2 ^ a * E ^ a / P ^ a := by
   have h1 : 0 < 1 + H := by linarith
@@ -441,7 +427,6 @@ theorem exists_integral_decay (ha : 0 ≤ a) (γ : ℝ) :
     _ = 10 ^ m₁ * C * 2 ^ a / (P ^ a * E ^ γ) := by
         rw [show -γ - a = -γ + -a by ring, Real.rpow_add hE0, Real.rpow_neg hE0.le,
           Real.rpow_neg hE0.le]
-        have := (Real.rpow_pos_of_pos hE0 a).ne'
         field_simp
 
 /-- `|t_x - t_y| ≤ √(2 (1 - t_y)) ρ(x, y) + ρ(x, y)² / 2`. -/
@@ -479,9 +464,6 @@ private lemma abs_sub_le_sqrt_mul_add {w x y : Rn n} (hw : w ∈ closedBall 0 1)
     rw [h1]
     exact (chord_bounds hx hy).2
   have hXY' : ‖X - Y‖ ≤ r := (sq_le_sq₀ (norm_nonneg _) hr0).1 hXY
-  have : 0 ≤ 1 - ty := by
-    have := (inner_add_mul_height_mem hw hy hu).2
-    rw [hty]; linarith
   have hWYn : ‖W - Y‖ ≤ √2 * √(1 - ty) := by
     rw [← Real.sqrt_mul (by norm_num)]
     refine Real.le_sqrt_of_sq_le ?_
@@ -545,8 +527,6 @@ theorem abs_sub_le_of_ballDist_le {k : ℝ} (hk : 0 < k) {w x y : Rn n} (hw : w 
     have hp : (1 + z ^ 2) / 4 ≤ 1 + k ^ 2 * (1 - tx) := by
       have h3 : k ^ 2 * (tx - ty) ≤ k ^ 2 * |tx - ty| :=
         mul_le_mul_of_nonneg_left (le_abs_self _) (sq_nonneg k)
-      have h4 : (k * r) * (71 / 50 * z + 1 / 2) ≤ 1 * (71 / 50 * z + 1 / 2) :=
-        mul_le_mul_of_nonneg_right hkr (by positivity)
       have h5 : 0 ≤ k ^ 2 * (1 - tx) := mul_nonneg (sq_nonneg _) htx1
       rcases le_total (z ^ 2) 3 with h | h
       · linarith

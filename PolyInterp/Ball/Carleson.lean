@@ -19,6 +19,8 @@ See `blueprint/C_ball.md`.
 * Sufficiency reproduces `p²` with the kernel of degree `2 k`, as in the paper.
 * In the necessity of Theorem 7 the test function is `L_j(x, ·)` with `j = ⌊k / 2⌋`; for `k = 1`,
   where `j = 0`, it is the constant `1`.
+* The measures of the balls enter through `isLocalized_ball` and the general results of
+  `PolyInterp.Localized.Basic`.
 * NOTEBOOK: after the sufficiency argument the paper says that "the necessity follows"; what that
   argument proves is the sufficiency.
 -/
@@ -32,41 +34,6 @@ namespace PolyInterp
 
 variable {n : ℕ} {a : ℝ} {K : ℕ → Rn n → Rn n → ℝ}
 
-/-- The measure `μ_a` is carried by the closed ball. -/
-private lemma restrict_ballMeasure (n : ℕ) (a : ℝ) :
-    (ballMeasure n a).restrict (closedBall 0 1) = ballMeasure n a :=
-  Measure.restrict_eq_self_of_ae_mem
-    ((ae_mem_ball_ballMeasure n a).mono fun _ hx ↦ ball_subset_closedBall hx)
-
-/-- The sizes of two degrees `j ≤ k ≤ r j` are comparable. -/
-private lemma ballSize_le_rpow_mul (ha : 0 ≤ a) {j k : ℕ} (hj : 1 ≤ j) (hjk : j ≤ k) {r : ℝ}
-    (hr : (k : ℝ) ≤ r * j) (x : Rn n) :
-    ballSize n a k x ≤ r ^ ((n : ℝ) + 2 * a) * ballSize n a j x := by
-  have hj0 : (0 : ℝ) < j := by exact_mod_cast hj
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hj.trans hjk
-  have hjk' : (j : ℝ) ≤ k := by exact_mod_cast hjk
-  have hr1 : 1 ≤ r := le_of_mul_le_mul_right (by linarith) hj0
-  have hr0 : 0 < r := by linarith
-  have h0 : 0 ≤ height x := Real.sqrt_nonneg _
-  have hden : height x + 1 / j ≤ r * (height x + 1 / k) := by
-    have h1 : (1 : ℝ) / j ≤ r * (1 / k) := by
-      rw [mul_one_div, div_le_div_iff₀ hj0 hk0, one_mul]
-      exact hr
-    have h2 : height x ≤ r * height x := le_mul_of_one_le_left h0 hr1
-    rw [mul_add]
-    exact add_le_add h2 h1
-  have hnum : (k : ℝ) ^ n ≤ r ^ n * (j : ℝ) ^ n := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ hk0.le hr n
-  have hpow : (height x + 1 / j) ^ (2 * a) ≤ r ^ (2 * a) * (height x + 1 / k) ^ (2 * a) := by
-    rw [← Real.mul_rpow hr0.le (by positivity)]
-    exact Real.rpow_le_rpow (by positivity) hden (by positivity)
-  rw [ballSize, ballSize, Real.rpow_add hr0, Real.rpow_natCast, mul_div_assoc',
-    div_le_div_iff₀ (by positivity) (by positivity)]
-  calc (k : ℝ) ^ n * (height x + 1 / j) ^ (2 * a)
-      ≤ (r ^ n * (j : ℝ) ^ n) * (r ^ (2 * a) * (height x + 1 / k) ^ (2 * a)) := by gcongr
-    _ = r ^ n * r ^ (2 * a) * (j : ℝ) ^ n * (height x + 1 / k) ^ (2 * a) := by ring
-
 /-- Lemma B with exponent `1`: the integral of `V_k(y) (1 + k ρ(x, y))^{-γ}` is bounded. -/
 private lemma exists_lintegral_ballSize_le (hn : 1 ≤ n) (ha : 0 ≤ a) :
     ∃ γ₀ : ℝ, 0 < γ₀ ∧ ∀ γ ≥ γ₀, ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, 1 ≤ k →
@@ -77,7 +44,7 @@ private lemma exists_lintegral_ballSize_le (hn : 1 ≤ n) (ha : 0 ≤ a) :
   refine ⟨γ₀, hγ₀, fun γ hγ ↦ ?_⟩
   obtain ⟨C, hC, hI⟩ := h γ hγ
   refine ⟨C, hC, fun k hk x hx ↦ ?_⟩
-  simpa only [restrict_ballMeasure, Real.rpow_one, sub_self, Real.rpow_zero, mul_one]
+  simpa only [restrict_closedBall_ballMeasure, Real.rpow_one, sub_self, Real.rpow_zero, mul_one]
     using hI k hk x hx
 
 /-- A bound of the square of a continuous function by the kernel of Lemma B gives a bound of its
@@ -101,13 +68,6 @@ private lemma exists_integral_sq_le (hn : 1 ≤ n) (ha : 0 ≤ a) :
   refine lintegral_mono_ae ((ae_mem_ball_ballMeasure n a).mono fun y hy ↦ ?_)
   rw [← ENNReal.ofReal_mul hM]
   exact ENNReal.ofReal_le_ofReal (hle y (ball_subset_closedBall hy))
-
-/-- The kernel is continuous in the second variable. -/
-private lemma continuous_locKernel_right (a : ℝ) (φ : ℝ → ℝ) (k : ℕ) (x : Rn n) :
-    Continuous fun y ↦ locKernel a φ k x y := by
-  have h := (continuous_locKernel (n := n) a φ k).comp
-    (continuous_const.prodMk continuous_id : Continuous fun y : Rn n ↦ (x, y))
-  simpa only [Function.comp_def, id] using h
 
 /-- **Separation** in the ball with the measure `μ_a`. -/
 theorem IsRieszFischer.exists_separated_ball (hn : 1 ≤ n) (ha : 0 ≤ a)
@@ -265,7 +225,6 @@ private lemma exists_sq_le_lintegral (hn : 1 ≤ n) (ha : 0 ≤ a) {γ : ℝ} (h
     have hL : locKernel a φ (2 * k) x y ≤
         C * (2 ^ ((n : ℝ) + 2 * a) * ballSize n a k x) / (1 + k * ballDist x y) ^ γ := by
       have hVk := ballSize_pos (n := n) a hk x
-      have := Real.rpow_pos_of_pos (hbase y) γ
       refine (le_abs_self _).trans ((hdec (2 * k) h2k x hx y hy).trans ?_)
       rw [← ht, Real.rpow_add ht0]
       calc C * √(ballSize n a (2 * k) x * ballSize n a (2 * k) y) / (t ^ γ * t ^ a)
@@ -305,9 +264,9 @@ private lemma exists_lintegral_sq_le_of_ball (hn : 1 ≤ n) (ha : 0 ≤ a) :
   refine (hC k hk ν A hν (fun y ↦ ENNReal.ofReal (p y ^ 2))
     (fun y ↦ ENNReal.ofReal D * ENNReal.ofReal (p y ^ 2)) (hm.const_mul _)
     fun x hx ↦ ?_).trans_eq ?_
-  · rw [restrict_ballMeasure]
+  · rw [restrict_closedBall_ballMeasure]
     exact hsq k hk p hp x hx
-  · rw [restrict_ballMeasure, lintegral_const_mul _ hm, ENNReal.coe_mul,
+  · rw [restrict_closedBall_ballMeasure, lintegral_const_mul _ hm, ENNReal.coe_mul,
       ← ENNReal.ofReal.eq_def]
     ring
 
@@ -330,7 +289,6 @@ private lemma exists_measure_ball_le_of_isCarleson (hn : 1 ≤ n) (ha : 0 ≤ a)
   obtain ⟨CI, hCI, hI'⟩ := hI (2 * γ₀) (by linarith)
   obtain ⟨Cm, hCm⟩ := hloc.exists_measure_ball_le hε 1
   set c₀ : ℝ := Cn'⁻¹ * (2 ^ (2 * a))⁻¹ with hc₀
-  have hc₀0 : 0 < c₀ := by positivity
   set A : ℝ := Cc * (Cl ^ 2 * CI) / c₀ ^ 2 with hA
   have hA0 : 0 ≤ A := by positivity
   set r : ℝ := 3 ^ ((n : ℝ) + 2 * a)

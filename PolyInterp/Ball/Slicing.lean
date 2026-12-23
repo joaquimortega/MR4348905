@@ -74,12 +74,15 @@ def ballProd (n : ℕ) : Set (Rn n × ℝ) := {p | ‖p.1‖ ^ 2 + p.2 ^ 2 < 1}
 def ballWeight (n : ℕ) (a : ℝ) : Rn n × ℝ → ℝ :=
   (ballProd n).indicator fun p ↦ (1 - ‖p.1‖ ^ 2 - p.2 ^ 2) ^ (a - 1)
 
+/-- The unit ball of `ℝⁿ⁺¹` is measurable. -/
 private theorem measurableSet_ballProd : MeasurableSet (ballProd n) :=
   measurableSet_lt (by fun_prop) measurable_const
 
+/-- The weight is measurable. -/
 private theorem measurable_ballWeight : Measurable (ballWeight n a) :=
   Measurable.indicator (by fun_prop) measurableSet_ballProd
 
+/-- The weight is nonnegative. -/
 private theorem ballWeight_nonneg (p : Rn n × ℝ) : 0 ≤ ballWeight n a p := by
   refine indicator_nonneg (fun p hp ↦ Real.rpow_nonneg ?_ _) p
   have : ‖p.1‖ ^ 2 + p.2 ^ 2 < 1 := hp
@@ -108,6 +111,7 @@ private theorem fiber_eq (a : ℝ) (f : Rn n × ℝ → ℝ) {y : Rn n} (hy : �
   · rw [ballWeight, indicator_of_notMem (hiff.not.2 hu), indicator_of_notMem hu]
     simp
 
+/-- The integral of `f` times the weight over the fibre above `y`, `|y| < 1`. -/
 private theorem integral_fiber (a : ℝ) (f : Rn n × ℝ → ℝ) {y : Rn n} (hy : ‖y‖ < 1) :
     ∫ v, f (y, v) * ballWeight n a (y, v) =
       (1 - ‖y‖ ^ 2) ^ (a - 1 / 2) *
@@ -129,10 +133,12 @@ private theorem integral_fiber (a : ℝ) (f : Rn n × ℝ → ℝ) {y : Rn n} (h
   congr 1
   ring
 
+/-- The weight vanishes outside the open ball. -/
 private theorem ballWeight_eq_zero {p : Rn n × ℝ} (h : 1 ≤ ‖p.1‖ ^ 2 + p.2 ^ 2) :
     ballWeight n a p = 0 :=
   indicator_of_notMem (s := ballProd n) (not_lt.2 h) _
 
+/-- For `a > 0` the weight is integrable on each fibre. -/
 private theorem integrable_fiber (ha : 0 < a) {y : Rn n} (hy : ‖y‖ < 1) :
     Integrable fun v ↦ ballWeight n a (y, v) := by
   have hh : √(1 - ‖y‖ ^ 2) ≠ 0 :=
@@ -150,7 +156,6 @@ private theorem integrable_fiber (ha : 0 < a) {y : Rn n} (hy : ‖y‖ < 1) :
 
 /-- The weight is integrable for `a > 0`. -/
 theorem integrable_ballWeight (hn : 1 ≤ n) (ha : 0 < a) : Integrable (ballWeight n a) := by
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   rw [Measure.volume_eq_prod, integrable_prod_iff measurable_ballWeight.aestronglyMeasurable]
   constructor
   · filter_upwards with y
@@ -213,6 +218,7 @@ theorem integral_mul_ballWeight_eq_lift (hn : 1 ≤ n) (ha : 0 < a) {F : Rn n ×
         mul_zero]
     simp [this]
 
+/-- The integral of `F` times the weight over the slice at height `s ∈ (-1, 1)`. -/
 private theorem integral_slice (a : ℝ) (F : Rn n × ℝ → ℝ) {s : ℝ} (hs : s ∈ Ioo (-1 : ℝ) 1) :
     ∫ y, F (y, s) * ballWeight n a (y, s) =
       (1 - s ^ 2) ^ (a - 1 + n / 2) *

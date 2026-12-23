@@ -11,7 +11,9 @@ public import PolyInterp.Ball.Average
 # The anisotropic distance of the ball
 
 Section 2.2 of the paper for the unit ball: `ballDist x y` is the geodesic distance of the points of
-the sphere over `x` and `y`. See `blueprint/C_ball.md`.
+the sphere of `ℝⁿ⁺¹` over `x` and `y`. The metric properties are those of the angle between the
+lifted points `(x, √(1 - |x|²))`. It dominates the Euclidean distance, and the two are equivalent in
+the balls of radius `r < 1`. See `blueprint/C_ball.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -26,21 +28,20 @@ variable {n : ℕ}
 /-- The point of the unit sphere of `ℝⁿ × ℝ` over the point `x` of the ball. -/
 private def sphereLift (x : Rn n) : WithLp 2 (Rn n × ℝ) := WithLp.toLp 2 (x, height x)
 
-private theorem sq_height {x : Rn n} (hx : x ∈ closedBall 0 1) : height x ^ 2 = 1 - ‖x‖ ^ 2 := by
-  rw [mem_closedBall_zero_iff] at hx
-  exact Real.sq_sqrt (by nlinarith [norm_nonneg x])
-
+/-- The scalar product of two lifted points. -/
 private theorem inner_sphereLift (x y : Rn n) :
     ⟪sphereLift x, sphereLift y⟫ = ⟪x, y⟫ + height x * height y := by
   simp [sphereLift, WithLp.prod_inner_apply, mul_comm]
 
+/-- The lift of a point of the ball has norm one. -/
 private theorem norm_sphereLift {x : Rn n} (hx : x ∈ closedBall 0 1) : ‖sphereLift x‖ = 1 := by
   have h : ‖sphereLift x‖ ^ 2 = 1 := by
     rw [← real_inner_self_eq_norm_sq, inner_sphereLift, real_inner_self_eq_norm_sq, ← sq,
-      sq_height hx]
+      height_sq hx]
     ring
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
+/-- The distance is the angle between the lifted points. -/
 private theorem ballDist_eq_angle {x y : Rn n} (hx : x ∈ closedBall 0 1)
     (hy : y ∈ closedBall 0 1) :
     ballDist x y = InnerProductGeometry.angle (sphereLift x) (sphereLift y) := by
@@ -48,6 +49,7 @@ private theorem ballDist_eq_angle {x y : Rn n} (hx : x ∈ closedBall 0 1)
     mul_one, div_one]
   rfl
 
+/-- The square of the chord between two lifted points. -/
 private theorem norm_sphereLift_sub_sq (x y : Rn n) :
     ‖sphereLift x - sphereLift y‖ ^ 2 = dist x y ^ 2 + (height x - height y) ^ 2 := by
   simp [sphereLift, WithLp.prod_norm_sq_eq_of_L2, dist_eq_norm, sq_abs]
@@ -139,7 +141,7 @@ theorem ballDist_le_mul_dist {r : ℝ} (hr : r < 1) :
   have hh : |height x - height y| ≤ dist x y / c := by
     rw [le_div_iff₀ hc0]
     have hs : (height x - height y) * (height x + height y) = (‖y‖ - ‖x‖) * (‖y‖ + ‖x‖) := by
-      linear_combination sq_height hx1 - sq_height hy1
+      linear_combination height_sq hx1 - height_sq hy1
     have habs : |‖y‖ - ‖x‖| ≤ dist x y := by
       rw [dist_comm, dist_eq_norm]; exact abs_norm_sub_norm_le y x
     have h2 : |height x - height y| * (2 * c) ≤ dist x y * 2 := by

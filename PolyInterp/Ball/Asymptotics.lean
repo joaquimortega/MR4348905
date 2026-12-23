@@ -9,12 +9,17 @@ public import PolyInterp.Ball.Kernel
 public import PolyInterp.Zonal.MehlerHeine
 public import PolyInterp.Hilbert.Density
 
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+
 /-!
 # The Bergman measures of the ball
 
 The measures `(dim P_k)⁻¹ β_k(μ_a, x) dμ_a(x)` converge to `ballEquilibrium n`, for every `a ≥ 0`.
-For `a = 0` the kernel on the diagonal is explicit; the general case follows by comparison.
-In the paper this is a case of the theorem of Berman, Boucksom and Witt Nyström. See
+In the paper this is a case of the theorem of Berman, Boucksom and Witt Nyström; here it is proved
+directly. For `a = 0` the kernel on the diagonal is explicit. For `a > 0` it is compared with that
+of `μ_0`: multiplying by the powers `(1 - |y - x|² / 4)^j`, `j ≤ η k`, the weight acts as its value
+at `x`, so `(1 - |x|²)^a β_k(μ_a, x)` lies between the kernels of `μ_0` in degrees close to `k`,
+uniformly on the compact subsets of the open ball. Dominated convergence gives the weak limit. See
 `blueprint/G_density.md`.
 -/
 
@@ -30,10 +35,8 @@ variable {n : ℕ} {a : ℝ} {K : ℕ → Rn n → Rn n → ℝ}
 /-- The integral for `μ_a` is the integral for `μ_0` with the weight `(1 - |y|²)^a`. -/
 theorem integral_ballMeasure_eq_integral_zero (n : ℕ) (a : ℝ) (f : Rn n → ℝ) :
     ∫ y, f y ∂ballMeasure n a = ∫ y, (1 - ‖y‖ ^ 2) ^ a * f y ∂ballMeasure n 0 := by
-  have hae : closedBall (0 : Rn n) 1 =ᵐ[volume] ball (0 : Rn n) 1 := by
-    rw [← ball_union_sphere]
-    exact union_ae_eq_left_of_ae_eq_empty
-      (ae_eq_empty.2 (Measure.addHaar_sphere_of_ne_zero volume _ one_ne_zero))
+  have hae : closedBall (0 : Rn n) 1 =ᵐ[volume] ball (0 : Rn n) 1 :=
+    volume.addHaar_closedBall_ae_eq_ball_of_ne_zero _ _ one_ne_zero
   rw [integral_ballMeasure, integral_ballMeasure, setIntegral_congr_set hae,
     setIntegral_congr_set hae]
   refine setIntegral_congr_fun measurableSet_ball fun y hy ↦ ?_
@@ -47,17 +50,10 @@ theorem integral_ballMeasure_eq_integral_zero (n : ℕ) (a : ℝ) (f : Rn n → 
 theorem ballMeasure_le_ballMeasure_zero (n : ℕ) (ha : 0 ≤ a) :
     ballMeasure n a ≤ ballMeasure n 0 := by
   refine withDensity_mono ?_
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · refine Eventually.of_forall fun x ↦ ?_
-    have : x = 0 := Subsingleton.elim _ _
-    simp [this]
-  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have hs : ∀ᵐ x ∂volume.restrict (closedBall (0 : Rn n) 1), x ∈ ball (0 : Rn n) 1 := by
-    refine (ae_restrict_iff' measurableSet_closedBall).2 ?_
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1
-      (Measure.addHaar_sphere_of_ne_zero volume (0 : Rn n) one_ne_zero)] with x hx hx'
-    rw [← ball_union_sphere] at hx'
-    exact hx'.resolve_right hx
+    rw [Measure.restrict_congr_set
+      (volume.addHaar_closedBall_ae_eq_ball_of_ne_zero (0 : Rn n) 1 one_ne_zero)]
+    exact ae_restrict_mem measurableSet_ball
   filter_upwards [hs] with x hx
   rw [mem_ball_zero_iff] at hx
   have h : 0 < 1 - ‖x‖ ^ 2 := by nlinarith [norm_nonneg x]
@@ -81,16 +77,11 @@ theorem diag_ball_zero (hn : 1 ≤ n) (hK : IsPolyKernel (ballMeasure n 0) K) (k
     K k x x = (2 * ballMass n 0)⁻¹ * ((zonalSum (ballParam n 0) (fun _ ↦ 1) k).eval 1 +
       (zonalSum (ballParam n 0) (fun _ ↦ 1) k).eval (2 * ‖x‖ ^ 2 - 1)) := by
   rw [(hK k).eq_zonalKer hn le_rfl x x, zonalKer_eq_zonalAvg le_rfl _ hx hx]
-  have hh : height x * height x = 1 - ‖x‖ ^ 2 := by
-    rw [mem_closedBall_zero_iff] at hx
-    exact Real.mul_self_sqrt (by nlinarith [norm_nonneg x])
+  have hh : height x * height x = 1 - ‖x‖ ^ 2 := by rw [← sq, height_sq hx]
   have h : ∀ g : Polynomial ℝ, zonalAvg 0 g x x =
       2⁻¹ * (g.eval 1 + g.eval (2 * ‖x‖ ^ 2 - 1)) := by
     intro g
-    rw [zonalAvg, latMeasure, ite_eq_left rfl, integral_smul_measure,
-      integral_add_measure (integrable_dirac (by simp)) (integrable_dirac (by simp)),
-      integral_dirac, integral_dirac, hh, real_inner_self_eq_norm_sq]
-    simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul]
+    rw [zonalAvg, integral_latMeasure_zero, hh, real_inner_self_eq_norm_sq]
     congr 3 <;> ring
   rw [h, mul_inv]
   ring
@@ -99,10 +90,7 @@ theorem diag_ball_zero (hn : 1 ≤ n) (hK : IsPolyKernel (ballMeasure n 0) K) (k
 theorem tendsto_diag_ball_zero (hn : 1 ≤ n) (hK : IsPolyKernel (ballMeasure n 0) K) {x : Rn n}
     (hx : x ∈ ball 0 1) :
     Tendsto (fun k ↦ K k x x / dimPoly n k) atTop (𝓝 (ballMass n 0)⁻¹) := by
-  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hα : -1 / 2 ≤ ballParam n 0 := by
-    unfold ballParam
-    linarith
+  have hα := neg_half_le_ballParam hn (le_refl (0 : ℝ))
   set S : ℕ → Polynomial ℝ := fun k ↦ zonalSum (ballParam n 0) (fun _ ↦ 1) k with hS
   have hS1 : Tendsto (fun k ↦ (S k).eval 1 / dimPoly n k) atTop (𝓝 2) := by
     have h1 : Tendsto (fun k : ℕ ↦ ((k - 1 : ℕ) : ℝ) / k) atTop (𝓝 1) := by
@@ -139,7 +127,6 @@ theorem tendsto_diag_ball_zero (hn : 1 ≤ n) (hK : IsPolyKernel (ballMeasure n 
     exact h'
   have h := ((hS1.mul (hSt.const_add 1)).const_mul (2 * ballMass n 0)⁻¹)
   have hlim : (2 * ballMass n 0)⁻¹ * (2 * (1 + 0)) = (ballMass n 0)⁻¹ := by
-    have := (ballMass_pos hn (le_refl (0 : ℝ))).ne'
     field_simp
     ring
   rw [hlim] at h
@@ -184,9 +171,15 @@ private theorem exists_diag_le_ball (hn : 1 ≤ n) (ha : 0 ≤ a)
           mul_le_mul_of_nonneg_left (hb.trans (mul_le_mul_of_nonneg_left h3 hC.le)) hwa.le
       _ = C * (k : ℝ) ^ n := by field_simp
 
+/-- The weight `(1 - |y|²)^a`, `a ≥ 0`, is continuous. -/
+private theorem continuous_weight (ha : 0 ≤ a) :
+    Continuous fun y : Rn n ↦ (1 - ‖y‖ ^ 2) ^ a :=
+  (continuous_const.sub (continuous_norm.pow 2)).rpow_const fun _ ↦ Or.inr ha
+
 /-- The polynomial `(1 - |y - x|² / 4)^j`, which peaks at `x`. -/
 private def peakBall (x : Rn n) (j : ℕ) (y : Rn n) : ℝ := (1 - ‖y - x‖ ^ 2 / 4) ^ j
 
+/-- The peak function is a polynomial of degree at most `2 j`. -/
 private theorem peakBall_mem (x : Rn n) (j : ℕ) : peakBall x j ∈ polySpace n (2 * j) := by
   have h : (fun y : Rn n ↦ 1 - ‖y - x‖ ^ 2 / 4) ∈ polySpace n 2 := by
     have h : (fun y : Rn n ↦ 1 - ‖y - x‖ ^ 2 / 4) =
@@ -206,9 +199,11 @@ private theorem peakBall_mem (x : Rn n) (j : ℕ) : peakBall x j ∈ polySpace n
   rw [e]
   simpa using this
 
+/-- The peak function is one at `x`. -/
 private theorem peakBall_self (x : Rn n) (j : ℕ) : peakBall x j x = 1 := by
   simp [peakBall]
 
+/-- The square of the peak function is at most one on the ball. -/
 private theorem peakBall_sq_le_one {x y : Rn n} (hx : x ∈ closedBall 0 1)
     (hy : y ∈ closedBall 0 1) (j : ℕ) : peakBall x j y ^ 2 ≤ 1 := by
   rw [mem_closedBall_zero_iff] at hx hy
@@ -217,6 +212,8 @@ private theorem peakBall_sq_le_one {x y : Rn n} (hx : x ∈ closedBall 0 1)
   refine pow_le_one₀ (pow_nonneg (by linarith) _) (pow_le_one₀ (by linarith) ?_)
   linarith [sq_nonneg ‖y - x‖]
 
+/-- At distance at least `δ` from `x` the square of the peak function is at most
+`(1 - δ² / 4)^{2j}`. -/
 private theorem peakBall_sq_le_of_le {x y : Rn n} (hx : x ∈ closedBall 0 1)
     (hy : y ∈ closedBall 0 1) {δ : ℝ} (hδ : 0 ≤ δ) (h : δ ≤ ‖y - x‖) (j : ℕ) :
     peakBall x j y ^ 2 ≤ (1 - δ ^ 2 / 4) ^ (2 * j) := by
@@ -261,8 +258,7 @@ private theorem diag_le_of_peak (hn : 1 ≤ n) (ha : 0 ≤ a) {K K₀ : ℕ → 
     refine (integral_mono_ae (hμ0.integrable (hpc.pow 2)) (integrable_const _) h).trans_eq ?_
     rw [integral_const, smul_eq_mul, ballMass]
     ring
-  have hw : Continuous fun y : Rn n ↦ (1 - ‖y‖ ^ 2) ^ a :=
-    (continuous_const.sub (continuous_norm.pow 2)).rpow_const fun _ ↦ Or.inr ha
+  have hw := continuous_weight (n := n) ha
   have h2 : ∫ y, (p y * peakBall x j y) ^ 2 ∂ballMeasure n 0 ≤
       β * (m⁻¹ + (1 - δ ^ 2 / 4) ^ (2 * j) * (A * ballMass n 0)) := by
     set q : ℝ := (1 - δ ^ 2 / 4) ^ (2 * j) with hq
@@ -329,8 +325,7 @@ private theorem diag_zero_le_of_peak (hn : 1 ≤ n) (ha : 0 ≤ a) {K K₀ : ℕ
   have hpx : p x * peakBall x j x = β := by rw [peakBall_self, mul_one]
   rw [hpx] at h1
   have hp0 : ∫ y, p y ^ 2 ∂ballMeasure n 0 = β := ((hK₀ k).diag_eq x).symm
-  have hw : Continuous fun y : Rn n ↦ (1 - ‖y‖ ^ 2) ^ a :=
-    (continuous_const.sub (continuous_norm.pow 2)).rpow_const fun _ ↦ Or.inr ha
+  have hw := continuous_weight (n := n) ha
   have h2 : ∫ y, (p y * peakBall x j y) ^ 2 ∂ballMeasure n a ≤
       β * (M + (1 - δ ^ 2 / 4) ^ (2 * j)) := by
     set q : ℝ := (1 - δ ^ 2 / 4) ^ (2 * j) with hq
@@ -342,7 +337,6 @@ private theorem diag_zero_le_of_peak (hn : 1 ≤ n) (ha : 0 ≤ a) {K K₀ : ℕ
       have hy' := ball_subset_closedBall hy
       rw [mem_ball_zero_iff] at hy
       have h0 : 0 ≤ 1 - ‖y‖ ^ 2 := by nlinarith [norm_nonneg y]
-      have : 0 ≤ (1 - ‖y‖ ^ 2) ^ a := Real.rpow_nonneg h0 _
       have hw1 : (1 - ‖y‖ ^ 2) ^ a ≤ 1 :=
         Real.rpow_le_one h0 (by linarith [sq_nonneg ‖y‖]) ha
       have key : (1 - ‖y‖ ^ 2) ^ a * peakBall x j y ^ 2 ≤ M + q := by
@@ -369,8 +363,7 @@ private theorem diag_zero_le_of_peak (hn : 1 ≤ n) (ha : 0 ≤ a) {K K₀ : ℕ
 private theorem exists_weight_modulus (ha : 0 ≤ a) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ ∀ x ∈ closedBall (0 : Rn n) 1, ∀ y ∈ closedBall (0 : Rn n) 1,
       ‖y - x‖ < δ → |(1 - ‖y‖ ^ 2) ^ a - (1 - ‖x‖ ^ 2) ^ a| < ε := by
-  have hw : Continuous fun y : Rn n ↦ (1 - ‖y‖ ^ 2) ^ a :=
-    (continuous_const.sub (continuous_norm.pow 2)).rpow_const fun _ ↦ Or.inr ha
+  have hw := continuous_weight (n := n) ha
   obtain ⟨δ, hδ, h⟩ := Metric.uniformContinuousOn_iff.1
     ((isCompact_closedBall (0 : Rn n) 1).uniformContinuousOn_of_continuous hw.continuousOn) ε hε
   refine ⟨min δ 1, lt_min hδ one_pos, min_le_right _ _, fun x hx y hy hd ↦ ?_⟩
@@ -536,6 +529,17 @@ theorem exists_diag_le_mul_diag_zero (hn : 1 ≤ n) (ha : 0 ≤ a) {K K₀ : ℕ
     exact le_trans (hK₀.diag_mono hμ0 x
       (show k - 2 * ⌊η * k⌋₊ ≤ k - 2 * j k by omega)) h1
 
+/-- The degrees `k + 2⌊η k⌋` are asymptotically `(1 + 2 η) k`. -/
+theorem tendsto_add_two_mul_floor_div {η : ℝ} (hη : 0 ≤ η) :
+    Tendsto (fun k : ℕ ↦ ((k + 2 * ⌊η * k⌋₊ : ℕ) : ℝ) / k) atTop (𝓝 (1 + 2 * η)) := by
+  have h := (tendsto_nat_floor_mul_div_atTop hη).comp (tendsto_natCast_atTop_atTop (R := ℝ))
+  refine ((h.const_mul 2).const_add 1).congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with k hk
+  have : (k : ℝ) ≠ 0 := by positivity
+  simp only [Function.comp]
+  push_cast
+  rw [add_div, div_self this, mul_div_assoc]
+
 /-- The limit of the kernels on the diagonal:
 `β_k(μ_a, x) / dim P_k → (1 - |x|²)^{-a} / μ₀(𝔹)`. -/
 theorem tendsto_diag_ball (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a) K)
@@ -547,7 +551,6 @@ theorem tendsto_diag_ball (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ball
   set w : ℝ := (1 - ‖x‖ ^ 2) ^ a with hwdef
   have hw : 0 < w := Real.rpow_pos_of_pos hw0 a
   set L : ℝ := (ballMass n 0)⁻¹
-  have : 0 < L := inv_pos.2 (ballMass_pos hn le_rfl)
   obtain ⟨K₀, hK₀, -⟩ := (isAdmissible_ballMeasure hn (le_refl (0 : ℝ))).exists_isPolyKernel
   have h0 := tendsto_diag_ball_zero hn hK₀ hx
   -- it is enough to find the limit of `w K_k(x, x) / dim P_k`
@@ -575,13 +578,7 @@ theorem tendsto_diag_ball (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ball
   have hup : ∀ t : ℝ, 0 < t → t < 4⁻¹ → ∀ b : ℝ, (1 + t) * (L * (1 + 2 * t) ^ n) < b →
       ∀ᶠ k in atTop, w * (K k x x / dimPoly n k) < b := by
     intro t ht _ b hb
-    have hm : Tendsto (fun k : ℕ ↦ ((k + 2 * ⌊t * k⌋₊ : ℕ) : ℝ) / k) atTop (𝓝 (1 + 2 * t)) := by
-      refine (((hfloor t ht.le).const_mul 2).const_add 1).congr' ?_
-      filter_upwards [eventually_ge_atTop 1] with k hk
-      have : (k : ℝ) ≠ 0 := by positivity
-      push_cast
-      rw [add_div, div_self this, mul_div_assoc]
-    have h := (hshift _ _ (by linarith) hm).const_mul (1 + t)
+    have h := (hshift _ _ (by linarith) (tendsto_add_two_mul_floor_div ht.le)).const_mul (1 + t)
     obtain ⟨k₀, hk₀⟩ := exists_diag_le_mul_diag_zero hn ha hK hK₀ hx1 ht ht
     filter_upwards [h.eventually_lt_const hb, eventually_ge_atTop k₀] with k hk hk'
     refine lt_of_le_of_lt ?_ hk
@@ -626,6 +623,7 @@ theorem tendsto_diag_ball (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ball
     obtain ⟨t, ⟨ht, ht4⟩, htb⟩ := (hsmall.and (hF'.eventually_lt_const hb)).exists
     exact hup t ht ht4 b htb
 
+/-- The kernel on the diagonal is continuous. -/
 private theorem continuous_diag_ball (hn : 1 ≤ n) (ha : 0 ≤ a)
     (hK : IsPolyKernel (ballMeasure n a) K) (k : ℕ) : Continuous fun y : Rn n ↦ K k y y := by
   set g := zonalSum (ballParam n a) (fun _ ↦ 1) k
@@ -661,15 +659,11 @@ theorem bergmanConvergence_ball (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel
   refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ D * C * B) ?_ ?_
     (integrable_const _) ?_
   · refine Eventually.of_forall fun k ↦ Continuous.aestronglyMeasurable ?_
-    have hw : Continuous fun y : Rn n ↦ (1 - ‖y‖ ^ 2) ^ a :=
-      (continuous_const.sub (continuous_norm.pow 2)).rpow_const fun _ ↦ Or.inr ha
-    have hKc : Continuous fun y : Rn n ↦ K k y y := continuous_diag_ball hn ha hK k
-    exact continuous_const.mul (hw.mul (hf.mul hKc))
+    exact continuous_const.mul ((continuous_weight ha).mul
+      (hf.mul (continuous_diag_ball hn ha hK k)))
   · filter_upwards [eventually_ge_atTop 1] with k hk
     filter_upwards [ae_mem_ball_ballMeasure n 0] with y hy
     have hy1 : ‖y‖ < 1 := mem_ball_zero_iff.1 hy
-    have : (0 : ℝ) < k := by exact_mod_cast hk
-    have : (0 : ℝ) < dimPoly n k := by exact_mod_cast dimPoly_pos n k
     have hdinv : (dimPoly n k : ℝ)⁻¹ ≤ D * ((k : ℝ) ^ n)⁻¹ := by
       have h := inv_anti₀ (by positivity) (hDb k hk).1
       rwa [mul_inv, inv_inv] at h
@@ -677,7 +671,6 @@ theorem bergmanConvergence_ball (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel
       Real.rpow_nonneg (by nlinarith [norm_nonneg y]) _
     have hKy : 0 ≤ K k y y := (hK k).diag_nonneg y
     have h := (hCb k hk y (ball_subset_closedBall hy)).2 hy1
-    have : 0 ≤ B := (norm_nonneg _).trans (hB y)
     have e : ‖F k y‖ = (dimPoly n k : ℝ)⁻¹ * ((1 - ‖y‖ ^ 2) ^ a * K k y y) * ‖f y‖ := by
       simp only [hF, norm_mul, norm_inv, Real.norm_of_nonneg hw0, Real.norm_of_nonneg hKy,
         RCLike.norm_natCast]
@@ -692,7 +685,6 @@ theorem bergmanConvergence_ball (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel
     have h := ((tendsto_diag_ball hn ha hK hy).const_mul ((1 - ‖y‖ ^ 2) ^ a)).mul_const (f y)
     have e : (1 - ‖y‖ ^ 2) ^ a * ((ballMass n 0)⁻¹ * (1 - ‖y‖ ^ 2) ^ (-a)) * f y =
         (ballMass n 0)⁻¹ * f y := by
-      have := (Real.rpow_pos_of_pos h0 a).ne'
       rw [Real.rpow_neg h0.le]
       field_simp
     rw [e] at h

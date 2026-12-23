@@ -12,8 +12,10 @@ public import PolyInterp.Ball.Asymptotics
 
 The result of Kroó and Lubinsky used in the proof of Theorem 2: at the scale `1 / k` the kernels
 `K_k(μ_a; ·, ·) / K_k(μ_a; 0, 0)` tend to `J*_{n/2}(|u - v|) / J*_{n/2}(0)`. For `a = 0` it is the
-formula of Mehler and Heine; the general case follows from an inequality of Lubinsky. See
-`blueprint/H_orthogonal.md`.
+formula of Mehler and Heine for the zonal sums. For `a > 0`, the inequality of Lubinsky
+(`IsKernel.sq_sub_le`) bounds the difference of the kernels of `μ_a` and `μ_0` by the diagonal
+values, which are equivalent at the scale `1 / k` by the comparison of
+`PolyInterp.Ball.Asymptotics`. See `blueprint/H_orthogonal.md`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -103,14 +105,10 @@ private theorem tendsto_sq_mul_one_sub {ι : Type*} {l : Filter ι} {κ : ι →
     hy0.eventually (closedBall_mem_nhds 0 one_pos),
     (tendsto_height hx0).eventually_const_lt one_pos,
     (tendsto_height hy0).eventually_const_lt one_pos] with i hxi hyi hhx hhy
-  have hsq : ∀ z : Rn n, z ∈ closedBall (0 : Rn n) 1 → height z ^ 2 = 1 - ‖z‖ ^ 2 := by
-    intro z hz
-    rw [mem_closedBall_zero_iff] at hz
-    exact Real.sq_sqrt (by nlinarith [norm_nonneg z])
   have hdiff : (‖(κ i : ℝ) • y i‖ * ‖y i‖ - ‖(κ i : ℝ) • x i‖ * ‖x i‖) /
       (height (x i) + height (y i)) = κ i * (height (x i) - height (y i)) := by
     rw [div_eq_iff (by positivity), norm_smul, norm_smul, RCLike.norm_natCast]
-    linear_combination (-(κ i : ℝ)) * hsq (x i) hxi + (κ i : ℝ) * hsq (y i) hyi
+    linear_combination (-(κ i : ℝ)) * height_sq hxi + (κ i : ℝ) * height_sq hyi
   have hchord := two_mul_one_sub_cos_ballDist hxi hyi
   rw [cos_ballDist hxi hyi, dist_eq_norm] at hchord
   rw [hdiff, ← smul_sub, norm_smul, RCLike.norm_natCast]
@@ -124,10 +122,7 @@ private theorem tendsto_kernel_div_zero (hn : 1 ≤ n) {K : ℕ → Rn n → Rn 
     (hy : Tendsto (fun i ↦ (κ i : ℝ) • y i) l (𝓝 v)) :
     Tendsto (fun i ↦ K (κ i) (x i) (y i) / K (κ i) 0 0) l
       (𝓝 (besselStar (n / 2) ‖u - v‖ / besselStar (n / 2) 0)) := by
-  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hα : -1 / 2 ≤ ballParam n 0 := by
-    unfold ballParam
-    linarith
+  have hα := neg_half_le_ballParam hn (le_refl (0 : ℝ))
   have hα1 : ballParam n 0 + 1 = n / 2 := by
     rw [ballParam]
     ring
@@ -175,11 +170,8 @@ private theorem tendsto_kernel_div_zero (hn : 1 ≤ n) {K : ℕ → Rn n → Rn 
         (S (κ i)).eval (⟪z, w⟫ - height z * height w))) := by
     intro z w hz hw
     rw [(hK (κ i)).eq_zonalKer hn le_rfl z w, zonalKer_eq_zonalAvg le_rfl _ hz hw, zonalAvg,
-      latMeasure, ite_eq_left rfl, integral_smul_measure,
-      integral_add_measure (integrable_dirac (by simp)) (integrable_dirac (by simp)),
-      integral_dirac, integral_dirac]
-    simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul, one_mul, neg_one_mul,
-      ← sub_eq_add_neg, hS]
+      integral_latMeasure_zero]
+    simp only [one_mul, neg_one_mul, ← sub_eq_add_neg, hS]
   have h0 : (0 : Rn n) ∈ closedBall (0 : Rn n) 1 := mem_closedBall_self zero_le_one
   have hh0 : height (0 : Rn n) = 1 := by simp [height]
   simp only [Pi.div_apply]
@@ -201,15 +193,9 @@ private theorem tendsto_diag_div_zero (hn : 1 ≤ n) {K : ℕ → Rn n → Rn n 
 private theorem tendsto_diag_zero_shift (hn : 1 ≤ n) {K : ℕ → Rn n → Rn n → ℝ}
     (hK : IsPolyKernel (ballMeasure n 0) K) {η : ℝ} (hη : 0 ≤ η) :
     Tendsto (fun k : ℕ ↦ K (k + 2 * ⌊η * k⌋₊) 0 0 / K k 0 0) atTop (𝓝 ((1 + 2 * η) ^ n)) := by
-  set m : ℕ → ℕ := fun k ↦ k + 2 * ⌊η * k⌋₊ with hm
-  have hmk : Tendsto (fun k ↦ (m k : ℝ) / k) atTop (𝓝 (1 + 2 * η)) := by
-    have h := (tendsto_nat_floor_mul_div_atTop hη).comp (tendsto_natCast_atTop_atTop (R := ℝ))
-    refine ((h.const_mul 2).const_add 1).congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with k hk
-    have : (k : ℝ) ≠ 0 := by positivity
-    simp only [hm, Function.comp]
-    push_cast
-    rw [add_div, div_self this, mul_div_assoc]
+  set m : ℕ → ℕ := fun k ↦ k + 2 * ⌊η * k⌋₊
+  have hmk : Tendsto (fun k ↦ (m k : ℝ) / k) atTop (𝓝 (1 + 2 * η)) :=
+    tendsto_add_two_mul_floor_div hη
   have hmtop : Tendsto m atTop atTop := tendsto_atTop_mono (fun k ↦ Nat.le_add_right _ _) tendsto_id
   have hL : (ballMass n 0)⁻¹ ≠ 0 := (inv_pos.2 (ballMass_pos hn le_rfl)).ne'
   have h0 := tendsto_diag_ball_zero hn hK (x := 0) (mem_ball_self one_pos)
@@ -218,8 +204,6 @@ private theorem tendsto_diag_zero_shift (hn : 1 ≤ n) {K : ℕ → Rn n → Rn 
   refine h.congr fun k ↦ ?_
   have h1 : (dimPoly n (m k) : ℝ) ≠ 0 := by exact_mod_cast (dimPoly_pos n (m k)).ne'
   have h2 : (dimPoly n k : ℝ) ≠ 0 := by exact_mod_cast (dimPoly_pos n k).ne'
-  have h3 : K k 0 0 ≠ 0 :=
-    (hK.diag_pos (isAdmissible_ballMeasure hn le_rfl) k 0).ne'
   simp only [Function.comp, Pi.div_apply]
   field_simp
   rfl
@@ -247,15 +231,9 @@ private theorem tendsto_diag_div_diag (hn : 1 ≤ n) (ha : 0 ≤ a) {K K₀ : �
   have hup : ∀ η : ℝ, 0 < η → ∀ b : ℝ, (1 + η) * (1 + 2 * η) ^ n < b →
       ∀ᶠ i in l, K (κ i) (y i) (y i) / K₀ (κ i) (y i) (y i) < b := by
     intro η hη b hb
-    set m : ℕ → ℕ := fun k ↦ k + 2 * ⌊η * k⌋₊ with hm
-    have hmk : Tendsto (fun k ↦ (m k : ℝ) / k) atTop (𝓝 (1 + 2 * η)) := by
-      have h := (tendsto_nat_floor_mul_div_atTop hη.le).comp (tendsto_natCast_atTop_atTop (R := ℝ))
-      refine ((h.const_mul 2).const_add 1).congr' ?_
-      filter_upwards [eventually_ge_atTop 1] with k hk
-      have : (k : ℝ) ≠ 0 := by positivity
-      simp only [hm, Function.comp]
-      push_cast
-      rw [add_div, div_self this, mul_div_assoc]
+    set m : ℕ → ℕ := fun k ↦ k + 2 * ⌊η * k⌋₊
+    have hmk : Tendsto (fun k ↦ (m k : ℝ) / k) atTop (𝓝 (1 + 2 * η)) :=
+      tendsto_add_two_mul_floor_div hη.le
     have hmκ : Tendsto (fun i ↦ m (κ i)) l atTop :=
       tendsto_atTop_mono (fun i ↦ Nat.le_add_right _ _) hκ
     have hmy : Tendsto (fun i ↦ (m (κ i) : ℝ) • y i) l (𝓝 ((1 + 2 * η) • v)) := by
@@ -312,7 +290,6 @@ theorem tendsto_kernel_div (hn : 1 ≤ n) (ha : 0 ≤ a) {K : ℕ → Rn n → R
     (hy : Tendsto (fun i ↦ (κ i : ℝ) • y i) l (𝓝 v)) :
     Tendsto (fun i ↦ K (κ i) (x i) (y i) / K (κ i) 0 0) l
       (𝓝 (besselStar (n / 2) ‖u - v‖ / besselStar (n / 2) 0)) := by
-  have hμ := isAdmissible_ballMeasure hn ha
   have hμ0 := isAdmissible_ballMeasure hn (le_refl (0 : ℝ))
   obtain ⟨K₀, hK₀, -⟩ := hμ0.exists_isPolyKernel
   have hpos : ∀ k z, 0 < K₀ k z z := fun k z ↦ hK₀.diag_pos hμ0 k z
@@ -344,7 +321,6 @@ theorem tendsto_kernel_div (hn : 1 ≤ n) (ha : 0 ≤ a) {K : ℕ → Rn n → R
   rw [add_zero, div_one] at h
   refine h.congr fun i ↦ ?_
   have h1 := (hpos (κ i) 0).ne'
-  have h2 := (hK.diag_pos hμ (κ i) 0).ne'
   simp only [hE, Pi.div_apply]
   field_simp
   ring

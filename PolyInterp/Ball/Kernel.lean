@@ -59,10 +59,37 @@ lemma ballSize_eq (a : ℝ) {k : ℕ} (hk : 1 ≤ k) (x : Rn n) :
   rw [ballSize, e, Real.div_rpow (by positivity) hk0.le, div_div_eq_mul_div,
     Real.rpow_add hk0, Real.rpow_natCast]
 
+/-- The sizes of two degrees `j ≤ k ≤ r j` are comparable. -/
+theorem ballSize_le_rpow_mul (ha : 0 ≤ a) {j k : ℕ} (hj : 1 ≤ j) (hjk : j ≤ k) {r : ℝ}
+    (hr : (k : ℝ) ≤ r * j) (x : Rn n) :
+    ballSize n a k x ≤ r ^ ((n : ℝ) + 2 * a) * ballSize n a j x := by
+  have hj0 : (0 : ℝ) < j := by exact_mod_cast hj
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hj.trans hjk
+  have hjk' : (j : ℝ) ≤ k := by exact_mod_cast hjk
+  have hr1 : 1 ≤ r := le_of_mul_le_mul_right (by linarith) hj0
+  have hr0 : 0 < r := by linarith
+  have h0 := height_nonneg x
+  have hden : height x + 1 / j ≤ r * (height x + 1 / k) := by
+    have h1 : (1 : ℝ) / j ≤ r * (1 / k) := by
+      rw [mul_one_div, div_le_div_iff₀ hj0 hk0, one_mul]
+      exact hr
+    rw [mul_add]
+    exact add_le_add (le_mul_of_one_le_left h0 hr1) h1
+  have hnum : (k : ℝ) ^ n ≤ r ^ n * (j : ℝ) ^ n := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ hk0.le hr n
+  have hpow : (height x + 1 / j) ^ (2 * a) ≤ r ^ (2 * a) * (height x + 1 / k) ^ (2 * a) := by
+    rw [← Real.mul_rpow hr0.le (by positivity)]
+    exact Real.rpow_le_rpow (by positivity) hden (by positivity)
+  rw [ballSize, ballSize, Real.rpow_add hr0, Real.rpow_natCast, mul_div_assoc',
+    div_le_div_iff₀ (by positivity) (by positivity)]
+  calc (k : ℝ) ^ n * (height x + 1 / j) ^ (2 * a)
+      ≤ (r ^ n * (j : ℝ) ^ n) * (r ^ (2 * a) * (height x + 1 / k) ^ (2 * a)) := by gcongr
+    _ = r ^ n * r ^ (2 * a) * (j : ℝ) ^ n * (height x + 1 / k) ^ (2 * a) := by ring
+
 /-- The size is positive. -/
 theorem ballSize_pos (a : ℝ) {k : ℕ} (hk : 1 ≤ k) (x : Rn n) : 0 < ballSize n a k x := by
   have := height_nonneg x
-  have : (0 : ℝ) < k := by exact_mod_cast hk
   unfold ballSize
   positivity
 
@@ -81,11 +108,6 @@ theorem ballSize_le_mul (ha : 0 ≤ a) {k : ℕ} (hk : 1 ≤ k) {x y : Rn n} (hx
     div_le_div_iff₀ (by positivity) (by positivity), mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   linear_combination h
-
-private lemma neg_half_le_ballParam (hn : 1 ≤ n) (ha : 0 ≤ a) : -1 / 2 ≤ ballParam n a := by
-  have : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  unfold ballParam
-  linarith
 
 /-- Two polynomials that agree on the ball are equal. -/
 private lemma eq_of_eqOn_ball (hn : 1 ≤ n) (ha : 0 ≤ a) {N : ℕ} {f g : Rn n → ℝ}
@@ -106,9 +128,7 @@ private lemma integral_zonalKer_zonalSum (hn : 1 ≤ n) (ha : 0 ≤ a) {b : ℕ 
   have hα := neg_half_le_ballParam hn ha
   obtain ⟨Q, hQk, hQ1, hQ⟩ := exists_integral_mul_zonalKer hn ha hp hx
   have h0 : -1 < ballParam n a := by linarith
-  have hJ : (jacobiMeasure (ballParam n a) (ballParam n a)).real univ ≠ 0 := by
-    rw [jacobiMeasure_real_univ h0 h0]
-    exact (mul_pos (by positivity) (ProbabilityTheory.beta_pos (by linarith) (by linarith))).ne'
+  have hJ := (jacobiMeasure_real_univ_pos h0 h0).ne'
   rw [hQ, integral_zonalSum_mul hα hkN hb hQk, inv_mul_cancel_left₀ hJ, hQ1]
 
 /-- The reproducing kernel of `P_k`. -/
@@ -156,6 +176,11 @@ theorem locKernel_mem_polySpace (a : ℝ) (φ : ℝ → ℝ) (k : ℕ) (x : Rn n
 theorem continuous_locKernel (a : ℝ) (φ : ℝ → ℝ) (k : ℕ) :
     Continuous fun p : Rn n × Rn n ↦ locKernel a φ k p.1 p.2 := continuous_zonalKer _ _
 
+/-- The kernel is continuous in the second variable. -/
+theorem continuous_locKernel_right (a : ℝ) (φ : ℝ → ℝ) (k : ℕ) (x : Rn n) :
+    Continuous fun y ↦ locKernel a φ k x y :=
+  (continuous_locKernel a φ k).comp₂ continuous_const continuous_id
+
 /-- An integral of polynomials of degree at most `N` is a polynomial of degree at most `N`. -/
 private lemma integral_mul_mem_polySpace (hn : 1 ≤ n) (ha : 0 ≤ a) {N : ℕ}
     {G : Rn n → Rn n → ℝ} (hG : Continuous fun p : Rn n × Rn n ↦ G p.1 p.2)
@@ -166,15 +191,12 @@ private lemma integral_mul_mem_polySpace (hn : 1 ≤ n) (ha : 0 ≤ a) {N : ℕ}
   obtain ⟨e, he⟩ := (hμ.isL2Space N).exists_isONB
   set c : Fin (Module.finrank ℝ (polySpace n N)) → Rn n → ℝ :=
     fun i y ↦ ∫ z, G z y * e i z ∂ballMeasure n a
-  have hres : (ballMeasure n a).restrict (closedBall 0 1) = ballMeasure n a :=
-    Measure.restrict_eq_self_of_ae_mem
-      ((ae_mem_ball_ballMeasure n a).mono fun _ h ↦ ball_subset_closedBall h)
   have hc : ∀ i, Continuous (c i) := fun i ↦ by
     have hei := continuous_of_mem_polySpace (he.mem i)
     have h : Continuous fun y ↦ ∫ z in closedBall 0 1, G z y * e i z ∂ballMeasure n a :=
       continuous_parametric_integral_of_continuous
         ((hG.comp continuous_swap).mul (hei.comp continuous_snd)) (isCompact_closedBall _ _)
-    rwa [hres] at h
+    rwa [restrict_closedBall_ballMeasure] at h
   have e1 : (fun x ↦ ∫ y, G x y * q y ∂ballMeasure n a) =
       ∑ i, (∫ y, c i y * q y ∂ballMeasure n a) • e i := by
     funext x
@@ -204,6 +226,7 @@ theorem integral_locKernel_mul (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutoff φ)
     fun z hz ↦ ?_) x
   exact integral_zonalKer_zonalSum hn ha (by omega) h1 hp hz
 
+/-- The geometric mean of two sizes. -/
 private lemma sqrt_ballSize_mul {k : ℕ} (hk : 1 ≤ k) (x y : Rn n) :
     √(ballSize n a k x * ballSize n a k y) =
       (k : ℝ) ^ ((n : ℝ) + 2 * a) / ((1 + k * height x) * (1 + k * height y)) ^ a := by
@@ -215,11 +238,13 @@ private lemma sqrt_ballSize_mul {k : ℕ} (hk : 1 ≤ k) (x y : Rn n) :
     ← Real.mul_rpow (by positivity) (by positivity), e _ (by positivity), ← div_pow,
     Real.sqrt_sq (by positivity)]
 
+/-- The exponent `2 α + 2` of the estimates of the zonal sums is `n + 2 a`. -/
 private lemma two_mul_ballParam_add_two (n : ℕ) (a : ℝ) :
     2 * ballParam n a + 2 = n + 2 * a := by
   unfold ballParam
   ring
 
+/-- A polynomial composed with an affine map is integrable for `τ_a`. -/
 private lemma integrable_eval_latMeasure (ha : 0 ≤ a) (g : ℝ[X]) (c d : ℝ) :
     Integrable (fun u ↦ g.eval (c + u * d)) (latMeasure a) := by
   have := isProbabilityMeasure_latMeasure ha
@@ -227,6 +252,7 @@ private lemma integrable_eval_latMeasure (ha : 0 ≤ a) (g : ℝ[X]) (c d : ℝ)
     (f := fun u ↦ g.eval (c + u * d)) (by fun_prop)
   exact .of_bound (by fun_prop) M ((ae_mem_latMeasure a).mono hM)
 
+/-- The function of `u` that gives the decay of the kernels is integrable for `τ_a`. -/
 private lemma integrable_inv_pow_latMeasure (ha : 0 ≤ a) {k : ℝ} (m : ℕ) {x y : Rn n}
     (hx : x ∈ closedBall 0 1) (hy : y ∈ closedBall 0 1) :
     Integrable (fun u ↦ ((1 + k ^ 2 * (1 - (⟪x, y⟫ + u * (height x * height y)))) ^ m)⁻¹)
@@ -282,7 +308,6 @@ theorem exists_abs_locKernel_sub_le (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutof
   have hρ := (ballDist_mem_Icc x y).1
   set g := zonalSum (ballParam n a) (fun j ↦ φ ((j : ℝ) / k)) (2 * k) with hgdef
   set K : ℝ := (k : ℝ) ^ ((n : ℝ) + 2 * a) with hK
-  have hK0 : 0 < K := Real.rpow_pos_of_pos hk0 _
   have e4 : (k : ℝ) ^ (2 * ballParam n a + 4) = K * (k : ℝ) ^ 2 := by
     rw [show 2 * ballParam n a + 4 = (2 * ballParam n a + 2) + (2 : ℕ) by push_cast; ring,
       Real.rpow_add_natCast hk0.ne', two_mul_ballParam_add_two]
@@ -318,8 +343,6 @@ theorem exists_abs_locKernel_sub_le (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutof
       rw [Real.norm_eq_abs, le_div_iff₀ hk0, mul_comm]
       exact hd
     refine (mul_le_mul_of_nonneg_left hd' (by positivity)).trans_eq ?_
-    have h4 := hq0.ne'
-    have h5 := hk0.ne'
     rw [hB, div_pow, pow_succ q, pow_succ (4 : ℝ) (m + 1), pow_succ (4 : ℝ) m]
     field_simp
   have hL : locKernel a φ k w x - locKernel a φ k w y =
@@ -337,13 +360,15 @@ theorem exists_abs_locKernel_sub_le (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutof
   ring
 
 /-- The decomposition `μ_a(𝔹)⁻¹ L_k = ∑ φ(i / k) e_i`, where `e_i = K_i - K_{i-1}` are the kernels
-of the polynomials of degree `i` that are orthogonal to those of lower degree. -/
+of the polynomials of degree `i` that are orthogonal to those of lower degree. It comes with the
+properties of the `e_i`: they add up to `K_j`, are nonnegative on the diagonal and are
+orthogonal. -/
 private lemma exists_kernel_blocks (hn : 1 ≤ n) (ha : 0 ≤ a) {K : ℕ → Rn n → Rn n → ℝ}
     (hK : IsPolyKernel (ballMeasure n a) K) :
     ∃ e : ℕ → Rn n → Rn n → ℝ, (∀ j x y, K j x y = ∑ i ∈ Finset.range (j + 1), e i x y) ∧
       (∀ (φ : ℝ → ℝ) (k : ℕ) (x y : Rn n), (ballMass n a)⁻¹ * locKernel a φ k x y =
         ∑ i ∈ Finset.range (2 * k + 1), φ ((i : ℝ) / k) * e i x y) ∧
-      (∀ i x, e i x ∈ polySpace n i) ∧
+      (∀ i x, e i x ∈ polySpace n i) ∧ (∀ i x, 0 ≤ e i x x) ∧
       (∀ i j x, ∫ y, e i x y * e j x y ∂ballMeasure n a = if i = j then e i x x else 0) := by
   have hμ := isAdmissible_ballMeasure hn ha
   set e : ℕ → Rn n → Rn n → ℝ := fun i x y ↦ (ballMass n a)⁻¹ *
@@ -390,7 +415,10 @@ private lemma exists_kernel_blocks (hn : 1 ≤ n) (ha : 0 ≤ a) {K : ℕ → Rn
       simp only [h]
       rw [integral_sub (hint ((hK _).mem x) (hmem _ x)) (hint (hmem _ x) ((hK _).mem x)),
         (hK _).reproducing _ (hmem _ x) x, horth _ x ((hK l).mem x) l.lt_succ_self, sub_zero]
-  refine ⟨e, hKsum, fun φ k x y ↦ hsum _ _ x y, hmem, fun i j x ↦ ?_⟩
+  have hd : ∀ i x, 0 ≤ e i x x := fun i x ↦ by
+    rw [← hself]
+    exact integral_nonneg fun y ↦ mul_self_nonneg _
+  refine ⟨e, hKsum, fun φ k x y ↦ hsum _ _ x y, hmem, hd, fun i j x ↦ ?_⟩
   split_ifs with h
   · subst h; exact hself i x
   rcases lt_or_gt_of_ne h with h | h
@@ -416,14 +444,9 @@ theorem diag_le_locKernel_le_diag (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCutoff 
     {K : ℕ → Rn n → Rn n → ℝ} (hK : IsPolyKernel (ballMeasure n a) K) (k : ℕ) (x : Rn n) :
     K k x x ≤ (ballMass n a)⁻¹ * locKernel a φ k x x ∧
       (ballMass n a)⁻¹ * locKernel a φ k x x ≤ K (2 * k) x x := by
-  obtain ⟨e, hKe, hL, -, horth⟩ := exists_kernel_blocks hn ha hK
-  have hd : ∀ i, 0 ≤ e i x x := fun i ↦ by
-    have h := horth i i x
-    rw [ite_eq_left rfl] at h
-    rw [← h]
-    exact integral_nonneg fun y ↦ mul_self_nonneg _
+  obtain ⟨e, hKe, hL, -, hd, -⟩ := exists_kernel_blocks hn ha hK
   rw [hKe, hKe, hL]
-  exact sum_le_sum_mul_le_sum (by omega) hd (fun i ↦ hφ.mem_Icc _) fun i hi ↦
+  exact sum_le_sum_mul_le_sum (by omega) (hd · x) (fun i ↦ hφ.mem_Icc _) fun i hi ↦
     hφ.eq_one _ (div_le_one_of_le₀ (by exact_mod_cast hi) k.cast_nonneg)
 
 /-- The norm of `L_k^a(x, ·)`, as in the proof of Theorem 7:
@@ -432,13 +455,8 @@ theorem diag_le_integral_locKernel_sq_le_diag (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ
     {K : ℕ → Rn n → Rn n → ℝ} (hK : IsPolyKernel (ballMeasure n a) K) (k : ℕ) (x : Rn n) :
     K k x x ≤ (ballMass n a)⁻¹ ^ 2 * ∫ y, locKernel a φ k x y ^ 2 ∂ballMeasure n a ∧
       (ballMass n a)⁻¹ ^ 2 * ∫ y, locKernel a φ k x y ^ 2 ∂ballMeasure n a ≤ K (2 * k) x x := by
-  obtain ⟨e, hKe, hL, hmem, horth⟩ := exists_kernel_blocks hn ha hK
+  obtain ⟨e, hKe, hL, hmem, hd, horth⟩ := exists_kernel_blocks hn ha hK
   have hμ := isAdmissible_ballMeasure hn ha
-  have hd : ∀ i, 0 ≤ e i x x := fun i ↦ by
-    have h := horth i i x
-    rw [ite_eq_left rfl] at h
-    rw [← h]
-    exact integral_nonneg fun y ↦ mul_self_nonneg _
   have hint : ∀ i j, Integrable (fun y ↦ e i x y * e j x y) (ballMeasure n a) := fun i j ↦
     hμ.integrable ((continuous_of_mem_polySpace (hmem i x)).fun_mul
       (continuous_of_mem_polySpace (hmem j x)))
@@ -455,10 +473,11 @@ theorem diag_le_integral_locKernel_sq_le_diag (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ
     simp only [integral_const_mul, horth, mul_ite, mul_zero]
     rw [Finset.sum_ite_eq, ite_eq_left hi, sq]
   rw [hKe, hKe, hsq]
-  refine sum_le_sum_mul_le_sum (by omega) hd (fun i ↦ ?_) fun i hi ↦ ?_
+  refine sum_le_sum_mul_le_sum (by omega) (hd · x) (fun i ↦ ?_) fun i hi ↦ ?_
   · exact ⟨sq_nonneg _, pow_le_one₀ (hφ.mem_Icc _).1 (hφ.mem_Icc _).2⟩
   · rw [hφ.eq_one _ (div_le_one_of_le₀ (by exact_mod_cast hi) k.cast_nonneg), one_pow]
 
+/-- The kernel of a square is nonnegative on the ball. -/
 private lemma zonalKer_sq_nonneg (ha : 0 ≤ a) (G : ℝ[X]) {x y : Rn n} (hx : x ∈ closedBall 0 1)
     (hy : y ∈ closedBall 0 1) : 0 ≤ zonalKer a (G ^ 2) x y := by
   rw [zonalKer_eq_zonalAvg ha _ hx hy]
@@ -561,9 +580,7 @@ private lemma integral_zonalKer_sq_le (hn : 1 ≤ n) (ha : 0 ≤ a) {x : Rn n}
   have hα := neg_half_le_ballParam hn ha
   have hM := ballMass_pos hn ha
   have h0 : -1 < ballParam n a := by linarith
-  have hJ : (jacobiMeasure (ballParam n a) (ballParam n a)).real univ ≠ 0 := by
-    rw [jacobiMeasure_real_univ h0 h0]
-    exact (mul_pos (by positivity) (ProbabilityTheory.beta_pos (by linarith) (by linarith))).ne'
+  have hJ := (jacobiMeasure_real_univ_pos h0 h0).ne'
   obtain ⟨Q, hQk, hQ1, hQ⟩ :=
     exists_integral_mul_zonalKer hn ha (const_mem_polySpace (n := n) 1 0) hx
   have hQ' : Q = 1 := by
@@ -589,7 +606,6 @@ private lemma exists_le_diag_of_four_le (hn : 1 ≤ n) (ha : 0 ≤ a)
       c * ((j : ℝ) ^ ((n : ℝ) + 2 * a) / (1 + j * height x) ^ (2 * a)) ≤ K k x x := by
   have hα := neg_half_le_ballParam hn ha
   have hμ := isAdmissible_ballMeasure hn ha
-  have := isProbabilityMeasure_latMeasure ha
   have hM := ballMass_pos hn ha
   obtain ⟨φ, hφ⟩ := exists_isCutoff
   obtain ⟨m, C₀, hC₀, hI⟩ := exists_integral_decay (n := n) ha a
@@ -598,7 +614,6 @@ private lemma exists_le_diag_of_four_le (hn : 1 ≤ n) (ha : 0 ≤ a)
   obtain ⟨c₃, δ, hc₃, hδ, hlow⟩ := exists_le_eval_zonalSum hα hφ
   obtain ⟨c₄, hc₄, hτ⟩ := exists_le_latMeasure_real ha
   set δ' := min δ 1
-  have : 0 < δ' := lt_min hδ one_pos
   set c₅ := c₃ ^ 2 * (c₄ * δ' ^ a) with hc₅
   set C₅ := C₁ ^ 2 * C₀ with hC₅
   have hc₅0 : 0 < c₅ := by positivity
@@ -740,7 +755,6 @@ theorem exists_locKernel_bounds_near (hn : 1 ≤ n) (ha : 0 ≤ a) (hφ : IsCuto
   obtain ⟨C₅, hC₅, hlip⟩ := exists_abs_locKernel_sub_le hn ha hφ 0
   obtain ⟨C₆, hC₆, hdecay⟩ := exists_abs_locKernel_le hn ha hφ 0
   set c := ballMass n a / C₄ with hc
-  have hc0 : 0 < c := div_pos hM hC₄
   set ε := min 1 (c / (2 * C₅))
   have hε0 : 0 < ε := lt_min one_pos (by positivity)
   have hC5ε : C₅ * ε ≤ c / 2 := by
