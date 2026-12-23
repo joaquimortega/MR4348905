@@ -7,6 +7,7 @@ module
 
 public import PolyInterp.Zonal.Localized
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import TauCeti.RingTheory.Polynomial.Jacobi.Recurrence
 
 /-!
@@ -236,6 +237,16 @@ theorem eval_one_zonalSum_one {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
       field_simp
       ring
 
+/-- `J*_ν(r)` is the real part of the entire function `besselJEntire ν` at `r²`. -/
+lemma besselStar_eq_re_besselJEntire (ν r : ℝ) :
+    besselStar ν r = (Complex.besselJEntire ν ((r : ℂ) ^ 2)).re := by
+  have h2 : (2 : ℂ) ^ (ν : ℂ) = ((2 ^ ν : ℝ) : ℂ) := by
+    rw [Complex.ofReal_cpow (by norm_num)]; norm_num
+  rw [Complex.besselJEntire_def, besselStar,
+    show -(r : ℂ) ^ 2 / 4 = -((r : ℂ) / 2) ^ 2 by ring, h2,
+    Complex.div_ofReal_re, Real.rpow_neg (by norm_num)]
+  ring
+
 /-- The power series of `J*_ν`. -/
 theorem hasSum_besselStar (ν r : ℝ) :
     HasSum (fun j : ℕ ↦ (-1) ^ j * (r / 2) ^ (2 * j) /
@@ -243,12 +254,7 @@ theorem hasSum_besselStar (ν r : ℝ) :
   have h := Complex.hasSum_re (Complex.hasSum_besselJEntire ν ((r : ℂ) ^ 2))
   have h2 : (2 : ℂ) ^ (ν : ℂ) = ((2 ^ ν : ℝ) : ℂ) := by
     rw [Complex.ofReal_cpow (by norm_num)]; norm_num
-  have e : (Complex.besselJEntire ν ((r : ℂ) ^ 2)).re = besselStar ν r := by
-    rw [Complex.besselJEntire_def, besselStar,
-      show -(r : ℂ) ^ 2 / 4 = -((r : ℂ) / 2) ^ 2 by ring, h2,
-      Complex.div_ofReal_re, Real.rpow_neg (by norm_num)]
-    ring
-  rw [e] at h
+  rw [← besselStar_eq_re_besselJEntire] at h
   refine h.congr_fun fun j ↦ ?_
   have : (-(r : ℂ) ^ 2 / 4) ^ j / (2 ^ (ν : ℂ) * j.factorial * Complex.Gamma (ν + j + 1)) =
       (((-1) ^ j * (r / 2) ^ (2 * j) /
@@ -323,18 +329,9 @@ private lemma eval_one_jacobi_add_one (α : ℝ) (k : ℕ) :
 private lemma exists_zonalSum_one_eq_jacobi (hα : -1 / 2 ≤ α) (k : ℕ) :
     ∃ c : ℝ, zonalSum α (fun _ ↦ 1) k = C c * jacobi (α + 1) α k := by
   set P : ℕ → ℝ := fun j ↦ (jacobi α α j).eval 1 with hP
-  have hP0 : ∀ j, 0 < P j := by
-    intro j
-    simp only [hP, eval_one_jacobi, ← eval_eq_smeval, Rat.smul_def]
-    have := ascPochhammer_pos j (α + 1) (by linarith)
-    push_cast
-    positivity
-  have hPsucc : ∀ j : ℕ, P (j + 1) = P j * (α + 1 + j) / (j + 1) := by
-    intro j
-    simp only [hP, eval_one_jacobi, ← eval_eq_smeval, Rat.smul_def, ascPochhammer_succ_eval,
-      Nat.factorial_succ]
-    push_cast
-    field_simp
+  have hP0 : ∀ j, 0 < P j := eval_one_jacobi_pos (by linarith)
+  have hPsucc : ∀ j : ℕ, P (j + 1) = P j * (α + 1 + j) / (j + 1) := fun j ↦
+    (eq_div_iff (by positivity)).2 (eval_one_jacobi_succ α j)
   set c : ℕ → ℝ := fun j ↦
     zonalDim α (j + 1) * (j + α + 1) / (P (j + 1) * (2 * j + 2 * α + 3)) with hc
   have hd : ∀ j : ℕ, 0 < 2 * (j : ℝ) + 2 * α + 3 := fun j ↦ by
@@ -430,25 +427,6 @@ private lemma eval_jacobi_div_eq_tsum (hα : -1 / 2 ≤ α) (k : ℕ) (s : ℝ) 
   push_cast
   field_simp
 
-/-- `|(1 + x)^m - 1| ≤ e^{m |x|} - 1`. -/
-private lemma abs_one_add_pow_sub_one_le (x : ℝ) (m : ℕ) :
-    |(1 + x) ^ m - 1| ≤ Real.exp (m * |x|) - 1 := by
-  have h : |(1 + x) ^ m - 1| ≤ (1 + |x|) ^ m - 1 := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      have e : (1 + x) ^ (m + 1) - 1 = ((1 + x) ^ m - 1) * (1 + x) + x := by ring
-      have h1 : |1 + x| ≤ 1 + |x| := (abs_add_le _ _).trans (by simp)
-      have h2 : (0 : ℝ) ≤ (1 + |x|) ^ m - 1 := (abs_nonneg _).trans ih
-      rw [e]
-      refine (abs_add_le _ _).trans ?_
-      rw [abs_mul]
-      refine (add_le_add (mul_le_mul ih h1 (abs_nonneg _) h2) le_rfl).trans (le_of_eq ?_)
-      ring
-  refine h.trans (sub_le_sub_right ?_ 1)
-  rw [Real.exp_natCast_mul, add_comm]
-  exact pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) m
-
 /-- The limit of a term, when `k² s → w`. -/
 private lemma tendsto_mhTerm {ι : Type*} {l : Filter ι} {κ : ι → ℕ}
     (hκ : Tendsto κ l atTop) {s : ι → ℝ} {w : ℝ}
@@ -465,15 +443,16 @@ private lemma tendsto_mhTerm {ι : Type*} {l : Filter ι} {κ : ι → ℕ}
     field_simp
   have hpow : Tendsto (fun j ↦ (1 - s j) ^ (κ j - i)) l (𝓝 1) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
-    have h : Tendsto (fun j ↦ Real.exp (|(κ j : ℝ) * s j|) - 1) l (𝓝 0) := by
-      have h := ((Real.continuous_exp.tendsto _).comp hks.abs).sub_const 1
-      rwa [abs_zero, Real.exp_zero, sub_self] at h
+    have h : Tendsto (fun j ↦ |(κ j : ℝ) * s j| * Real.exp (|(κ j : ℝ) * s j|)) l (𝓝 0) := by
+      have h := hks.abs.mul ((Real.continuous_exp.tendsto _).comp hks.abs)
+      rwa [abs_zero, zero_mul] at h
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun j ↦ ?_) h
-    rw [Real.norm_eq_abs, sub_eq_add_neg (1 : ℝ)]
-    refine (abs_one_add_pow_sub_one_le _ _).trans ?_
-    rw [abs_neg, abs_mul, Nat.abs_cast]
-    gcongr
-    exact Nat.sub_le _ _
+    have hle : ((κ j - i : ℕ) : ℝ) * ‖-s j‖ ≤ |(κ j : ℝ) * s j| := by
+      rw [norm_neg, Real.norm_eq_abs, abs_mul, Nat.abs_cast]
+      gcongr
+      exact Nat.sub_le _ _
+    rw [sub_eq_add_neg (1 : ℝ)]
+    exact (TauCeti.norm_one_add_pow_sub_one_le_mul_exp _ _).trans (by gcongr)
   -- the product of the two rising factorials and of `s ^ i`
   have hfac : ∀ m : ℕ, m ≤ i → Tendsto (fun j ↦ ((κ j).descFactorial m : ℝ) / (κ j) ^ m) l
       (𝓝 1) := by

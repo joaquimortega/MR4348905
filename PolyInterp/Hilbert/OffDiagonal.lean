@@ -34,6 +34,13 @@ private theorem IsL2Space.integrable_bdd_mul (hV : IsL2Space V ν) {f g h : X �
     (hh : h ∈ V) : Integrable (fun x ↦ f x * (g x * h x)) ν :=
   (hV.integrable_mul hg hh).bdd_mul hf hB
 
+/-- If `|f| ≤ B` almost everywhere, then `|f²| ≤ B²` almost everywhere. -/
+private lemma ae_abs_sq_le {f : X → ℝ} {B : ℝ} (hB : ∀ᵐ x ∂ν, |f x| ≤ B) :
+    ∀ᵐ x ∂ν, |f x ^ 2| ≤ B ^ 2 := by
+  filter_upwards [hB] with x hx
+  rw [abs_pow]
+  exact pow_le_pow_left₀ (abs_nonneg _) hx 2
+
 /-- The inner integral of `|f(x) - f(y)|² K(x, y)²`, in an orthonormal basis. -/
 private theorem IsKernel.integral_sub_sq_mul_sq_inner (hV : IsL2Space V ν) (hK : IsKernel V ν K)
     {ι : Type*} [Fintype ι] [DecidableEq ι] {e : ι → X → ℝ} (he : IsONB V ν e) {f : X → ℝ}
@@ -44,10 +51,7 @@ private theorem IsKernel.integral_sub_sq_mul_sq_inner (hV : IsL2Space V ν) (hK 
           - 2 * (f x * (e i x * e j x)) * (∫ y, f y * (e i y * e j y) ∂ν)
           + e i x * e j x * ∫ y, f y ^ 2 * (e i y * e j y) ∂ν) := by
   have hf2 : AEStronglyMeasurable (fun x ↦ f x ^ 2) ν := hf.pow 2
-  have hB2 : ∀ᵐ x ∂ν, |f x ^ 2| ≤ B ^ 2 := by
-    filter_upwards [hB] with x hx
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) hx 2
+  have hB2 := ae_abs_sq_le hB
   have h0 : ∀ i j, Integrable (fun y ↦ e i y * e j y) ν :=
     fun i j ↦ hV.integrable_mul (he.mem i) (he.mem j)
   have h1 : ∀ i j, Integrable (fun y ↦ f y * (e i y * e j y)) ν :=
@@ -88,10 +92,7 @@ private theorem IsKernel.integrable_integral_sub_sq_mul_sq (hV : IsL2Space V ν)
     Integrable (fun x ↦ ∫ y, (f x - f y) ^ 2 * K x y ^ 2 ∂ν) ν := by
   obtain ⟨e, he⟩ := hV.exists_isONB
   have hf2 : AEStronglyMeasurable (fun x ↦ f x ^ 2) ν := hf.pow 2
-  have hB2 : ∀ᵐ x ∂ν, |f x ^ 2| ≤ B ^ 2 := by
-    filter_upwards [hB] with x hx
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) hx 2
+  have hB2 := ae_abs_sq_le hB
   simp only [fun x ↦ (hK.integral_sub_sq_mul_sq_inner hV he hf hB x).2]
   refine integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ ?_
   refine (Integrable.sub ?_ ?_).add ?_
@@ -108,10 +109,7 @@ theorem IsKernel.integral_sub_sq_mul_sq (hV : IsL2Space V ν) (hK : IsKernel V �
     ∫ x, ∫ y, (f x - f y) ^ 2 * K x y ^ 2 ∂ν ∂ν =
       2 * (∑ i, ∫ x, f x ^ 2 * e i x ^ 2 ∂ν - ∑ i, ∑ j, (∫ x, f x * e i x * e j x ∂ν) ^ 2) := by
   have hf2 : AEStronglyMeasurable (fun x ↦ f x ^ 2) ν := hf.pow 2
-  have hB2 : ∀ᵐ x ∂ν, |f x ^ 2| ≤ B ^ 2 := by
-    filter_upwards [hB] with x hx
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _) hx 2
+  have hB2 := ae_abs_sq_le hB
   have h0 : ∀ i j, Integrable (fun y ↦ e i y * e j y) ν :=
     fun i j ↦ hV.integrable_mul (he.mem i) (he.mem j)
   have h1 : ∀ i j, Integrable (fun y ↦ f y * (e i y * e j y)) ν :=

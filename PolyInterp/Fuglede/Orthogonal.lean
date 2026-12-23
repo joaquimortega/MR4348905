@@ -12,6 +12,16 @@ public import PolyInterp.Fuglede.Bessel
 
 Theorem D of the paper (Fuglede): in dimension `n > 1` there is no infinite set of exponentials
 pairwise orthogonal in `L²(𝔹)`. See `blueprint/H_orthogonal.md`.
+
+The theorem is proved here in terms of `J*_{n/2}`: a set whose mutual distances are zeros of
+`J*_{n/2}` is finite.
+
+## Implementation notes
+
+An infinite such set is unbounded. From the asymptotics of the zeros of `J_{n/2}`
+(`exists_abs_sin_sub_le`), taken along a sequence of points going to infinity in a direction `η`,
+the set lies on a line of direction `η` and its distances are multiples of `π`. Then
+`exists_sin_sub_ne_zero`, which needs `n ≥ 2`, excludes this.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -53,7 +63,7 @@ private lemma exists_lt_norm_sub {Λ : Set (Rn n)} (hΛ : Λ.Infinite)
 
 /-- The asymptotics of the distances from the points of a sequence going to infinity in the
 direction `η` to two points: the difference of the distances is `-⟨η, u⟩ + o(1 / r)`. -/
-private lemma tendsto_of_abs_sin_le {r x : ℕ → ℝ} {t C : ℝ}
+private lemma tendsto_mul_sub_of_abs_sin_le {r x : ℕ → ℝ} {t C : ℝ}
     (hr : Tendsto r atTop atTop) (hx : Tendsto x atTop (𝓝 t))
     (hsin : ∀ᶠ j in atTop, |Real.sin (x j)| ≤ C * |x j| / (r j + min (x j) 0) ^ 2) :
     Real.sin t = 0 ∧ Tendsto (fun j ↦ r j * (x j - t)) atTop (𝓝 0) := by
@@ -281,7 +291,7 @@ private lemma exists_direction {Λ : Set (Rn n)} (hΛ : Λ.Infinite)
         rw [min_eq_left h0, show ‖y j‖ + x j = ‖y j - u‖ by simp [hx], abs_of_nonpos h0,
           ← abs_neg, ← Real.sin_neg, show -x j = ‖y j‖ - ‖y j - u‖ by simp [hx]]
         exact hsin _ _ h3 hle z2 z1
-    obtain ⟨ht, hrx⟩ := tendsto_of_abs_sin_le hr hxt hev
+    obtain ⟨ht, hrx⟩ := tendsto_mul_sub_of_abs_sin_le hr hxt hev
     refine ⟨ht, ?_⟩
     have hlim := (((hxt.pow 2).const_sub (‖u‖ ^ 2)).sub (hrx.const_mul 2))
     rw [neg_sq, mul_zero, sub_zero] at hlim

@@ -7,7 +7,6 @@ module
 
 public import PolyInterp.Zonal.MehlerHeine
 public import PolyInterp.Ball.Average
-public import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 
 /-!
 # The Fourier transform of the ball and the zeros of Bessel functions
@@ -34,16 +33,6 @@ namespace PolyInterp
 
 variable {n : ℕ}
 
-/-- `J*_ν` is the real part of the entire function `E_ν` at `r²`. -/
-private lemma besselStar_eq_re_entire (ν r : ℝ) :
-    besselStar ν r = (Complex.besselJEntire ν ((r : ℂ) ^ 2)).re := by
-  have h2 : (2 : ℂ) ^ (ν : ℂ) = ((2 ^ ν : ℝ) : ℂ) := by
-    rw [Complex.ofReal_cpow (by norm_num)]; norm_num
-  rw [Complex.besselJEntire_def, besselStar,
-    show -(r : ℂ) ^ 2 / 4 = -((r : ℂ) / 2) ^ 2 by ring, h2,
-    Complex.div_ofReal_re, Real.rpow_neg (by norm_num)]
-  ring
-
 /-- The derivative of `J*_ν` is `-r J*_{ν+1}`. -/
 private lemma hasDerivAt_besselStar (ν r : ℝ) :
     HasDerivAt (besselStar ν) (-r * besselStar (ν + 1) r) r := by
@@ -54,10 +43,10 @@ private lemma hasDerivAt_besselStar (ν r : ℝ) :
     simpa [Function.comp_def] using h
   have h2 := h1.real_of_complex
   have e : (fun x : ℝ ↦ (Complex.besselJEntire ν ((x : ℂ) ^ 2)).re) = besselStar ν :=
-    funext fun x ↦ (besselStar_eq_re_entire ν x).symm
+    funext fun x ↦ (besselStar_eq_re_besselJEntire ν x).symm
   rw [e] at h2
   refine h2.congr_deriv ?_
-  rw [besselStar_eq_re_entire (ν + 1), Complex.ofReal_add, Complex.ofReal_one,
+  rw [besselStar_eq_re_besselJEntire (ν + 1), Complex.ofReal_add, Complex.ofReal_one,
     show -Complex.besselJEntire (ν + 1) ((r : ℂ) ^ 2) / 2 * (2 * (r : ℂ)) =
       ((-r : ℝ) : ℂ) * Complex.besselJEntire (ν + 1) ((r : ℂ) ^ 2) by push_cast; ring,
     Complex.re_ofReal_mul]
@@ -66,7 +55,8 @@ private lemma hasDerivAt_besselStar (ν r : ℝ) :
 private lemma besselStar_contiguous (ν r : ℝ) :
     besselStar ν r = 2 * (ν + 1) * besselStar (ν + 1) r - r ^ 2 * besselStar (ν + 2) r := by
   have h := congrArg Complex.re (Complex.besselJEntire_eq_mul_sub_mul ν ((r : ℂ) ^ 2))
-  rw [besselStar_eq_re_entire, besselStar_eq_re_entire, besselStar_eq_re_entire, h]
+  rw [besselStar_eq_re_besselJEntire, besselStar_eq_re_besselJEntire,
+    besselStar_eq_re_besselJEntire, h]
   rw [show 2 * ((ν : ℂ) + 1) = ((2 * (ν + 1) : ℝ) : ℂ) by push_cast; ring,
     show (r : ℂ) ^ 2 = ((r ^ 2 : ℝ) : ℂ) by push_cast; ring,
     show (ν : ℂ) + 1 = ((ν + 1 : ℝ) : ℂ) by push_cast; ring,
@@ -167,14 +157,7 @@ private lemma integral_inner_pow_ball (hn : 1 ≤ n) {u : Rn n} (hu : ‖u‖ = 
   have h := hQ (Polynomial.X ^ (2 * i))
   rw [hker, hQ', hmass, hα] at h
   simp only [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one, mul_one] at h
-  have hJ : (Polynomial.jacobiMeasure (((n : ℝ) - 1) / 2) (((n : ℝ) - 1) / 2)).real univ ≠ 0 := by
-    have := Polynomial.isFiniteMeasure_jacobiMeasure_iff.2 ⟨hα1, hα1⟩
-    rw [measureReal_def, ENNReal.toReal_ne_zero]
-    refine ⟨fun h0 ↦ ?_, measure_ne_top _ _⟩
-    rw [Polynomial.jacobiMeasure_univ hα1 hα1, ENNReal.ofReal_eq_zero] at h0
-    have := ProbabilityTheory.beta_pos (show 0 < ((n : ℝ) - 1) / 2 + 1 by linarith)
-      (show 0 < ((n : ℝ) - 1) / 2 + 1 by linarith)
-    exact h0.not_gt (by positivity)
+  have hJ := (real_univ_jacobiMeasure_pos hα1).ne'
   have hV : volume.real (closedBall (0 : Rn n) 1) ≠ 0 :=
     (ENNReal.toReal_pos (measure_closedBall_pos volume 0 one_pos).ne'
       measure_closedBall_lt_top.ne).ne'
@@ -330,11 +313,13 @@ theorem exists_hasDerivAt_sqrt_mul_bessel (ν : ℝ) :
     ring
 
 /-- The data of the analysis of `f = √r J_ν(r)`: with `F = e^{-ir} (f' + i f)` one has
-`F' = e^{-ir} q f` and `|F'| ≤ K r⁻² |F|`. -/
+`|f| ≤ |F|`, `|F(r)| = |f'(r)|` at the zeros of `f`, `F' = e^{-ir} q f` with
+`q = (ν² - 1/4) / r²`, and `|F'| ≤ K r⁻² |F|`. -/
 private lemma exists_besselWave (ν : ℝ) :
     ∃ (f f' : ℝ → ℝ) (F : ℝ → ℂ) (K : ℝ), 0 < K ∧
       (∀ r : ℝ, 0 < r → f r = √r * (r ^ ν * besselStar ν r)) ∧
       (∀ r : ℝ, F r = Complex.exp (-(r : ℂ) * Complex.I) * ((f' r : ℂ) + (f r : ℂ) * Complex.I)) ∧
+      (∀ r : ℝ, |f r| ≤ ‖F r‖) ∧ (∀ r : ℝ, f r = 0 → ‖F r‖ = |f' r|) ∧
       (∀ r : ℝ, 0 < r → HasDerivAt f (f' r) r ∧
         HasDerivAt f' (-(1 - (ν ^ 2 - 1 / 4) / r ^ 2) * f r) r) ∧
       (∀ r : ℝ, 0 < r → HasDerivAt F (Complex.exp (-(r : ℂ) * Complex.I) *
@@ -346,8 +331,14 @@ private lemma exists_besselWave (ν : ℝ) :
     rw [← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
   refine ⟨fun r ↦ √r * (r ^ ν * besselStar ν r), f', fun r ↦ Complex.exp (-(r : ℂ) * Complex.I) *
       ((f' r : ℂ) + ((√r * (r ^ ν * besselStar ν r) : ℝ) : ℂ) * Complex.I),
-    |ν ^ 2 - 1 / 4| + 1, by positivity, fun _ _ ↦ rfl, fun _ ↦ rfl, hf', fun r hr ↦ ?_,
-    fun r hr ↦ ?_⟩
+    |ν ^ 2 - 1 / 4| + 1, by positivity, fun _ _ ↦ rfl, fun _ ↦ rfl, fun r ↦ ?_, fun r h0 ↦ ?_,
+    hf', fun r hr ↦ ?_, fun r hr ↦ ?_⟩
+  · rw [norm_mul, hunit, one_mul]
+    refine le_trans (le_of_eq ?_) (Complex.abs_im_le_norm _)
+    simp
+  · dsimp only at h0
+    rw [norm_mul, hunit, one_mul, h0, Complex.ofReal_zero, zero_mul, add_zero, Complex.norm_real,
+      Real.norm_eq_abs]
   · have he : HasDerivAt (fun s : ℝ ↦ Complex.exp (-(s : ℂ) * Complex.I))
         (Complex.exp (-(r : ℂ) * Complex.I) * (-1 * Complex.I)) r := by
       have h : HasDerivAt (fun s : ℝ ↦ -(s : ℂ) * Complex.I) (-1 * Complex.I) r :=
@@ -368,7 +359,7 @@ private lemma exists_besselWave (ν : ℝ) :
     gcongr
     linarith
 
-/-- The two sided Grönwall inequality for `‖F'‖ ≤ K r⁻² ‖F‖`. -/
+/-- The two-sided Grönwall inequality for `‖F'‖ ≤ K r⁻² ‖F‖`. -/
 private lemma norm_le_mul_exp_of_deriv_le {F F' : ℝ → ℂ} {K a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
     (hF : ∀ r, 0 < r → HasDerivAt F (F' r) r)
     (hF' : ∀ r, 0 < r → ‖F' r‖ ≤ K / r ^ 2 * ‖F r‖) :
@@ -499,18 +490,12 @@ private lemma norm_besselWave_sub_le {F F' : ℝ → ℂ} {K r s : ℝ} (hK : 0 
 theorem exists_abs_sin_sub_le {ν : ℝ} (hν : 0 ≤ ν) :
     ∃ C R : ℝ, 0 < C ∧ 0 < R ∧ ∀ r r' : ℝ, R ≤ r → r ≤ r' → besselStar ν r = 0 →
       besselStar ν r' = 0 → |Real.sin (r' - r)| ≤ C * (r' - r) / r ^ 2 := by
-  obtain ⟨f, f', F, K, hK, hf, hFdef, -, hF, hF'⟩ := exists_besselWave ν
+  obtain ⟨f, f', F, K, hK, hf, hFdef, hfF, hzero, -, hF, hF'⟩ := exists_besselWave ν
   refine ⟨K * Real.exp K, 1, by positivity, one_pos, fun r r' hR hrr hz hz' ↦ ?_⟩
   have hr0 : (0 : ℝ) < r := by linarith
-  have hfF : ∀ s, |f s| ≤ ‖F s‖ := fun s ↦ by
-    rw [hFdef, norm_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I, one_mul]
-    refine le_trans (le_of_eq ?_) (Complex.abs_im_le_norm _)
-    simp
   have hfr : f r = 0 := by rw [hf r hr0, hz]; ring
   have hfr' : f r' = 0 := by rw [hf r' (by linarith), hz']; ring
-  have hFr : ‖F r‖ = |f' r| := by
-    rw [hFdef, hfr, norm_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I, one_mul,
-      Complex.ofReal_zero, zero_mul, add_zero, Complex.norm_real, Real.norm_eq_abs]
+  have hFr : ‖F r‖ = |f' r| := hzero r hfr
   have hpos : 0 < |f' r| := by
     rw [← hFr]
     exact lt_of_le_of_ne (norm_nonneg _)
@@ -539,7 +524,7 @@ theorem exists_abs_sin_sub_le {ν : ℝ} (hν : 0 ≤ ν) :
 private lemma abs_besselWave_sub_sin_le {f f' : ℝ → ℝ} {F F' : ℝ → ℂ} {K r s : ℝ} (hK : 0 ≤ K)
     (hr : 1 ≤ r) (hrs : r ≤ s)
     (hFdef : ∀ t : ℝ, F t = Complex.exp (-(t : ℂ) * Complex.I) * ((f' t : ℂ) + f t * Complex.I))
-    (hfr : f r = 0) (hF : ∀ t : ℝ, 0 < t → HasDerivAt F (F' t) t)
+    (hfr : f r = 0) (hFr : ‖F r‖ = |f' r|) (hF : ∀ t : ℝ, 0 < t → HasDerivAt F (F' t) t)
     (hF' : ∀ t : ℝ, 0 < t → ‖F' t‖ ≤ K / t ^ 2 * ‖F t‖) :
     |f s - f' r * Real.sin (s - r)| ≤ K * Real.exp K * |f' r| * (s - r) / r ^ 2 := by
   have h1 : (Complex.exp ((s : ℂ) * Complex.I) * (F s - F r)).im =
@@ -555,9 +540,6 @@ private lemma abs_besselWave_sub_sin_le {f f' : ℝ → ℝ} {F F' : ℝ → ℂ
       ring
     rw [e, Complex.sub_im, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
     simp
-  have hFr : ‖F r‖ = |f' r| := by
-    rw [hFdef, hfr, norm_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I, one_mul,
-      Complex.ofReal_zero, zero_mul, add_zero, Complex.norm_real, Real.norm_eq_abs]
   rw [← h1, ← hFr]
   refine (Complex.abs_im_le_norm _).trans ?_
   rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
@@ -646,7 +628,7 @@ theorem exists_sin_sub_ne_zero {ν : ℝ} (hν : 1 / 2 < ν) (D : ℝ) :
     ∃ R : ℝ, 0 < R ∧ ∀ r r' : ℝ, R ≤ r → r < r' → r' ≤ r + D → besselStar ν r = 0 →
       besselStar ν r' = 0 → Real.sin (r' - r) ≠ 0 := by
   have hν0 : (0 : ℝ) ≤ ν := by linarith
-  obtain ⟨f, f', F, K, hK, hf, hFdef, hff, hF, hF'⟩ := exists_besselWave ν
+  obtain ⟨f, f', F, K, hK, hf, hFdef, hfF, hzero, hff, hF, hF'⟩ := exists_besselWave ν
   obtain ⟨a, ha⟩ : ∃ a : ℝ, a = ν ^ 2 - 1 / 4 := ⟨_, rfl⟩
   have ha0 : 0 < a := by rw [ha]; nlinarith
   obtain ⟨C₀, hC⟩ : ∃ C₀ : ℝ, C₀ = K * Real.exp K * |D| := ⟨_, rfl⟩
@@ -660,15 +642,9 @@ theorem exists_sin_sub_ne_zero {ν : ℝ} (hν : 1 / 2 < ν) (D : ℝ) :
   have hgap : Real.pi ≤ r' - r := by
     by_contra h
     exact (Real.sin_pos_of_pos_of_lt_pi (sub_pos.2 hrr) (not_le.1 h)).ne' hsin
-  have hfF : ∀ s, |f s| ≤ ‖F s‖ := fun s ↦ by
-    rw [hFdef, norm_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I, one_mul]
-    refine le_trans (le_of_eq ?_) (Complex.abs_im_le_norm _)
-    simp
   have hfr : f r = 0 := by rw [hf r hr0, hz]; ring
   have hfr' : f r' = 0 := by rw [hf r' (by linarith), hz']; ring
-  have hFr : ‖F r‖ = |f' r| := by
-    rw [hFdef, hfr, norm_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I, one_mul,
-      Complex.ofReal_zero, zero_mul, add_zero, Complex.norm_real, Real.norm_eq_abs]
+  have hFr : ‖F r‖ = |f' r| := hzero r hfr
   have hpos : 0 < |f' r| := by
     rw [← hFr]
     exact lt_of_le_of_ne (norm_nonneg _)
@@ -676,7 +652,7 @@ theorem exists_sin_sub_ne_zero {ν : ℝ} (hν : 1 / 2 < ν) (D : ℝ) :
   -- `f` is close to `f' r sin (s - r)` on `[r, r']`
   have happ : ∀ s ∈ Icc r r', |f s - f' r * Real.sin (s - r)| ≤ C₀ * |f' r| / r ^ 2 := by
     intro s hs
-    refine (abs_besselWave_sub_sin_le hK.le hr1 hs.1 hFdef hfr hF hF').trans ?_
+    refine (abs_besselWave_sub_sin_le hK.le hr1 hs.1 hFdef hfr hFr hF hF').trans ?_
     have : s - r ≤ |D| := by rw [abs_of_pos hD]; linarith [hs.2]
     refine (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left this (by positivity))
       (sq_nonneg r)).trans (le_of_eq (by rw [hC]; ring))

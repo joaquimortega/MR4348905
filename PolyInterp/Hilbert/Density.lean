@@ -17,7 +17,8 @@ the Bergman measures; the estimate of its cost by the off-diagonal estimate of t
 corresponding theorem for sampling sequences. Adapted from the files `OffDiagonal.lean`,
 `Interpolation.lean` and `Sampling.lean` of `RealSampling/Hilbert/` in the project MR3805019,
 the formalization of the paper [2]. The estimates are in `OffDiagonal.lean`, `Interpolation.lean`
-(which also has `bessel_iff` and `IsInterpolating.card_le`) and `Sampling.lean`.
+(which also has `bessel_iff` and `IsInterpolating.card_le`) and `Sampling.lean` (which also has the
+density of sampling sequences, `IsSampling.liminfGE`).
 See `blueprint/A_hilbert.md`.
 
 ## Implementation notes
@@ -44,12 +45,7 @@ theorem IsAdmissible.exists_integral_dist_sq_mul_sq_le (hμ : IsAdmissible μ)
     (hK : IsPolyKernel μ K) :
     ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k →
       (dimPoly n k : ℝ)⁻¹ * ∫ x, ∫ y, dist x y ^ 2 * K k x y ^ 2 ∂μ ∂μ ≤ C / k := by
-  have := hμ.isFiniteMeasure
-  obtain ⟨S, hS, hS0⟩ := hμ.exists_isCompact
-  obtain ⟨R, hR⟩ := hS.exists_bound_of_continuousOn (f := fun x : Rn n ↦ x) continuousOn_id
-  have hRae : ∀ᵐ x ∂μ, ‖x‖ ≤ R := by
-    filter_upwards [mem_ae_iff.2 hS0] with x hx
-    exact hR x hx
+  obtain ⟨R, hRae⟩ := hμ.exists_ae_norm_le
   refine ⟨2 * n * R ^ 2 * n, fun k hk ↦ ?_⟩
   have h := integral_dist_sq_mul_sq_le_div hk (hμ.isL2Space k) hRae (hK k) (dimPoly_succ_sub n)
   have hN : (0 : ℝ) < dimPoly n k := Nat.cast_pos.2 (dimPoly_pos n k)
@@ -168,12 +164,5 @@ theorem IsInterpolating.limsupLE (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K
     LimsupLE (fun k ↦ countingMeasure (dimPoly n k) (Λ k)) μeq := by
   obtain ⟨C, hC⟩ := hΛ.exists_abs_le hμ hK
   exact limsupLE_of_abs_le hμ hK hC hlim
-
-/-- **The density of a sampling sequence** ([2, Theorem 1]): if the Bergman measures converge to
-`μeq`, then `lim inf σ_k ≥ μeq`. -/
-theorem IsSampling.liminfGE (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K) (hΛ : IsSampling μ K Λ)
-    {μeq : Measure (Rn n)} [IsProbabilityMeasure μeq] (hlim : BergmanConvergence μ K μeq) :
-    LiminfGE (fun k ↦ countingMeasure (dimPoly n k) (Λ k)) μeq := by
-  exact hΛ.liminfGE_bergman hμ hK hlim
 
 end PolyInterp

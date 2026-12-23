@@ -164,7 +164,6 @@ private theorem IsInterpolating.exists_dual (hμ : IsAdmissible μ)
   obtain ⟨C, hC, h⟩ := hΛ
   refine ⟨C, hC.le, fun k hk ↦ ?_⟩
   have hV := hμ.isL2Space k
-  set ν := μ
   set v : Rn n → Rn n → ℝ := fun a x ↦ K k a x / √(K k a a)
   have hvmem : ∀ a, v a ∈ polySpace n k := fun a ↦ (hK k).div_const_mem a _
   obtain ⟨g, hg⟩ := hV.exists_dual_basis (Λ k) (fun a _ ↦ hvmem a) (inv_pos.2 hC)
@@ -174,9 +173,9 @@ private theorem IsInterpolating.exists_dual (hμ : IsAdmissible μ)
     refine Submodule.span_le.2 ?_
     rintro _ ⟨a, _, rfl⟩
     exact hvmem a
-  have hgC : ∀ a ∈ Λ k, ∫ x, g a x ^ 2 ∂ν ≤ C := fun a ha ↦ by
+  have hgC : ∀ a ∈ Λ k, ∫ x, g a x ^ 2 ∂μ ≤ C := fun a ha ↦ by
     simpa only [inv_inv] using (hg a ha).2.1
-  have hsum : ∑ a ∈ Λ k, ∫ x, g a x ^ 2 ∂ν ≤ C * dimPoly n k := by
+  have hsum : ∑ a ∈ Λ k, ∫ x, g a x ^ 2 ∂μ ≤ C * dimPoly n k := by
     refine (Finset.sum_le_sum hgC).trans ?_
     rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
     exact mul_le_mul_of_nonneg_left (by exact_mod_cast hcard k hk) hC.le
@@ -186,12 +185,12 @@ private theorem IsInterpolating.exists_dual (hμ : IsAdmissible μ)
   obtain ⟨KW, hKW⟩ := exists_isKernel hVW
   obtain ⟨α, hα⟩ := (Submodule.mem_span_image_finset_iff_exists_fun ℝ).1 (hKW.mem x)
   have hcoef : ∀ b : Λ k, α b = g b x := fun b ↦ by
-    have h1 : ∫ y, KW x y * g b y ∂ν = g b x := hKW.reproducing _ (hg b b.property).1 x
+    have h1 : ∫ y, KW x y * g b y ∂μ = g b x := hKW.reproducing _ (hg b b.property).1 x
     have h2 : (fun y ↦ KW x y * g b y) = fun y ↦ ∑ a : Λ k, α a * (v a y * g b y) := by
       funext y
       rw [← hα]
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul, mul_assoc]
-    have h3 : ∀ a : Λ k, ∫ y, v a y * g b y ∂ν = if a = b then 1 else 0 := fun a ↦ by
+    have h3 : ∀ a : Λ k, ∫ y, v a y * g b y ∂μ = if a = b then 1 else 0 := fun a ↦ by
       simpa only [Subtype.coe_inj] using (hg b b.property).2.2 a a.property
     rw [h2, integral_finsetSum _ fun (a : Λ k) _ ↦
       (hV.integrable_mul (hvmem a) (hWV (hg b b.property).1)).const_mul _] at h1
@@ -215,50 +214,42 @@ theorem IsInterpolating.exists_abs_le_of_bessel (hμ : IsAdmissible μ)
     (hB : ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ f ∈ polySpace n (k + 1),
       ∑ a ∈ Λ k, f a ^ 2 / K k a a ≤ C * ∫ x, f x ^ 2 ∂μ) :
     ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∃ κ : Rn n → ℝ, (∀ x, 0 ≤ κ x ∧ κ x ≤ K k x x) ∧
-      Integrable κ (μ) ∧ ∀ (f : Rn n → ℝ) (L : ℝ≥0), LipschitzWith L f →
+      Integrable κ μ ∧ ∀ (f : Rn n → ℝ) (L : ℝ≥0), LipschitzWith L f →
         |(dimPoly n k : ℝ)⁻¹ * ∑ a ∈ Λ k, f a -
             (dimPoly n k : ℝ)⁻¹ * ∫ x, f x * κ x ∂μ| ≤ C * L / √k := by
   have := hμ.isFiniteMeasure
   obtain ⟨S, hS, hS0⟩ := hμ.exists_isCompact
-  obtain ⟨R, hR⟩ := hS.exists_bound_of_continuousOn (f := fun x : Rn n ↦ x) continuousOn_id
+  obtain ⟨R, hRae⟩ := hμ.exists_ae_norm_le
   obtain ⟨C, hC0, hdual⟩ := hΛ.exists_dual hμ hK
   obtain ⟨D, hD⟩ := hB
-  obtain ⟨C2, hC2pos, hC2⟩ : ∃ C2 : ℝ, 0 ≤ C2 ∧ ∀ j : ℕ,
-      (dimPoly n (j + 1) : ℝ) - dimPoly n j ≤ C2 * (dimPoly n (j + 1) / (j + 1)) :=
-    ⟨n, Nat.cast_nonneg _, dimPoly_succ_sub n⟩
   have hN : ∀ k, (0 : ℝ) < dimPoly n k := fun k ↦ by exact_mod_cast dimPoly_pos n k
-  set E : ℝ := max D 0 * (2 * n * R ^ 2 * C2) with hE
+  set E : ℝ := max D 0 * (2 * n * R ^ 2 * n) with hE
   have hE0 : 0 ≤ E := by positivity
   refine ⟨√(E * C), fun k hk ↦ ?_⟩
-  set ν := μ
-  have hν0 : ν Sᶜ = 0 := hS0
   have hVk := hμ.isL2Space k
   obtain ⟨g, hg, hQ, hκ⟩ := hdual k hk
   set v : Rn n → Rn n → ℝ := fun a x ↦ K k a x / √(K k a a)
   have hvmem : ∀ a, v a ∈ polySpace n k := fun a ↦ (hK k).div_const_mem a _
-  have hint : Integrable (fun x ↦ ∑ a ∈ Λ k, v a x * g a x) ν :=
+  have hint : Integrable (fun x ↦ ∑ a ∈ Λ k, v a x * g a x) μ :=
     integrable_finsetSum _ fun a ha ↦ hVk.integrable_mul (hvmem a) (hg a ha).1
   refine ⟨fun x ↦ ∑ a ∈ Λ k, v a x * g a x, hκ, hint, fun f L hf ↦ ?_⟩
-  have hmem : ∀ h : Rn n → ℝ, Continuous h → MemLp h 2 ν := fun h hh ↦
-    memLp_of_continuous_of_compl hS hν0 hh 2
+  have hmem : ∀ h : Rn n → ℝ, Continuous h → MemLp h 2 μ := fun h hh ↦
+    memLp_of_continuous_of_compl hS hS0 hh 2
   have hvc : ∀ a, Continuous (v a) := fun a ↦ continuous_of_mem_polySpace (hvmem a)
-  have hP : ∑ a ∈ Λ k, ∫ x, dist a x ^ 2 * v a x ^ 2 ∂ν ≤ E * (dimPoly n k / k) := by
-    have hRae : ∀ᵐ x ∂ν, ‖x‖ ≤ R := by
-      filter_upwards [mem_ae_iff.2 hν0] with x hx
-      exact hR x hx
-    have h1 := sum_integral_dist_sq_mul_div_sqrt_le hS hν0 hRae hVk (hK k) (Λ k)
+  have hP : ∑ a ∈ Λ k, ∫ x, dist a x ^ 2 * v a x ^ 2 ∂μ ≤ E * (dimPoly n k / k) := by
+    have h1 := sum_integral_dist_sq_mul_div_sqrt_le hS hS0 hRae hVk (hK k) (Λ k)
       (w := fun a ↦ K k a a) (fun a ↦ (hK.diag_pos hμ k a).le) (D := max D 0) fun f hf ↦
         (hD k hk f hf).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
           (integral_nonneg fun x ↦ sq_nonneg _))
-    have h2 := integral_dist_sq_mul_sq_le_div hk hVk hRae (hK k) hC2
+    have h2 := integral_dist_sq_mul_sq_le_div hk hVk hRae (hK k) (dimPoly_succ_sub n)
     refine h1.trans ((mul_le_mul_of_nonneg_left h2 (le_max_right _ _)).trans_eq ?_)
     rw [hE]
     ring
-  have htr := abs_sum_sub_integral_le (ν := ν) (Λ k) (v := v) (g := g) hf
+  have htr := abs_sum_sub_integral_le (Λ k) (v := v) (g := g) hf
     (fun a _ ↦ hmem _ (hvc a))
     (fun a ha ↦ hmem _ (continuous_of_mem_polySpace (hg a ha).1))
     (fun a _ ↦ hmem _ ((continuous_const.dist continuous_id).mul (hvc a))) le_rfl le_rfl
-  have h1 : ∑ a ∈ Λ k, (∫ x, v a x * g a x ∂ν) * f a = ∑ a ∈ Λ k, f a :=
+  have h1 : ∑ a ∈ Λ k, (∫ x, v a x * g a x ∂μ) * f a = ∑ a ∈ Λ k, f a :=
     Finset.sum_congr rfl fun a ha ↦ by rw [(hg a ha).2.2, one_mul]
   rw [h1] at htr
   rw [← mul_sub, abs_mul, abs_of_nonneg (inv_nonneg.2 (hN k).le)]
@@ -418,31 +409,23 @@ private theorem sum_sub_integral_split {X : Type*} [MeasurableSpace X] {ν : Mea
 theorem IsInterpolating.exists_abs_le (hμ : IsAdmissible μ)
     (hK : IsPolyKernel μ K) (hΛ : IsInterpolating μ K Λ) :
     ∃ C : ℝ, ∀ k : ℕ, 2 ≤ k → ∃ κ : Rn n → ℝ, (∀ x, 0 ≤ κ x ∧ κ x ≤ K k x x) ∧
-      Integrable κ (μ) ∧ ∀ (f : Rn n → ℝ) (L B : ℝ≥0), LipschitzWith L f →
+      Integrable κ μ ∧ ∀ (f : Rn n → ℝ) (L B : ℝ≥0), LipschitzWith L f →
         (∀ x, |f x| ≤ B) →
         |(dimPoly n k : ℝ)⁻¹ * ∑ a ∈ Λ k, f a -
             (dimPoly n k : ℝ)⁻¹ * ∫ x, f x * κ x ∂μ| ≤ C * (L + B) / √k := by
   have := hμ.isFiniteMeasure
   obtain ⟨S, hS, hS0⟩ := hμ.exists_isCompact
-  obtain ⟨R, hR⟩ := hS.exists_bound_of_continuousOn (f := fun x : Rn n ↦ x) continuousOn_id
+  obtain ⟨R, hRae⟩ := hμ.exists_ae_norm_le
   obtain ⟨C, hC0, hdual⟩ := hΛ.exists_dual hμ hK
   obtain ⟨D, hD0, hD⟩ := hΛ.exists_sum_le hμ hK
-  obtain ⟨C2, hC2pos, hC2⟩ : ∃ C2 : ℝ, 0 ≤ C2 ∧ ∀ j : ℕ,
-      (dimPoly n (j + 1) : ℝ) - dimPoly n j ≤ C2 * (dimPoly n (j + 1) / (j + 1)) :=
-    ⟨n, Nat.cast_nonneg _, dimPoly_succ_sub n⟩
   have hN : ∀ k, (0 : ℝ) < dimPoly n k := fun k ↦ by exact_mod_cast dimPoly_pos n k
-  set E1 : ℝ := D * C2 with hE1
-  set E3 : ℝ := D * (4 * n * R ^ 2 * C2) with hE3
+  set E1 : ℝ := D * n with hE1
+  set E3 : ℝ := D * (4 * n * R ^ 2 * n) with hE3
   have hE10 : 0 ≤ E1 := by positivity
   have hE30 : 0 ≤ E3 := by positivity
   set C' : ℝ := max √(E3 * C) (2 * √(E1 * C))
   refine ⟨C', fun k hk2 ↦ ?_⟩
   obtain ⟨hk, j, hj⟩ : 1 ≤ k ∧ ∃ j, k = j + 1 := ⟨by lia, k - 1, by lia⟩
-  set ν := μ
-  have hν0 : ν Sᶜ = 0 := hS0
-  have hRae : ∀ᵐ x ∂ν, ‖x‖ ≤ R := by
-    filter_upwards [mem_ae_iff.2 hν0] with x hx
-    exact hR x hx
   have hVk := hμ.isL2Space k
   have hVj := hμ.isL2Space j
   have hjk : polySpace n j ≤ polySpace n k := polySpace_mono (by lia)
@@ -454,56 +437,57 @@ theorem IsInterpolating.exists_abs_le (hμ : IsAdmissible μ)
   have hvmem : ∀ a, v a ∈ polySpace n k := fun a ↦ (hK k).div_const_mem a _
   have hαmem : ∀ a, α a ∈ polySpace n k := fun a ↦ hjk (hK'.div_const_mem a _)
   have hβmem : ∀ a, β a ∈ polySpace n k := fun a ↦ (polySpace n k).sub_mem (hvmem a) (hαmem a)
-  have hint : Integrable (fun x ↦ ∑ a ∈ Λ k, v a x * g a x) ν :=
+  have hint : Integrable (fun x ↦ ∑ a ∈ Λ k, v a x * g a x) μ :=
     integrable_finsetSum _ fun a ha ↦ hVk.integrable_mul (hvmem a) (hg a ha).1
   refine ⟨fun x ↦ ∑ a ∈ Λ k, v a x * g a x, hκ, hint, fun f L B hf hfB ↦ ?_⟩
-  have hmem : ∀ h : Rn n → ℝ, Continuous h → MemLp h 2 ν := fun h hh ↦
-    memLp_of_continuous_of_compl hS hν0 hh 2
-  have hfm : AEStronglyMeasurable f ν := hf.continuous.aestronglyMeasurable
+  have hmem : ∀ h : Rn n → ℝ, Continuous h → MemLp h 2 μ := fun h hh ↦
+    memLp_of_continuous_of_compl hS hS0 hh 2
+  have hfm : AEStronglyMeasurable f μ := hf.continuous.aestronglyMeasurable
   -- the increments of the dimension
-  have hNk : (dimPoly n k : ℝ) - dimPoly n j ≤ C2 * (dimPoly n k / k) := by
-    have h := hC2 j
+  have hNk : (dimPoly n k : ℝ) - dimPoly n j ≤ n * (dimPoly n k / k) := by
+    have h := dimPoly_succ_sub n j
     rw [hj]
     exact_mod_cast h
   -- the part of the kernels which is orthogonal to `P_{k-1}`
-  have hP : ∑ a ∈ Λ k, ∫ x, β a x ^ 2 ∂ν ≤ E1 * (dimPoly n k / k) := by
+  have hP : ∑ a ∈ Λ k, ∫ x, β a x ^ 2 ∂μ ≤ E1 * (dimPoly n k / k) := by
     refine (sum_integral_sq_kernel_sub_le hVk hjk (hK k) hK' (Λ k)
       (fun a ↦ hK.diag_pos hμ k a) (hD k hk)).trans ?_
     rw [hE1, mul_assoc]
     exact mul_le_mul_of_nonneg_left hNk hD0.le
   -- the first marginal of the main part
-  have hA : ∑ a ∈ Λ k, ∫ x, dist a x ^ 2 * α a x ^ 2 ∂ν ≤ E3 * (dimPoly n k / k) := by
-    have h1 := sum_integral_dist_sq_mul_div_sqrt_le hS hν0 hRae hVj hK' (Λ k)
+  have hA : ∑ a ∈ Λ k, ∫ x, dist a x ^ 2 * α a x ^ 2 ∂μ ≤ E3 * (dimPoly n k / k) := by
+    have h1 := sum_integral_dist_sq_mul_div_sqrt_le hS hS0 hRae hVj hK' (Λ k)
       (w := fun a ↦ K k a a) (fun a ↦ (hK.diag_pos hμ k a).le) (D := D) (hj ▸ hD k hk)
-    have h2 := integral_dist_sq_mul_sq_le_half (show 2 ≤ k by lia) hj hVj hRae hK' hC2pos hC2
+    have h2 := integral_dist_sq_mul_sq_le_half (show 2 ≤ k by lia) hj hVj hRae hK' n.cast_nonneg
+      (dimPoly_succ_sub n)
     refine h1.trans ((mul_le_mul_of_nonneg_left h2 hD0.le).trans_eq ?_)
     rw [hE3]
     ring
   have hαc : ∀ a, Continuous (α a) := fun a ↦ continuous_of_mem_polySpace (hαmem a)
-  have htr := abs_sum_sub_integral_le (ν := ν) (Λ k) (v := α) (g := g) hf
+  have htr := abs_sum_sub_integral_le (Λ k) (v := α) (g := g) hf
     (fun a _ ↦ hmem _ (hαc a))
     (fun a ha ↦ hmem _ (continuous_of_mem_polySpace (hg a ha).1))
     (fun a _ ↦ hmem _ ((continuous_const.dist continuous_id).mul (hαc a))) le_rfl le_rfl
   -- the error term
-  set err : Rn n → ℝ := fun a ↦ ∫ x, (f a - f x) * (β a x * g a x) ∂ν
+  set err : Rn n → ℝ := fun a ↦ ∫ x, (f a - f x) * (β a x * g a x) ∂μ
   have herrsum : |∑ a ∈ Λ k, err a| ≤
-      2 * B * √((∑ a ∈ Λ k, ∫ x, β a x ^ 2 ∂ν) * ∑ a ∈ Λ k, ∫ x, g a x ^ 2 ∂ν) :=
+      2 * B * √((∑ a ∈ Λ k, ∫ x, β a x ^ 2 ∂μ) * ∑ a ∈ Λ k, ∫ x, g a x ^ 2 ∂μ) :=
     abs_sum_integral_sub_mul_le (Λ k) hfm (fun a _ ↦ hVk.memLp _ (hβmem a))
       (fun a ha ↦ hVk.memLp _ (hg a ha).1) hfB
   -- the splitting
-  have hsplit : ∑ a ∈ Λ k, f a - ∫ x, f x * ∑ a ∈ Λ k, v a x * g a x ∂ν =
-      (∑ a ∈ Λ k, (∫ x, α a x * g a x ∂ν) * f a - ∫ x, f x * ∑ a ∈ Λ k, α a x * g a x ∂ν) +
+  have hsplit : ∑ a ∈ Λ k, f a - ∫ x, f x * ∑ a ∈ Λ k, v a x * g a x ∂μ =
+      (∑ a ∈ Λ k, (∫ x, α a x * g a x ∂μ) * f a - ∫ x, f x * ∑ a ∈ Λ k, α a x * g a x ∂μ) +
         ∑ a ∈ Λ k, err a :=
     sum_sub_integral_split (Λ k) hfm hfB (fun a x ↦ (add_sub_cancel _ _).symm)
       (fun a ha ↦ hVk.integrable_mul (hαmem a) (hg a ha).1)
       (fun a ha ↦ hVk.integrable_mul (hβmem a) (hg a ha).1) (fun a ha ↦ (hg a ha).2.2)
   have h1 : (dimPoly n k : ℝ)⁻¹ *
-      √((∑ a ∈ Λ k, ∫ x, dist a x ^ 2 * α a x ^ 2 ∂ν) * ∑ a ∈ Λ k, ∫ x, g a x ^ 2 ∂ν) ≤
+      √((∑ a ∈ Λ k, ∫ x, dist a x ^ 2 * α a x ^ 2 ∂μ) * ∑ a ∈ Λ k, ∫ x, g a x ^ 2 ∂μ) ≤
       √(E3 * C) / √k :=
     inv_mul_sqrt_mul_le (hN k) (by positivity) hE30 hC0
       (Finset.sum_nonneg fun a _ ↦ integral_nonneg fun x ↦ sq_nonneg _) hA hQ
   have h2 : (dimPoly n k : ℝ)⁻¹ *
-      √((∑ a ∈ Λ k, ∫ x, β a x ^ 2 ∂ν) * ∑ a ∈ Λ k, ∫ x, g a x ^ 2 ∂ν) ≤
+      √((∑ a ∈ Λ k, ∫ x, β a x ^ 2 ∂μ) * ∑ a ∈ Λ k, ∫ x, g a x ^ 2 ∂μ) ≤
       √(E1 * C) / √k :=
     inv_mul_sqrt_mul_le (hN k) (by positivity) hE10 hC0
       (Finset.sum_nonneg fun a _ ↦ integral_nonneg fun x ↦ sq_nonneg _) hP hQ
@@ -515,7 +499,7 @@ theorem IsInterpolating.exists_abs_le (hμ : IsAdmissible μ)
 of the transport plan. -/
 theorem limsupLE_of_abs_le (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K) {C : ℝ}
     (h : ∀ k : ℕ, 2 ≤ k → ∃ κ : Rn n → ℝ, (∀ x, 0 ≤ κ x ∧ κ x ≤ K k x x) ∧
-      Integrable κ (μ) ∧ ∀ (f : Rn n → ℝ) (L B : ℝ≥0), LipschitzWith L f →
+      Integrable κ μ ∧ ∀ (f : Rn n → ℝ) (L B : ℝ≥0), LipschitzWith L f →
         (∀ x, |f x| ≤ B) →
         |(dimPoly n k : ℝ)⁻¹ * ∑ a ∈ Λ k, f a -
             (dimPoly n k : ℝ)⁻¹ * ∫ x, f x * κ x ∂μ| ≤ C * (L + B) / √k)
@@ -533,7 +517,6 @@ theorem limsupLE_of_abs_le (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K) {C :
   have hgi : Integrable g μeq :=
     Integrable.of_bound hgL.continuous.aestronglyMeasurable (B : ℝ) (ae_of_all _ hgB)
   -- the cut-off
-  have : LocallyCompactSpace (Rn n) := inferInstance
   have := hμ.isFiniteMeasure
   obtain ⟨S, hSc, hS0⟩ := hμ.exists_isCompact
   obtain ⟨η, hηS, -, hηs, hη01⟩ :=

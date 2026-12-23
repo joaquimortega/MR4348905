@@ -7,6 +7,8 @@ module
 
 public import PolyInterp.Hilbert.PolySpace
 
+import AnalysisToolkit.Sequences.Separated
+
 /-!
 # Anisotropic distances and Carleson measures
 
@@ -163,15 +165,10 @@ theorem IsLocalized.exists_card_le (h : IsLocalized S ρ μ V) {ε : ℝ} (hε :
   have hmem : ∀ b ∈ T, b ∈ Λ ∧ b ∈ S ∧ ρ x b < R / k := fun b hb ↦
     ⟨(Finset.mem_filter.1 hb).1, (Finset.mem_filter.1 hb).2⟩
   have hdisj : (T : Set (Rn n)).PairwiseDisjoint fun b ↦ distBall ρ S b (ε / 2 / k) := by
-    intro a ha b hb hab
-    refine Set.disjoint_left.2 fun y hya hyb ↦ ?_
-    obtain ⟨haΛ, haS, -⟩ := hmem a ha
-    obtain ⟨hbΛ, hbS, -⟩ := hmem b hb
-    have h1 := h.dist_triangle a haS y hya.1 b hbS
-    rw [h.dist_comm y hya.1 b hbS] at h1
-    have h2 := hsep haΛ hbΛ hab
-    have h3 : ε / 2 / k + ε / 2 / k = ε / (k : ℝ) := by ring
-    linarith [hya.2, hyb.2]
+    refine (AnalysisToolkit.pairwiseDisjoint_dBall (S := S) (δ := ε / k) h.dist_comm
+      h.dist_triangle (fun a ha ↦ (hmem a ha).2.1)
+      fun a ha b hb hab ↦ hsep (hmem a ha).1 (hmem b hb).1 hab).mono fun b y hy ↦ ?_
+    exact ⟨hy.2.trans_eq (by ring), hy.1⟩
   have hsub : (⋃ b ∈ T, distBall ρ S b (ε / 2 / k)) ⊆ distBall ρ S x (R' / k) := by
     refine iUnion₂_subset fun b hb y hy ↦ ⟨hy.1, ?_⟩
     obtain ⟨-, hbS, hxb⟩ := hmem b hb
@@ -213,36 +210,23 @@ private lemma IsLocalized.exists_cover (h : IsLocalized S ρ μ V) {ε : ℝ} (h
         distBall ρ S x (R / k) ⊆ ⋃ b ∈ Λ, distBall ρ S b (ε / k) := by
   obtain ⟨N, hN⟩ := h.exists_card_le hε R
   refine ⟨N, fun k hk x hx ↦ ?_⟩
-  classical
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-  let P : ℕ → Prop := fun m ↦ ∃ Λ : Finset (Rn n), Λ.card = m ∧
-    (Λ : Set (Rn n)) ⊆ distBall ρ S x (R / k) ∧
-      (Λ : Set (Rn n)).Pairwise fun a b ↦ ε / k ≤ ρ a b
-  have hbound : ∀ m, P m → m ≤ N := by
-    rintro m ⟨Λ, rfl, hsub, hsep⟩
-    have := hN k hk Λ hsep x hx
-    rwa [inter_eq_left.2 hsub, ncard_coe_finset] at this
-  have h0 : P 0 := ⟨∅, by simp, by simp, by simp⟩
-  obtain ⟨Λ, hcard, hsub, hsep⟩ : P (Nat.findGreatest P N) :=
-    Nat.findGreatest_spec (Nat.zero_le N) h0
-  refine ⟨Λ, hcard ▸ Nat.findGreatest_le N, hsub, fun y hy ↦ ?_⟩
-  by_contra hcon
-  have hfar : ∀ b ∈ Λ, ε / k ≤ ρ b y := fun b hb ↦
-    not_lt.1 fun hlt ↦ hcon (mem_iUnion₂.2 ⟨b, hb, hy.1, hlt⟩)
-  have hyΛ : y ∉ Λ := fun hyΛ ↦ by
-    have := hfar y hyΛ
-    rw [h.dist_self y hy.1] at this
-    exact this.not_gt (div_pos hε hk0)
-  have hP : P (Λ.card + 1) := by
-    refine ⟨insert y Λ, Finset.card_insert_of_notMem hyΛ, ?_, ?_⟩
-    · rw [Finset.coe_insert]
-      exact insert_subset hy hsub
-    · rw [Finset.coe_insert]
-      refine hsep.insert fun b hb _ ↦ ⟨?_, hfar b hb⟩
-      rw [h.dist_comm y hy.1 b (hsub hb).1]
-      exact hfar b hb
-  have := Nat.le_findGreatest (hbound _ hP) hP
-  omega
+  obtain ⟨Γ, hsub, hsep, hcov⟩ := AnalysisToolkit.exists_subset_separated_cover
+    (d := ρ) (Γ := distBall ρ S x (R / k)) (δ := ε / k)
+    (fun a ha b hb ↦ h.dist_comm a ha.1 b hb.1) (fun a ha ↦ h.dist_self a ha.1) (div_pos hε hk0)
+  -- the finite subsets of `Γ` have at most `N` points
+  have hcard : ∀ Λ : Finset (Rn n), (Λ : Set (Rn n)) ⊆ Γ → Λ.card ≤ N := fun Λ hΛ ↦ by
+    have := hN k hk Λ (fun a ha b hb hab ↦ hsep a (hΛ ha) b (hΛ hb) hab) x hx
+    rwa [inter_eq_left.2 (hΛ.trans hsub), ncard_coe_finset] at this
+  have hfin : Γ.Finite := by
+    by_contra hinf
+    obtain ⟨Λ, hΛ, hΛc⟩ := Set.Infinite.exists_subset_card_eq hinf (N + 1)
+    have := hcard Λ hΛ
+    omega
+  refine ⟨hfin.toFinset, hcard _ hfin.coe_toFinset.subset, by simpa using hsub, fun y hy ↦ ?_⟩
+  obtain ⟨b, hb, hyb⟩ := hcov y hy
+  refine mem_iUnion₂.2 ⟨b, hfin.mem_toFinset.2 hb, hy.1, ?_⟩
+  rwa [h.dist_comm b (hsub hb).1 y hy.1]
 
 /-- A bound of the measure `ν` on the balls of radius `ε / k` gives a bound on the balls of radius
 `R / k`. -/

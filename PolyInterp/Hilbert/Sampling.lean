@@ -51,13 +51,8 @@ theorem IsSampling.exists_card_le (hμ : IsAdmissible μ) (hK : IsPolyKernel μ 
 theorem tendsto_dimPoly_succ_div (n : ℕ) :
     Tendsto (fun k ↦ (dimPoly n (k + 1) : ℝ) / dimPoly n k) atTop (𝓝 1) := by
   have h : Tendsto (fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ) / k) atTop (𝓝 1) := by
-    have h := (tendsto_const_div_atTop_nhds_zero_nat (1 : ℝ)).const_add 1
-    rw [add_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with k hk
-    have : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    push_cast
-    field_simp
+    simpa only [inv_div, inv_one, Nat.cast_add_one] using
+      (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
   simpa only [one_pow] using tendsto_dimPoly_div (n := n) (j := fun k ↦ k + 1) h
 
 /-- The estimate of the distance between `σ_k` and the Bergman measure ([2, Theorem 1]), in dual
@@ -72,7 +67,7 @@ theorem IsSampling.exists_weights (hμ : IsAdmissible μ) (hK : IsPolyKernel μ 
             (dimPoly n k : ℝ)⁻¹ * ∫ x, f x * K k x x ∂μ| ≤ C * L / √k := by
   have := hμ.isFiniteMeasure
   obtain ⟨S, hS, hS0⟩ := hμ.exists_isCompact
-  obtain ⟨R, hR⟩ := hS.exists_bound_of_continuousOn (f := fun x : Rn n ↦ x) continuousOn_id
+  obtain ⟨R, hRae⟩ := hμ.exists_ae_norm_le
   obtain ⟨C3, hC3⟩ := hΛ.exists_card_le hμ hK
   obtain ⟨C, hCpos, hC⟩ := hΛ
   have hsucc : ∀ (k : ℕ), ∀ f ∈ polySpace n (k + 1),
@@ -81,9 +76,6 @@ theorem IsSampling.exists_weights (hμ : IsAdmissible μ) (hK : IsPolyKernel μ 
     fun k f hf ↦ by
       have h := hC (k + 1) (by lia) f hf
       exact ⟨(inv_mul_le_iff₀ hCpos).2 h.2, (inv_mul_le_iff₀ hCpos).1 h.1⟩
-  obtain ⟨C2, hC2pos, hC2⟩ : ∃ C2 : ℝ, 0 ≤ C2 ∧ ∀ j : ℕ,
-      (dimPoly n (j + 1) : ℝ) - dimPoly n j ≤ C2 * (dimPoly n (j + 1) / (j + 1)) :=
-    ⟨n, Nat.cast_nonneg _, dimPoly_succ_sub n⟩
   obtain ⟨C4, hC4⟩ : BddAbove (range fun k ↦ (dimPoly n (k + 1) : ℝ) / dimPoly n k) :=
     (tendsto_dimPoly_succ_div n).bddAbove_range
   have hN : ∀ k, (0 : ℝ) < dimPoly n k := fun k ↦ by exact_mod_cast dimPoly_pos n k
@@ -93,22 +85,20 @@ theorem IsSampling.exists_weights (hμ : IsAdmissible μ) (hK : IsPolyKernel μ 
     (div_nonneg (hN 1).le (hN 0).le).trans (hC4 (mem_range_self 0))
   set A : ℝ := C⁻¹
   have hA : 0 < A := inv_pos.2 hCpos
-  set E : ℝ := C * (2 * n * R ^ 2 * C2) with hE
+  set E : ℝ := C * (2 * n * R ^ 2 * n) with hE
   set F : ℝ := max C3 0 * C4 * A⁻¹ with hF
   have hE0 : 0 ≤ E := by positivity
   have hF0 : 0 ≤ F := mul_nonneg (mul_nonneg (le_max_right _ _) hC40) (inv_nonneg.2 hA.le)
   refine ⟨√(E * F), fun k hk ↦ ?_⟩
-  set ν := μ
-  have hν0 : ν Sᶜ = 0 := hS0
   have hVk := hμ.isL2Space k
   set v : Rn n → Rn n → ℝ := fun a x ↦ K k a x / √(K (k + 1) a a) with hv
   have hvmem : ∀ a, v a ∈ polySpace n k := fun a ↦ (hK k).div_const_mem a _
   have hsq : ∀ a, √(K (k + 1) a a) ^ 2 = K (k + 1) a a := fun a ↦
     Real.sq_sqrt (hK.diag_pos hμ _ a).le
-  have hframe : ∀ f ∈ polySpace n k, A * ∫ x, f x ^ 2 ∂ν ≤
-      ∑ a ∈ Λ (k + 1), (∫ x, f x * v a x ∂ν) ^ 2 := by
+  have hframe : ∀ f ∈ polySpace n k, A * ∫ x, f x ^ 2 ∂μ ≤
+      ∑ a ∈ Λ (k + 1), (∫ x, f x * v a x ∂μ) ^ 2 := by
     intro f hf
-    have h1 : ∀ a, ∫ x, f x * v a x ∂ν = f a / √(K (k + 1) a a) := fun a ↦ by
+    have h1 : ∀ a, ∫ x, f x * v a x ∂μ = f a / √(K (k + 1) a a) := fun a ↦ by
       rw [← (hK k).reproducing f hf a, ← integral_div]
       congr 1 with x
       simp only [hv]
@@ -116,29 +106,26 @@ theorem IsSampling.exists_weights (hμ : IsAdmissible μ) (hK : IsPolyKernel μ 
     simp only [h1, div_pow, hsq]
     exact (hsucc k f (polySpace_mono k.le_succ hf)).1
   obtain ⟨g, hg, hrec⟩ := hVk.exists_dual_frame (Λ (k + 1)) (fun a _ ↦ hvmem a) hA hframe
-  refine ⟨fun a ↦ ∫ x, v a x * g a x ∂ν, fun a ha ↦ ⟨(hg a ha).2.2.1, (hg a ha).2.2.2⟩,
+  refine ⟨fun a ↦ ∫ x, v a x * g a x ∂μ, fun a ha ↦ ⟨(hg a ha).2.2.1, (hg a ha).2.2.2⟩,
     fun f L hf ↦ ?_⟩
   have hdiag : ∀ x, ∑ a ∈ Λ (k + 1), v a x * g a x = K k x x := fun x ↦ by
     rw [hrec (K k x) ((hK k).mem x) x]
     exact Finset.sum_congr rfl fun a _ ↦ by rw [(hK k).reproducing (v a) (hvmem a) x]
-  have hmem : ∀ h : Rn n → ℝ, Continuous h → MemLp h 2 ν := fun h hh ↦
-    memLp_of_continuous_of_compl hS hν0 hh 2
+  have hmem : ∀ h : Rn n → ℝ, Continuous h → MemLp h 2 μ := fun h hh ↦
+    memLp_of_continuous_of_compl hS hS0 hh 2
   have hvc : ∀ a, Continuous (v a) := fun a ↦ continuous_of_mem_polySpace (hvmem a)
   -- the first marginal
-  have hP : ∑ a ∈ Λ (k + 1), ∫ x, dist a x ^ 2 * v a x ^ 2 ∂ν ≤
+  have hP : ∑ a ∈ Λ (k + 1), ∫ x, dist a x ^ 2 * v a x ^ 2 ∂μ ≤
       E * (dimPoly n k / k) := by
-    have hRae : ∀ᵐ x ∂ν, ‖x‖ ≤ R := by
-      filter_upwards [mem_ae_iff.2 hν0] with x hx
-      exact hR x hx
-    have h1 := sum_integral_dist_sq_mul_div_sqrt_le hS hν0 hRae hVk (hK k) (Λ (k + 1))
+    have h1 := sum_integral_dist_sq_mul_div_sqrt_le hS hS0 hRae hVk (hK k) (Λ (k + 1))
       (w := fun a ↦ K (k + 1) a a) (fun a ↦ (hK.diag_pos hμ _ a).le) (D := C)
       fun f hf ↦ (hsucc k f hf).2
-    have h2 := integral_dist_sq_mul_sq_le_div hk hVk hRae (hK k) hC2
+    have h2 := integral_dist_sq_mul_sq_le_div hk hVk hRae (hK k) (dimPoly_succ_sub n)
     refine h1.trans ((mul_le_mul_of_nonneg_left h2 (by positivity)).trans_eq ?_)
     rw [hE]
     ring
   -- the second marginal
-  have hQ : ∑ a ∈ Λ (k + 1), ∫ x, g a x ^ 2 ∂ν ≤ F * dimPoly n k := by
+  have hQ : ∑ a ∈ Λ (k + 1), ∫ x, g a x ^ 2 ∂μ ≤ F * dimPoly n k := by
     refine (Finset.sum_le_sum fun a ha ↦ (hg a ha).2.1).trans ?_
     rw [Finset.sum_const, nsmul_eq_mul]
     have h1 : ((Λ (k + 1)).card : ℝ) ≤ max C3 0 * (C4 * dimPoly n k) :=
@@ -148,7 +135,7 @@ theorem IsSampling.exists_weights (hμ : IsAdmissible μ) (hK : IsPolyKernel μ 
     refine (mul_le_mul_of_nonneg_right h1 (inv_nonneg.2 hA.le)).trans_eq ?_
     rw [hF]
     ring
-  have htr := abs_sum_sub_integral_le (ν := ν) (Λ (k + 1)) (v := v) (g := g) hf
+  have htr := abs_sum_sub_integral_le (Λ (k + 1)) (v := v) (g := g) hf
     (fun a _ ↦ hmem _ (hvc a))
     (fun a ha ↦ hmem _ (continuous_of_mem_polySpace (hg a ha).1))
     (fun a _ ↦ hmem _ ((continuous_const.dist continuous_id).mul (hvc a))) le_rfl le_rfl
@@ -160,8 +147,9 @@ theorem IsSampling.exists_weights (hμ : IsAdmissible μ) (hK : IsPolyKernel μ 
   exact inv_mul_sqrt_mul_le (hN k) (by positivity) hE0 hF0
     (Finset.sum_nonneg fun a _ ↦ integral_nonneg fun x ↦ sq_nonneg _) hP hQ
 
-/-- The density of a sampling sequence, from the transport estimate. -/
-theorem IsSampling.liminfGE_bergman (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K)
+/-- **The density of a sampling sequence** ([2, Theorem 1]): if the Bergman measures converge to
+`μeq`, then `lim inf σ_k ≥ μeq`. -/
+theorem IsSampling.liminfGE (hμ : IsAdmissible μ) (hK : IsPolyKernel μ K)
     (hΛ : IsSampling μ K Λ) {μeq : Measure (Rn n)} [IsProbabilityMeasure μeq]
     (hlim : BergmanConvergence μ K μeq) :
     LiminfGE (fun k ↦ countingMeasure (dimPoly n k) (Λ k)) μeq := by

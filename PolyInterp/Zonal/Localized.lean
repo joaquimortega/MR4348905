@@ -8,9 +8,6 @@ module
 public import PolyInterp.Zonal.Basic
 public import PolyInterp.Zonal.Symbol
 
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.Analysis.Calculus.MeanValue
-
 /-!
 # Localization of the zonal kernels
 
@@ -249,6 +246,7 @@ private lemma isSymbol_zonalDiff (hα : -1 / 2 ≤ α) {s c : ℕ} {b : ℕ → 
   rw [e]
   exact hC k hk j
 
+/-- The `m`-th iterate of `zonalDiff` raises the order of a symbol of order `0` to `2 m`. -/
 private lemma exists_isSymbol_iterate_zonalDiff (hα : -1 / 2 ≤ α) {c : ℕ} {b : ℕ → ℕ → ℝ}
     (hb : IsSymbol 0 c b) (m : ℕ) :
     ∃ c', IsSymbol (2 * m) c' fun k ↦ (zonalDiff α)^[m] (b k) := by

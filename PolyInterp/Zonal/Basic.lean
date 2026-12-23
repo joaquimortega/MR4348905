@@ -54,13 +54,13 @@ def zonalSum (α : ℝ) (b : ℕ → ℝ) (N : ℕ) : ℝ[X] :=
 variable {α : ℝ}
 
 /-- The value `(α + 1)_j / j!` of `P_j^{(α, α)}` at `1` is positive. -/
-private lemma eval_one_jacobi_pos (hα : -1 < α) (j : ℕ) : 0 < (jacobi α α j).eval 1 := by
+lemma eval_one_jacobi_pos (hα : -1 < α) (j : ℕ) : 0 < (jacobi α α j).eval 1 := by
   rw [eval_one_jacobi, ← eval_eq_smeval, Rat.smul_def]
   refine mul_pos ?_ (ascPochhammer_pos j _ (by linarith))
   exact_mod_cast (by positivity : (0 : ℚ) < 1 / j.factorial)
 
-/-- The recurrence for the values at `1`. -/
-private lemma eval_one_jacobi_succ (α : ℝ) (j : ℕ) :
+/-- The recurrence `P_{j+1}(1) (j + 1) = P_j(1) (α + 1 + j)` for the values at `1`. -/
+lemma eval_one_jacobi_succ (α : ℝ) (j : ℕ) :
     (jacobi α α (j + 1)).eval 1 * (j + 1) = (jacobi α α j).eval 1 * (α + 1 + j) := by
   simp only [eval_one_jacobi, ← eval_eq_smeval, Rat.smul_def, ascPochhammer_succ_eval,
     Nat.factorial_succ]
@@ -68,6 +68,7 @@ private lemma eval_one_jacobi_succ (α : ℝ) (j : ℕ) :
   push_cast
   field_simp
 
+/-- `P_j^{(α, α)} = P_j^{(α, α)}(1) R_j`. -/
 private lemma jacobi_eq_C_mul_zonal (hα : -1 < α) (j : ℕ) :
     jacobi α α j = C ((jacobi α α j).eval 1) * zonal α j := by
   rw [zonal, ← mul_assoc, ← C_mul, mul_inv_cancel₀ (eval_one_jacobi_pos hα j).ne', C_1, one_mul]
@@ -248,10 +249,13 @@ lemma integral_zonal_sq_pos (hα : -1 / 2 ≤ α) (j : ℕ) :
   exact mul_pos (pow_pos (inv_pos.2 (eval_one_jacobi_pos hα' j)) 2)
     (jacobiNormSq_pos hα' hα' j)
 
-private lemma mass_pos (hα : -1 / 2 ≤ α) : 0 < (jacobiMeasure α α).real univ := by
-  have h := integral_zonal_sq_pos hα 0
-  simpa [zonal_zero] using h
+/-- The total mass of the weight `(1 - t²)^α` is positive. -/
+lemma real_univ_jacobiMeasure_pos (hα : -1 < α) : 0 < (jacobiMeasure α α).real univ := by
+  rw [jacobiMeasure_real_univ hα hα]
+  have := ProbabilityTheory.beta_pos (show 0 < α + 1 by linarith) (show 0 < α + 1 by linarith)
+  positivity
 
+/-- `m_j` times the square of the norm of `R_j` is the total mass of the weight. -/
 private lemma zonalDim_mul_integral_sq (hα : -1 / 2 ≤ α) (j : ℕ) :
     zonalDim α j * ∫ t, (zonal α j).eval t ^ 2 ∂jacobiMeasure α α =
       (jacobiMeasure α α).real univ :=
@@ -280,7 +284,8 @@ theorem zonalDim_zero (hα : -1 / 2 ≤ α) : zonalDim α 0 = 1 := by
   have h0 : ∫ t, (zonal α 0).eval t ^ 2 ∂jacobiMeasure α α = (jacobiMeasure α α).real univ := by
     simp [zonal_zero]
   rw [h0] at h
-  exact (mul_left_eq_self₀.1 h).resolve_right (mass_pos hα).ne'
+  exact (mul_left_eq_self₀.1 h).resolve_right
+    (real_univ_jacobiMeasure_pos (by linarith : -1 < α)).ne'
 
 /-- `m_1 = 2 α + 3`. -/
 theorem zonalDim_one (hα : -1 / 2 ≤ α) : zonalDim α 1 = 2 * α + 3 := by
@@ -329,7 +334,7 @@ theorem zonalDim_succ (hα : -1 / 2 ≤ α) (j : ℕ) :
 
 /-- The numbers `m_j` are positive. -/
 theorem zonalDim_pos (hα : -1 / 2 ≤ α) (j : ℕ) : 0 < zonalDim α j := by
-  exact div_pos (mass_pos hα) (integral_zonal_sq_pos hα j)
+  exact div_pos (real_univ_jacobiMeasure_pos (by linarith)) (integral_zonal_sq_pos hα j)
 
 /-- The explicit formula `m_j = (2j + s) (s)_j / (s j!)`, `s = 2α + 1 > 0`. -/
 private lemma zonalDim_eq (hα : -1 / 2 < α) (j : ℕ) :
@@ -491,6 +496,7 @@ theorem natDegree_zonalSum_le (α : ℝ) (b : ℕ → ℝ) (N : ℕ) : (zonalSum
   exact (natDegree_C_mul_le _ _).trans <|
     (natDegree_zonal_le α j).trans (Finset.mem_range_succ_iff.1 hj)
 
+/-- The integral of `∑ b_j m_j R_j` against `q` is the sum of the integrals of its terms. -/
 private lemma integral_zonalSum_mul_eq_sum (hα : -1 / 2 ≤ α) (b : ℕ → ℝ) (N : ℕ) (q : ℝ[X]) :
     ∫ t, (zonalSum α b N).eval t * q.eval t ∂jacobiMeasure α α =
       ∑ j ∈ Finset.range (N + 1), b j * zonalDim α j *

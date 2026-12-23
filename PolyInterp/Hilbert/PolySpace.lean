@@ -252,6 +252,15 @@ theorem IsAdmissible.integrable {μ : Measure (Rn n)} (hμ : IsAdmissible μ) {f
   obtain ⟨S, hS, hS0⟩ := hμ.exists_isCompact
   exact integrable_of_continuous_of_compl hS hS0 hf
 
+/-- The points of an admissible measure are bounded: `|x| ≤ R` almost everywhere. -/
+theorem IsAdmissible.exists_ae_norm_le {μ : Measure (Rn n)} (hμ : IsAdmissible μ) :
+    ∃ R : ℝ, ∀ᵐ x ∂μ, ‖x‖ ≤ R := by
+  obtain ⟨S, hS, hS0⟩ := hμ.exists_isCompact
+  obtain ⟨R, hR⟩ := hS.exists_bound_of_continuousOn (f := fun x : Rn n ↦ x) continuousOn_id
+  refine ⟨R, ?_⟩
+  filter_upwards [mem_ae_iff.2 hS0] with x hx
+  exact hR x hx
+
 /-- A measure with compact support which is not zero on a nonempty open set, and dominates
 Lebesgue measure there up to null sets, is admissible. -/
 theorem isAdmissible_of_absolutelyContinuous {μ : Measure (Rn n)} [IsFiniteMeasure μ]

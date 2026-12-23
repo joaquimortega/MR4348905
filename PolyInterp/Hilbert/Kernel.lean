@@ -88,6 +88,7 @@ private def IsL2Space.toLpMap (hV : IsL2Space V ν) : V →ₗ[ℝ] Lp ℝ 2 ν 
   map_add' f g := MemLp.toLp_add (hV.memLp f f.property) (hV.memLp g g.property)
   map_smul' c f := MemLp.toLp_const_smul c (hV.memLp f f.property)
 
+/-- The map to `L²(ν)` is injective on `V`. -/
 private theorem IsL2Space.toLpMap_injective (hV : IsL2Space V ν) :
     Function.Injective hV.toLpMap := by
   intro f g h
@@ -104,11 +105,13 @@ private abbrev IsL2Space.Model (hV : IsL2Space V ν) : Submodule ℝ (Lp ℝ 2 �
 private def IsL2Space.model (hV : IsL2Space V ν) : V ≃ₗ[ℝ] hV.Model :=
   LinearEquiv.ofInjective hV.toLpMap hV.toLpMap_injective
 
+/-- The image of `V` in `L²(ν)` is finite-dimensional. -/
 private theorem IsL2Space.finiteDimensional_model (hV : IsL2Space V ν) :
     FiniteDimensional ℝ hV.Model :=
   have := hV.finiteDimensional
   hV.model.finiteDimensional
 
+/-- The scalar product of the classes of `f` and `g` in `L²(ν)` is `∫ f g dν`. -/
 private theorem inner_toLp {f g : X → ℝ} (hf : MemLp f 2 ν) (hg : MemLp g 2 ν) :
     inner ℝ (hf.toLp f) (hg.toLp g) = ∫ x, f x * g x ∂ν := by
   rw [L2.inner_def]
@@ -116,14 +119,17 @@ private theorem inner_toLp {f g : X → ℝ} (hf : MemLp f 2 ν) (hg : MemLp g 2
   filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x hx hy
   simp [hx, hy, mul_comm]
 
+/-- The scalar product in the model space of two functions of `V` is the integral of the product. -/
 private theorem IsL2Space.inner_model (hV : IsL2Space V ν) (f g : V) :
     inner ℝ (hV.model f) (hV.model g) = ∫ x, (f : X → ℝ) x * (g : X → ℝ) x ∂ν :=
   inner_toLp (hV.memLp f f.property) (hV.memLp g g.property)
 
+/-- The scalar product of two elements of the model space, through their functions. -/
 private theorem IsL2Space.inner_model_symm (hV : IsL2Space V ν) (F G : hV.Model) :
     inner ℝ F G = ∫ x, (hV.model.symm F : X → ℝ) x * (hV.model.symm G : X → ℝ) x ∂ν := by
   rw [← hV.inner_model, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
+/-- The square of the norm of an element of the model space is the integral of its square. -/
 private theorem IsL2Space.norm_sq_model (hV : IsL2Space V ν) (F : hV.Model) :
     ‖F‖ ^ 2 = ∫ x, (hV.model.symm F : X → ℝ) x ^ 2 ∂ν := by
   rw [← real_inner_self_eq_norm_sq, hV.inner_model_symm]
