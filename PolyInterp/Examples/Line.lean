@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PolyInterp.Ball.Kernel
-import PolyInterp.Ball.Average
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Zeros
 
 /-!
@@ -125,29 +124,20 @@ private lemma kernel_eq_of_isRoot {a : ℝ} (ha : 0 ≤ a) {k : ℕ} {K : Rn 1 �
   have hV := (isAdmissible_ballMeasure (n := 1) le_rfl ha).isL2Space k
   set q : ℝ[X] := jacobi (a - 1 / 2) (a - 1 / 2) (k + 1) /ₘ (X - C (x 0))
   set I : ℝ := ∫ t, q.eval t ∂jacobiMeasure (a - 1 / 2) (a - 1 / 2) with hIdef
-  set h : Rn 1 → ℝ := fun y ↦ K x y - q.eval (y 0) / I with hh
   have hqm : (fun y : Rn 1 ↦ q.eval (y 0) / I) ∈ polySpace 1 k := by
     convert Submodule.smul_mem (polySpace 1 k) I⁻¹ hq using 1
     funext y
     rw [Pi.smul_apply, smul_eq_mul, div_eq_inv_mul]
-  have hhm : h ∈ polySpace 1 k := Submodule.sub_mem _ (hK.mem x) hqm
-  have horth : ∀ f ∈ polySpace 1 k, ∫ y, h y * f y ∂ballMeasure 1 a = 0 := by
+  -- the quotient reproduces the value at `x`
+  have h1 : ∀ f ∈ polySpace 1 k, ∫ y, q.eval (y 0) / I * f y ∂ballMeasure 1 a = f x := by
     intro f hf
     obtain ⟨Q, hQ, hfQ⟩ := exists_eq_eval_of_mem_polySpace_one hf
-    have h1 : ∫ y, q.eval (y 0) / I * f y ∂ballMeasure 1 a = f x := by
-      simp only [hfQ, div_mul_eq_mul_div]
-      rw [integral_div, integral_ballMeasure_line a fun t ↦ q.eval t * Q.eval t]
-      simp only [mul_comm (q.eval _)]
-      rw [integral_divByMonic_jacobi hα hx hQ, ← hIdef, mul_div_cancel_right₀ _ hI]
-    simp only [hh, sub_mul]
-    rw [integral_sub (hV.integrable_mul (hK.mem x) hf) (hV.integrable_mul hqm hf),
-      hK.reproducing f hf x, h1, sub_self]
-  have h0 : h = 0 := by
-    by_contra hne
-    have h1 := hV.integral_sq_pos hhm hne
-    simp only [sq] at h1
-    exact h1.ne' (horth h hhm)
-  exact sub_eq_zero.1 (congrFun h0 y)
+    simp only [hfQ, div_mul_eq_mul_div]
+    rw [integral_div, integral_ballMeasure_line a fun t ↦ q.eval t * Q.eval t]
+    simp only [mul_comm (q.eval _)]
+    rw [integral_divByMonic_jacobi hα hx hQ, ← hIdef, mul_div_cancel_right₀ _ hI]
+  rw [hK.symm hV x y, ← h1 (K y) (hK.mem y), ← hK.reproducing _ hqm y]
+  simp only [mul_comm]
 
 /-- **The example of Section 3.4**: the zeros of the Gegenbauer polynomial of degree `k + 1`. -/
 theorem isOrthogonalKernelBasis_line {a : ℝ} (ha : 0 ≤ a) {K : ℕ → Rn 1 → Rn 1 → ℝ}

@@ -6,7 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PolyInterp.Ball.Volume
-import PolyInterp.Hilbert.Density
+import PolyInterp.Ball.KernelBounds
+import AnalysisToolkit.Sequences.Separated
 
 /-!
 # Sampling sequences near the centre of the ball
@@ -33,50 +34,36 @@ namespace PolyInterp
 
 variable {n : ℕ} {a : ℝ} {K : ℕ → Rn n → Rn n → ℝ}
 
-/-- A maximal `δ`-separated subset of a subset of a compact set, for a continuous function `ρ` that
-vanishes on the diagonal and is symmetric. -/
-theorem exists_separated_cover {X : Type*} [TopologicalSpace X] {S T : Set X} (hT : IsCompact T)
-    (hST : S ⊆ T) {ρ : X → X → ℝ} (hρ : Continuous fun p : X × X ↦ ρ p.1 p.2)
-    (hself : ∀ x ∈ T, ρ x x = 0) (hcomm : ∀ x y, ρ x y = ρ y x) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ F : Finset X, (F : Set X) ⊆ S ∧ ((F : Set X).Pairwise fun a b ↦ δ ≤ ρ a b) ∧
-      ∀ x ∈ S, ∃ b ∈ F, ρ x b < δ := by
-  classical
-  -- finitely many open sets of `ρ`-diameter less than `δ` cover `T`
-  have hU : ∀ z ∈ T, ∃ U : Set X, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, ∀ y ∈ U, ρ x y < δ := by
-    intro z hz
-    have h : {p : X × X | ρ p.1 p.2 < δ} ∈ 𝓝 (z, z) :=
-      (isOpen_lt hρ continuous_const).mem_nhds (by simpa [hself z hz] using hδ)
-    obtain ⟨U, V, hUo, hzU, hVo, hzV, hUV⟩ := mem_nhds_prod_iff'.1 h
-    exact ⟨U ∩ V, hUo.inter hVo, ⟨hzU, hzV⟩, fun x hx y hy ↦ hUV (mk_mem_prod hx.1 hy.2)⟩
-  choose! U hUo hzU hUd using hU
-  obtain ⟨Z, hZT, hZ⟩ := hT.elim_nhds_subcover U fun z hz ↦ (hUo z hz).mem_nhds (hzU z hz)
-  -- hence the cardinality of the separated sets is bounded
-  let P : Finset X → Prop := fun F ↦
-    (F : Set X) ⊆ S ∧ (F : Set X).Pairwise fun a b ↦ δ ≤ ρ a b
-  have hbound : ∀ F, P F → F.card ≤ Z.card := by
-    intro F hF
-    have hcov : ∀ b ∈ F, ∃ z ∈ Z, b ∈ U z := fun b hb ↦ by
-      simpa using hZ (hST (hF.1 hb))
-    choose! f hfZ hfU using hcov
-    refine Finset.card_le_card_of_injOn f hfZ fun b hb c hc hbc ↦ ?_
-    by_contra hne
-    exact (hUd _ (hZT _ (hfZ b hb)) b (hfU b hb) c (hbc ▸ hfU c hc)).not_ge (hF.2 hb hc hne)
-  have hfin : {m | ∃ F, P F ∧ F.card = m}.Finite :=
-    (finite_Iic Z.card).subset fun m ⟨F, hF, hm⟩ ↦ hm ▸ hbound F hF
-  obtain ⟨m, ⟨F, hF, rfl⟩, hmax⟩ := hfin.exists_maximal ⟨0, ∅, by simp [P]⟩
-  refine ⟨F, hF.1, hF.2, fun x hx ↦ ?_⟩
-  by_contra! h
-  have hxF : x ∉ F := fun hxF ↦ by
-    have := h x hxF
-    rw [hself x (hST hx)] at this
+/-- The sizes of the unit ball increase with the degree. -/
+theorem ballSize_mono (ha : 0 ≤ a) {j k : ℕ} (hj : 1 ≤ j) (hjk : j ≤ k) (x : Rn n) :
+    ballSize n a j x ≤ ballSize n a k x := by
+  have : (j : ℝ) ≤ k := by exact_mod_cast hjk
+  have : (0 : ℝ) < j := by exact_mod_cast hj
+  have := height_nonneg x
+  have : (0 : ℝ) < k := by linarith
+  unfold ballSize
+  gcongr
+
+/-- If `k ≤ 3 j`, the weight `(1 + j ρ(x, y))^{-γ}` is at most `3^γ (1 + k ρ(x, y))^{-γ}`. -/
+theorem inv_one_add_mul_ballDist_rpow_le {j k : ℕ} (hkj : k ≤ 3 * j) {γ : ℝ} (hγ : 0 ≤ γ)
+    (x y : Rn n) :
+    ((1 + j * ballDist x y) ^ γ)⁻¹ ≤ 3 ^ γ * ((1 + k * ballDist x y) ^ γ)⁻¹ := by
+  have hρ := (ballDist_mem_Icc x y).1
+  set s : ℝ := 1 + j * ballDist x y with hs
+  set t : ℝ := 1 + k * ballDist x y with ht
+  have hs0 : 0 < s := by positivity
+  have ht0 : 0 < t := by positivity
+  have hts : t ≤ 3 * s := by
+    have h1 : (k : ℝ) ≤ 3 * j := by exact_mod_cast hkj
+    have := mul_le_mul_of_nonneg_right h1 hρ
+    rw [ht, hs]
     linarith
-  have hP : P (insert x F) := by
-    refine ⟨by simpa [insert_subset_iff] using ⟨hx, hF.1⟩, ?_⟩
-    rw [Finset.coe_insert]
-    exact hF.2.insert fun b hb _ ↦ ⟨h b hb, hcomm x b ▸ h b hb⟩
-  have := hmax ⟨_, hP, rfl⟩ (by rw [Finset.card_insert_of_notMem hxF]; omega)
-  rw [Finset.card_insert_of_notMem hxF] at this
-  omega
+  have h : t ^ γ ≤ 3 ^ γ * s ^ γ := by
+    rw [← Real.mul_rpow (by norm_num) hs0.le]
+    exact Real.rpow_le_rpow ht0.le hts hγ
+  rw [← div_eq_mul_inv, inv_le_iff_one_le_mul₀ (Real.rpow_pos_of_pos hs0 γ), div_mul_eq_mul_div,
+    one_le_div (Real.rpow_pos_of_pos ht0 γ)]
+  exact h
 
 /-- In a localized space the sum of `(1 + k ρ(x, b))^{-γ}` over a `1 / k`-separated set is bounded:
 compare each term with an integral over a ball and use Lemma B. -/
@@ -151,12 +138,10 @@ theorem IsLocalized.exists_sum_le {S : Set (Rn n)} {ρ : Rn n → Rn n → ℝ} 
     rw [hw]
     field_simp
   have hdisj : (Λ : Set (Rn n)).PairwiseDisjoint B := by
-    intro b hb d hd hbd
-    refine disjoint_left.2 fun y hyb hyd ↦ (hsep hb hd hbd).not_gt ?_
-    have h1 := h.dist_triangle b (hΛ hb) y hyb.1 d (hΛ hd)
-    rw [h.dist_comm y hyb.1 d (hΛ hd)] at h1
-    have h2 : ε / 2 / k + ε / 2 / k = ε / k := by ring
-    linarith [hyb.2, hyd.2]
+    have e : ε / 2 / k = ε / k / 2 := by ring
+    refine (AnalysisToolkit.pairwiseDisjoint_dBall (d := ρ) (S := S) h.dist_comm h.dist_triangle hΛ
+      fun a ha b hb hab ↦ hsep ha hb hab).mono_on fun b _ y hy ↦ ?_
+    exact ⟨e ▸ hy.2, hy.1⟩
   have hsum : ∑ b ∈ Λ, ENNReal.ofReal ((1 + k * ρ x b) ^ γ)⁻¹ ≤ ENNReal.ofReal (D * CI) := by
     refine (Finset.sum_le_sum hterm).trans ?_
     rw [← Finset.mul_sum, ENNReal.ofReal_mul hD0.le,
@@ -179,46 +164,29 @@ private lemma sq_div_diag_le (ha : 0 ≤ a) {j k : ℕ} (hj1 : 1 ≤ j) (hjk : j
       ((1 + A)⁻¹ * ((1 + k * ballDist x₀ b) ^ γ)⁻¹) := by
   have hk1 : 1 ≤ k := hj1.trans hjk
   have hρ := (ballDist_mem_Icc x₀ b).1
-  set t : ℝ := 1 + k * ballDist x₀ b with ht
-  set s : ℝ := 1 + j * ballDist x₀ b with hs
+  set t : ℝ := 1 + k * ballDist x₀ b
+  set s : ℝ := 1 + j * ballDist x₀ b
   have ht0 : 0 < t := by positivity
   have hs0 : 0 < s := by positivity
-  have hts : t ≤ 3 * s := by
-    have h1 : (k : ℝ) ≤ 3 * j := by exact_mod_cast hkj
-    have := mul_le_mul_of_nonneg_right h1 hρ
-    rw [ht, hs]
-    linarith
-  have hAt : 1 + A ≤ t := by linarith
   have hVj := ballSize_pos (n := n) a hj1 x₀
   have hVjb := ballSize_pos (n := n) a hj1 b
-  have := ballSize_pos (n := n) a hk1 b
-  have hmono : ballSize n a j b ≤ ballSize n a k b := by
-    have hjk' : (j : ℝ) ≤ k := by exact_mod_cast hjk
-    have : (0 : ℝ) < j := by exact_mod_cast hj1
-    have h0 : 0 ≤ height b := Real.sqrt_nonneg _
-    unfold ballSize
-    gcongr
   have hsq : v ^ 2 ≤ Cl ^ 2 * (ballSize n a j x₀ * ballSize n a j b) / (s ^ γ) ^ 2 := by
     refine (sq_le_sq.2 (hdec.trans (le_abs_self _))).trans_eq ?_
     rw [div_pow, mul_pow, Real.sq_sqrt (mul_nonneg hVj.le hVjb.le)]
-  have hK' : ballSize n a j b ≤ Cd * β := hmono.trans ((inv_mul_le_iff₀ hCd).1 hdiag)
+  have hK' : ballSize n a j b ≤ Cd * β :=
+    (ballSize_mono ha hj1 hjk b).trans ((inv_mul_le_iff₀ hCd).1 hdiag)
   have := Real.rpow_pos_of_pos hs0 γ
   have := Real.rpow_pos_of_pos ht0 γ
   have hpow : ((s ^ γ) ^ 2)⁻¹ ≤ 3 ^ (2 * γ) * ((1 + A)⁻¹ * (t ^ γ)⁻¹) := by
-    have h1 : t ^ γ ≤ 3 ^ γ * s ^ γ := by
-      rw [← Real.mul_rpow (by norm_num) hs0.le]
-      exact Real.rpow_le_rpow ht0.le hts (by linarith)
-    have h2 : 1 + A ≤ t ^ γ := by
-      refine hAt.trans ?_
-      have := Real.rpow_le_rpow_of_exponent_le (show 1 ≤ t by linarith) hγ1
-      rwa [Real.rpow_one] at this
-    have h3 : (t ^ γ) * (1 + A) ≤ (3 ^ γ * s ^ γ) ^ 2 := by
-      rw [sq]
-      exact mul_le_mul h1 (h2.trans h1) (by positivity) (by positivity)
-    rw [mul_comm 2 γ, Real.rpow_mul (by norm_num), Real.rpow_two, ← mul_inv, ← div_eq_mul_inv,
-      inv_le_iff_one_le_mul₀ (by positivity), div_mul_eq_mul_div, one_le_div (by positivity),
-      mul_comm (1 + A), ← mul_pow]
-    exact h3
+    have h1 : (s ^ γ)⁻¹ ≤ 3 ^ γ * (t ^ γ)⁻¹ :=
+      inv_one_add_mul_ballDist_rpow_le hkj (by linarith) x₀ b
+    have h2 : (t ^ γ)⁻¹ ≤ (1 + A)⁻¹ :=
+      inv_anti₀ (by positivity) ((by linarith : 1 + A ≤ t).trans
+        (Real.self_le_rpow_of_one_le (by linarith) hγ1))
+    rw [mul_comm 2 γ, Real.rpow_mul (by norm_num), Real.rpow_two, ← inv_pow]
+    refine (pow_le_pow_left₀ (by positivity) h1 2).trans ?_
+    rw [mul_pow, sq (t ^ γ)⁻¹]
+    gcongr
   rw [div_le_iff₀ hβ]
   refine hsq.trans ?_
   rw [div_eq_mul_inv]
@@ -294,23 +262,6 @@ theorem exists_mem_distBall_of_sampling (hn : 1 ≤ n) (ha : 0 ≤ a)
   rw [← div_eq_mul_inv, one_le_div (by positivity)] at h1
   linarith [le_max_right 4 (E * S)]
 
-/-- Disjoint balls of radius `r` inside a ball of radius `R`: compare the volumes. -/
-private lemma card_mul_pow_le (F : Finset (Rn n)) {r R : ℝ} (hr : 0 < r) (hR : 0 < R)
-    (hsub : ∀ b ∈ F, ball b r ⊆ ball 0 R)
-    (hdisj : (F : Set (Rn n)).PairwiseDisjoint fun b ↦ ball b r) :
-    (F.card : ℝ) * r ^ n ≤ R ^ n := by
-  have hv : 0 < volume.real (ball (0 : Rn n) 1) :=
-    ENNReal.toReal_pos (measure_ball_pos volume _ one_pos).ne' measure_ball_lt_top.ne
-  have hball : ∀ (x : Rn n) (t : ℝ), 0 < t →
-      volume.real (ball x t) = t ^ n * volume.real (ball (0 : Rn n) 1) := fun x t ht ↦ by
-    rw [measureReal_def, Measure.addHaar_ball_of_pos volume x ht, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), finrank_euclideanSpace_fin, measureReal_def]
-  have h := measureReal_mono (μ := volume) (iUnion₂_subset hsub) measure_ball_lt_top.ne
-  rw [measureReal_biUnion_finset hdisj (fun _ _ ↦ measurableSet_ball)
-    (fun _ _ ↦ measure_ball_lt_top.ne), Finset.sum_congr rfl fun b _ ↦ hball b r hr,
-    Finset.sum_const, nsmul_eq_mul, hball 0 R hR, ← mul_assoc] at h
-  exact le_of_mul_le_mul_right h hv
-
 /-- A ball of radius `R` covered by balls of radius `r`: compare the volumes. -/
 lemma pow_le_card_mul_pow (F : Finset (Rn n)) {r R : ℝ} (hr : 0 < r) (hR : 0 < R)
     (hsub : closedBall (0 : Rn n) R ⊆ ⋃ b ∈ F, ball b r) :
@@ -340,9 +291,15 @@ private lemma pow_le_card_of_forall_exists_mem {G : Finset (Rn n)} {A M : ℝ} {
   set R : ℝ := (M - A) / k with hR
   have hR0 : 0 < R := div_pos (by linarith) hk0
   have hRM : R < M / k := div_lt_div_of_pos_right (by linarith) hk0
-  obtain ⟨F, hF, hFsep, hcov⟩ := exists_separated_cover (isCompact_closedBall (0 : Rn n) R)
-    Subset.rfl (ρ := fun x y ↦ dist x y) continuous_dist (fun x _ ↦ dist_self x)
-    (fun x y ↦ dist_comm x y) (δ := 2 * A / k) (by positivity)
+  -- a maximal `2 A / k`-separated set of the ball of radius `R`
+  obtain ⟨F, hF, hFsep, hcov⟩ := AnalysisToolkit.exists_subset_separated_cover (d := dist)
+    (Γ := closedBall (0 : Rn n) R) (δ := 2 * A / k) (fun x _ y _ ↦ dist_comm x y)
+    (fun x _ ↦ dist_self x) (by positivity)
+  have hFfin : F.Finite := by
+    have h := AnalysisToolkit.IsSeparatedFor.finite_inter ⟨2 * A / k, by positivity, hFsep⟩
+      (isCompact_closedBall (0 : Rn n) R).totallyBounded
+    rwa [inter_eq_left.2 hF] at h
+  lift F to Finset (Rn n) using hFfin
   have hvol : R ^ n ≤ F.card * (2 * A / k) ^ n :=
     pow_le_card_mul_pow F (by positivity) hR0 fun x hx ↦ by
       obtain ⟨b, hb, hxb⟩ := hcov x hx
@@ -363,7 +320,7 @@ private lemma pow_le_card_of_forall_exists_mem {G : Finset (Rn n)} {A M : ℝ} {
   have hcard : F.card ≤ G.card := by
     refine Finset.card_le_card_of_injOn f hfG fun z hz w hw hzw ↦ ?_
     by_contra hne
-    refine (hFsep hz hw hne).not_gt ?_
+    refine (hFsep z hz w hw hne).not_gt ?_
     have h1 := hf z hz
     have h2 := hf w hw
     rw [← hzw, dist_comm] at h2
@@ -386,28 +343,20 @@ private lemma card_le_of_separated {G : Finset (Rn n)} {δ M : ℝ} {k : ℕ} (h
     (hsep : (G : Set (Rn n)).Pairwise fun b c ↦ δ / k ≤ dist b c) :
     (G.card : ℝ) ≤ (4 / δ) ^ n * M ^ n := by
   have hM0 : 0 < M := hδ.trans_le hMδ
-  have hvol : (G.card : ℝ) * (δ / (2 * k)) ^ n ≤ (2 * M / k) ^ n := by
-    refine card_mul_pow_le G (by positivity) (by positivity) (fun b hb ↦ ?_) ?_
-    · have hbM := hG b hb
-      refine ball_subset_ball' ?_
-      have h1 : δ / (2 * k) ≤ M / k := by
-        rw [div_le_div_iff₀ (by positivity) hk0]
-        nlinarith
-      have h2 : M / k + M / k = 2 * M / k := by ring
-      rw [dist_zero_right]
-      linarith
-    · intro b hb c hc hbc
-      refine ball_disjoint_ball ?_
-      have e : δ / (2 * k) + δ / (2 * k) = δ / k := by ring
-      rw [e]
-      exact hsep hb hc hbc
-  have e : (2 * M / k) ^ n = (4 / δ) ^ n * M ^ n * (δ / (2 * k)) ^ n := by
-    rw [← mul_pow, ← mul_pow]
-    congr 1
-    field_simp
-    ring
-  rw [e] at hvol
-  exact le_of_mul_le_mul_right hvol (by positivity)
+  have h := AnalysisToolkit.encard_inter_ball_le (Γ := (G : Set (Rn n))) (div_pos hδ hk0)
+    (fun b hb c hc hbc ↦ hsep hb hc hbc) 0 (M / k)
+  have hGb : (G : Set (Rn n)) ∩ ball 0 (M / k) = G :=
+    inter_eq_left.2 fun b hb ↦ mem_ball_zero_iff.2 (hG b hb)
+  have e : 2 * (M / k) / (δ / k) + 1 = 2 * M / δ + 1 := by field_simp
+  rw [hGb, encard_coe_eq_coe_finsetCard, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast, e,
+    finrank_euclideanSpace_fin, ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
+  refine h.trans ?_
+  rw [← mul_pow]
+  refine pow_le_pow_left₀ (by positivity) ?_ n
+  have h1 : 1 ≤ M / δ := (one_le_div hδ).2 hMδ
+  have e1 : 4 / δ * M = 4 * (M / δ) := by ring
+  have e2 : 2 * M / δ = 2 * (M / δ) := by ring
+  linarith
 
 /-- **Proposition 10.** -/
 theorem IsSampling.exists_ncard_bounds (hn : 1 ≤ n) (ha : 0 ≤ a)

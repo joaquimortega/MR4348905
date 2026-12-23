@@ -7,7 +7,7 @@ module
 
 public import PolyInterp.Density.Ball
 import PolyInterp.Orthogonal.Sampling
-import PolyInterp.Hilbert.Density
+import AnalysisToolkit.Sequences.Separated
 
 /-!
 # Sparse sequences are interpolating, and a counterexample
@@ -234,27 +234,6 @@ private lemma abs_integral_locKernel_mul_le {φ : ℝ → ℝ} {j : ℕ} (hj : 1
   rw [hW]
   ring
 
-/-- With `j = ⌊k / 2⌋` the weight `(1 + j ρ)^{-γ}` is bounded by `3^γ (1 + k ρ)^{-γ}`. -/
-private lemma inv_rpow_le_of_le_three_mul {j k : ℕ} (hkj : k ≤ 3 * j) {γ : ℝ} (hγ : 0 ≤ γ)
-    (x y : Rn n) :
-    ((1 + j * ballDist x y) ^ γ)⁻¹ ≤ 3 ^ γ * ((1 + k * ballDist x y) ^ γ)⁻¹ := by
-  have hρ := (ballDist_mem_Icc x y).1
-  set s : ℝ := 1 + j * ballDist x y with hs
-  set t : ℝ := 1 + k * ballDist x y with ht
-  have hs0 : 0 < s := by positivity
-  have ht0 : 0 < t := by positivity
-  have hts : t ≤ 3 * s := by
-    have h1 : (k : ℝ) ≤ 3 * j := by exact_mod_cast hkj
-    have := mul_le_mul_of_nonneg_right h1 hρ
-    rw [ht, hs]
-    linarith
-  have h : t ^ γ ≤ 3 ^ γ * s ^ γ := by
-    rw [← Real.mul_rpow (by norm_num) hs0.le]
-    exact Real.rpow_le_rpow ht0.le hts hγ
-  rw [← div_eq_mul_inv, inv_le_iff_one_le_mul₀ (Real.rpow_pos_of_pos hs0 γ), div_mul_eq_mul_div,
-    one_le_div (Real.rpow_pos_of_pos ht0 γ)]
-  exact h
-
 /-- The product of the sizes of degree `j` is controlled by the kernels of degree `k`. -/
 private lemma sqrt_ballSize_mul_le {j : ℕ} (hj : 1 ≤ j) {Cd Kx Ky : ℝ} (hCd : 0 ≤ Cd)
     (hKx : 0 ≤ Kx) (hKy : 0 ≤ Ky) {x y : Rn n} (hx : ballSize n a j x ≤ Cd * Kx)
@@ -272,14 +251,8 @@ private lemma exists_ballSize_le_diag (hn : 1 ≤ n) (ha : 0 ≤ a)
       ballSize n a j x ≤ Cd * K k x x := by
   obtain ⟨Cd, hCd, hdiag⟩ := exists_diag_bounds_ball hn ha hK
   refine ⟨Cd, hCd, fun j k hj hjk x hx ↦ ?_⟩
-  have hj0 : (0 : ℝ) < j := by exact_mod_cast hj
-  have hjk' : (j : ℝ) ≤ k := by exact_mod_cast hjk
-  have h0 : 0 ≤ height x := Real.sqrt_nonneg _
-  have hk0 : (0 : ℝ) < k := hj0.trans_le hjk'
-  have hmono : ballSize n a j x ≤ ballSize n a k x := by
-    unfold ballSize
-    gcongr
-  exact hmono.trans ((inv_mul_le_iff₀ hCd).1 (hdiag k (hj.trans hjk) x hx).1)
+  exact (ballSize_mono ha hj hjk x).trans
+    ((inv_mul_le_iff₀ hCd).1 (hdiag k (hj.trans hjk) x hx).1)
 
 /-- The matrix `L_j(c, b) / √(K_k(b, b) K_k(c, c))`, `j = ⌊k / 2⌋`, of points with large separation
 has a dominant diagonal. -/
@@ -355,7 +328,7 @@ private lemma exists_dominant_of_separated (hn : 1 ≤ n) (ha : 0 ≤ a)
       refine inv_anti₀ (mul_pos (by positivity) (Real.rpow_pos_of_pos ht0 _)) ?_
       refine (mul_le_mul_of_nonneg_right hAt (Real.rpow_nonneg ht0.le _)).trans_eq ?_
       rw [Real.rpow_sub_one ht0.ne', mul_div_cancel₀ _ ht0.ne']
-    have h3 := (inv_rpow_le_of_le_three_mul (by omega : k ≤ 3 * j) hγpos.le b c).trans
+    have h3 := (inv_one_add_mul_ballDist_rpow_le (by omega : k ≤ 3 * j) hγpos.le b c).trans
       (mul_le_mul_of_nonneg_left h2 (by positivity))
     refine h1.trans ((mul_le_mul_of_nonneg_left h3 (by positivity)).trans_eq ?_)
     rw [hE]
@@ -406,7 +379,7 @@ private lemma exists_gram_row_le (hn : 1 ≤ n) (ha : 0 ≤ a)
     have hρ := (ballDist_mem_Icc b c).1
     have h2 := sqrt_ballSize_mul_le (a := a) hj1 hCs.le (hKpos b).le (hKpos c).le
       (hsize j k hj1 (by omega) b hb) (hsize j k hj1 (by omega) c hc)
-    have h3 := inv_rpow_le_of_le_three_mul (by omega : k ≤ 3 * j) hγpos.le b c
+    have h3 := inv_one_add_mul_ballDist_rpow_le (by omega : k ≤ 3 * j) hγpos.le b c
     simp only [div_mul_div_comm]
     rw [integral_div, abs_div, abs_of_pos (mul_pos (hsq _) (hsq _)),
       div_le_iff₀ (mul_pos (hsq _) (hsq _))]
@@ -547,6 +520,22 @@ theorem exists_isInterpolating_of_separated (hn : 1 ≤ n) (ha : 0 ≤ a)
       (le_max_left _ _) (integral_nonneg fun x ↦ sq_nonneg _))) c
   exact h3.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) h0)
 
+/-- A set of points of the closed ball with a positive separation is finite. -/
+private lemma finite_of_separated_ballDist (hn : 1 ≤ n) {Γ : Set (Rn n)} (hΓ : Γ ⊆ closedBall 0 1)
+    {A : ℝ} (hA : 0 < A) {k : ℕ} (hk : 1 ≤ k) (hsep : Γ.Pairwise fun b c ↦ A / k ≤ ballDist b c) :
+    Γ.Finite := by
+  obtain ⟨N, hN⟩ := (isLocalized_ball (n := n) hn le_rfl).exists_card_le hA (4 * k)
+  by_contra hinf
+  obtain ⟨F, hF, hFc⟩ := Set.Infinite.exists_subset_card_eq hinf (N + 1)
+  have hk0 : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  have hsub : (F : Set (Rn n)) ⊆ distBall ballDist (closedBall 0 1) 0 (4 * k / k) := by
+    refine fun b hb ↦ ⟨hΓ (hF hb), ?_⟩
+    rw [mul_div_cancel_right₀ _ hk0]
+    exact (ballDist_mem_Icc 0 b).2.trans_lt Real.pi_lt_four
+  have h := hN k hk F (hsep.mono hF) 0 (mem_closedBall_self zero_le_one)
+  rw [inter_eq_left.2 hsub, ncard_coe_finset] at h
+  omega
+
 /-- **The Remark after Theorem 8 fails for interpolating sequences and open sets.** -/
 theorem exists_isOpen_lt_limsup (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a) K) :
     ∃ (Λ : ℕ → Finset (Rn n)) (U : Set (Rn n)), (∀ k, (Λ k : Set (Rn n)) ⊆ ball 0 1) ∧
@@ -566,10 +555,13 @@ theorem exists_isOpen_lt_limsup (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · exact ⟨∅, by simp, fun h ↦ absurd h (by omega)⟩
     have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-    obtain ⟨F, hF, hsep, hcov⟩ := exists_separated_cover (isCompact_closedBall (0 : Rn n) 1)
-      ball_subset_closedBall continuous_ballDist (fun x hx ↦ ballDist_self hx) ballDist_comm
-      (div_pos hA hk0)
-    exact ⟨F, hF, fun _ ↦ ⟨hsep, hcov⟩⟩
+    obtain ⟨F, hF, hsep, hcov⟩ := AnalysisToolkit.exists_subset_separated_cover (d := ballDist)
+      (Γ := ball (0 : Rn n) 1) (δ := A / k) (fun x _ y _ ↦ ballDist_comm x y)
+      (fun x hx ↦ ballDist_self (ball_subset_closedBall hx)) (div_pos hA hk0)
+    have hFfin : F.Finite := finite_of_separated_ballDist hn (hF.trans ball_subset_closedBall) hA hk
+      fun b hb c hc hbc ↦ hsep b hb c hc hbc
+    lift F to Finset (Rn n) using hFfin
+    exact ⟨F, hF, fun _ ↦ ⟨fun b hb c hc hbc ↦ hsep b hb c hc hbc, hcov⟩⟩
   choose Λ hΛ hΛ' using hmax
   -- they have at least `c dim P_k` points
   obtain ⟨Cd, hCd, hdim⟩ := exists_dimPoly_bounds n

@@ -8,7 +8,6 @@ module
 public import PolyInterp.Orthogonal.Sampling
 public import PolyInterp.Ball.Universality
 public import PolyInterp.Fuglede.Orthogonal
-import PolyInterp.Hilbert.Density
 
 /-!
 # Orthogonal bases of reproducing kernels

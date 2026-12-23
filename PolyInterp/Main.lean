@@ -9,6 +9,7 @@ public import PolyInterp.Orthogonal.Basis
 public import PolyInterp.Examples.Line
 public import PolyInterp.Examples.Sparse
 public import PolyInterp.Domain.Riemannian
+import PolyInterp.Ball.KernelBounds
 
 /-!
 # The theorems of the paper
@@ -88,9 +89,9 @@ private lemma ballSize_min_bounds (ha : 0 ≤ a) {k : ℕ} (hk : 1 ≤ k) {x : R
   set M := max d e with hM
   have hM0 : 0 < M := lt_max_of_lt_left hd0
   have hsq : height x ^ 2 = d * (1 + ‖x‖) := by
-    rw [height, Real.sq_sqrt (by nlinarith [norm_nonneg x]), hd]
+    rw [height_sq (mem_closedBall_zero_iff.2 hx.le), hd]
     ring
-  have hh : 0 ≤ height x := Real.sqrt_nonneg _
+  have hh := height_nonneg x
   have hdh : d ≤ height x ^ 2 := by nlinarith [norm_nonneg x]
   have hhd : height x ^ 2 ≤ 2 * d := by nlinarith [norm_nonneg x]
   set w := (height x + 1 / k) ^ 2
@@ -125,9 +126,8 @@ private lemma ballSize_min_bounds (ha : 0 ≤ a) {k : ℕ} (hk : 1 ≤ k) {x : R
 /-- On the sphere `ballSize` is `k^{n + 2a}`. -/
 private lemma ballSize_sphere {k : ℕ} (hk : 1 ≤ k) {x : Rn n} (hx : ‖x‖ = 1) :
     ballSize n a k x = (k : ℝ) ^ (n + 2 * a) := by
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
-  rw [ballSize, height, hx, one_pow, sub_self, Real.sqrt_zero, zero_add, one_div,
-    Real.inv_rpow hk0.le, div_inv_eq_mul, Real.rpow_add hk0, Real.rpow_natCast]
+  rw [ballSize_eq a hk, height, hx, one_pow, sub_self, Real.sqrt_zero, mul_zero, add_zero,
+    Real.one_rpow, div_one]
 
 /-- `V^{α - 1}` is bounded by `C / K^{1 - α}` if `V` and `K` are comparable. -/
 private lemma rpow_sub_one_le {C V K α : ℝ} (hC : 0 < C) (hV : 0 < V) (h1 : C⁻¹ * V ≤ K)
@@ -144,19 +144,6 @@ private lemma rpow_sub_one_le {C V K α : ℝ} (hC : 0 < C) (hV : 0 < V) (h1 : C
       _ = V ^ (1 - α) * C ^ (α - 1) := by
           rw [Real.mul_rpow (by positivity) hV.le, Real.inv_rpow hC.le, ← Real.rpow_neg hC.le,
             neg_sub, mul_comm]
-
-/-- The diagonal of a zonal kernel is continuous. -/
-private lemma continuous_zonalKer_diag (a : ℝ) (g : Polynomial ℝ) :
-    Continuous fun y : Rn n ↦ zonalKer a g y y := by
-  have hd : Continuous fun y : Rn n ↦ (y, y) := continuous_id.prodMk continuous_id
-  have h := (continuous_zonalKer (n := n) a g).comp hd
-  simpa only [Function.comp_def] using h
-
-/-- Spheres, and so the boundaries of the balls, have Lebesgue measure zero. -/
-private lemma volume_frontier_ball (hn : 1 ≤ n) (x : Rn n) (r : ℝ) :
-    volume (frontier (ball x r)) = 0 := by
-  have : NeZero n := ⟨by omega⟩
-  exact measure_mono_null frontier_ball_subset_sphere (Measure.addHaar_sphere volume x r)
 
 /-- A limit of the Bergman measures of a convex domain does not charge the sets of Lebesgue measure
 zero. -/
@@ -294,11 +281,10 @@ theorem lemmaB (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a
   have hint := hint k hk x hx
   rw [hres] at hint
   have hKc : Continuous fun y ↦ K k y y := by
-    have e : (fun y ↦ K k y y) = fun y ↦ (ballMass n a)⁻¹ *
-        zonalKer a (zonalSum (ballParam n a) (fun _ ↦ 1) k) y y :=
-      funext fun y ↦ (hK k).eq_zonalKer hn ha y y
-    rw [e]
-    exact continuous_const.mul (continuous_zonalKer_diag a _)
+    obtain ⟨e, he⟩ := ((isAdmissible_ballMeasure hn ha).isL2Space k).exists_isONB
+    simp only [(hK k).eq_sum he]
+    exact continuous_finsetSum _ fun i _ ↦
+      (continuous_of_mem_polySpace (he.mem i)).mul (continuous_of_mem_polySpace (he.mem i))
   have hρc : Continuous fun y : Rn n ↦ ballDist x y := by
     unfold ballDist
     fun_prop
@@ -383,7 +369,8 @@ theorem theorem1 (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) (hBBN : BermanBo
   have := hμeq.isProbabilityMeasure
   have hlim := bergmanConvergence_of_bbn hn hΩ hBBN hK hμeq
   have h := (hΛ.limsupLE_convex hn hΩ hK hΛΩ hlim).measure_le_of_frontier
-    (measure_eq_zero_of_bergmanConvergence hn hΩ hK hlim (volume_frontier_ball hn x r))
+    (measure_eq_zero_of_bergmanConvergence hn hΩ hK hlim
+      ((convex_ball x r).addHaar_frontier volume))
   simpa only [countingMeasure_apply] using h
 
 /-- **Theorem 1** without results of the literature: `μeq` is any limit of the Bergman measures,
@@ -450,7 +437,7 @@ theorem theorem8 (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n
   have := isProbabilityMeasure_ballEquilibrium hn
   have h := (hi.limsupLE_ball hn ha hK hΛB).measure_le_of_frontier
     ((ballEquilibrium_absolutelyContinuous n).trans Measure.absolutelyContinuous_restrict
-      (volume_frontier_ball hn x r))
+      ((convex_ball x r).addHaar_frontier volume))
   simpa only [countingMeasure_apply] using h
 
 /-- The Remark after Theorem 8, for the balls of the anisotropic distance. -/
@@ -490,7 +477,7 @@ theorem tendsto_of_isSampling_of_isInterpolating (hn : 1 ≤ n) (ha : 0 ≤ a)
     Tendsto (fun k ↦ (((Λ k : Set (Rn n)) ∩ ball x r).ncard : ℝ≥0∞) / dimPoly n k) atTop
       (𝓝 (ballEquilibrium n (ball x r))) := by
   exact tendsto_of_le_liminf_of_limsup_le (theorem8_sampling hn ha hK hs isOpen_ball)
-    (theorem8_interpolating hn ha hK hi (volume_frontier_ball hn x r))
+    (theorem8_interpolating hn ha hK hi ((convex_ball x r).addHaar_frontier volume))
 
 /-! ## Orthogonal bases -/
 
