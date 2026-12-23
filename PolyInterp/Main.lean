@@ -410,7 +410,7 @@ theorem theoremC (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) (hBBN : BermanBo
   simpa only [countingMeasure_apply] using h
 
 /-- **Theorem C** without results of the literature: `μeq` is any limit of the Bergman measures. -/
-theorem theoremC_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
+theorem theoremC_of_bergmanConvergence (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)} [IsProbabilityMeasure μeq]
     (hlim : BergmanConvergence (volume.restrict Ω) K μeq) (hΛ : IsSampling (volume.restrict Ω) K Λ)
     {U : Set (Rn n)} (hU : IsOpen U) :
