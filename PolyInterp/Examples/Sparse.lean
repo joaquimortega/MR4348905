@@ -124,31 +124,6 @@ private lemma exists_solution_of_dominant {ι : Type*} [Fintype ι] [DecidableEq
     rwa [← mul_assoc, e, one_mul] at h5
   exact h3
 
-/-- The sizes of two degrees `j ≤ k ≤ 3 j` are comparable. -/
-private lemma ballSize_le_rpow_mul_three (ha : 0 ≤ a) {j k : ℕ} (hj : 1 ≤ j) (hjk : j ≤ k)
-    (hkj : k ≤ 3 * j) (x : Rn n) :
-    ballSize n a k x ≤ 3 ^ ((n : ℝ) + 2 * a) * ballSize n a j x := by
-  have hj0 : (0 : ℝ) < j := by exact_mod_cast hj
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hj.trans hjk
-  have hr : (k : ℝ) ≤ 3 * j := by exact_mod_cast hkj
-  have h0 : 0 ≤ height x := Real.sqrt_nonneg _
-  have hden : height x + 1 / j ≤ 3 * (height x + 1 / k) := by
-    have h1 : (1 : ℝ) / j ≤ 3 * (1 / k) := by
-      rw [mul_one_div, div_le_div_iff₀ hj0 hk0, one_mul]
-      exact hr
-    linarith
-  have hnum : (k : ℝ) ^ n ≤ 3 ^ n * (j : ℝ) ^ n := by
-    rw [← mul_pow]
-    exact pow_le_pow_left₀ hk0.le hr n
-  have hpow : (height x + 1 / j) ^ (2 * a) ≤ 3 ^ (2 * a) * (height x + 1 / k) ^ (2 * a) := by
-    rw [← Real.mul_rpow (by norm_num) (by positivity)]
-    exact Real.rpow_le_rpow (by positivity) hden (by positivity)
-  rw [ballSize, ballSize, Real.rpow_add three_pos, Real.rpow_natCast, mul_div_assoc',
-    div_le_div_iff₀ (by positivity) (by positivity)]
-  calc (k : ℝ) ^ n * (height x + 1 / j) ^ (2 * a)
-      ≤ (3 ^ n * (j : ℝ) ^ n) * (3 ^ (2 * a) * (height x + 1 / k) ^ (2 * a)) := by gcongr
-    _ = 3 ^ n * 3 ^ (2 * a) * (j : ℝ) ^ n * (height x + 1 / k) ^ (2 * a) := by ring
-
 /-- The inner product of two kernels of Petrushev and Xu decays away from the diagonal: the decay
 of each of them and Lemma B. -/
 private lemma abs_integral_locKernel_mul_le {φ : ℝ → ℝ} {j : ℕ} (hj : 1 ≤ j)
@@ -217,10 +192,7 @@ private lemma abs_integral_locKernel_mul_le {φ : ℝ → ℝ} {j : ℕ} (hj : 1
       linear_combination C ^ 2 * h
     rw [e, hW, Real.rpow_one, div_mul_div_comm]
     exact div_le_div_of_nonneg_left (by positivity) (mul_pos hsγ htγ) hpow
-  have hres : (ballMeasure n a).restrict (closedBall 0 1) = ballMeasure n a :=
-    Measure.restrict_eq_self_of_ae_mem
-      ((ae_mem_ball_ballMeasure n a).mono fun _ h ↦ ball_subset_closedBall h)
-  rw [hres, sub_self, Real.rpow_zero, mul_one] at hI
+  rw [restrict_closedBall_ballMeasure, sub_self, Real.rpow_zero, mul_one] at hI
   have h : ‖∫ y, locKernel a φ j b y * locKernel a φ j c y ∂ballMeasure n a‖ ≤ W * CI := by
     rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg hW0 hCI), ofReal_norm]
     refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
@@ -290,7 +262,8 @@ private lemma exists_dominant_of_separated (hn : 1 ≤ n) (ha : 0 ≤ a)
   · have h1 := (hnear j hj1 b hb b hb (by rw [ballDist_self hb]; positivity)).1
     have h2 : K k b b ≤ Cd * (r * ballSize n a j b) :=
       (hdiag k (by omega) b hb).2.trans (mul_le_mul_of_nonneg_left
-        (ballSize_le_rpow_mul_three ha hj1 (by omega) (by omega) _) hCd.le)
+        (ballSize_le_rpow_mul ha hj1 (by omega)
+          (by exact_mod_cast (by omega : k ≤ 3 * j)) _) hCd.le)
     rw [Real.mul_self_sqrt (hKpos _).le, le_div_iff₀ (hKpos _), hc₀]
     refine le_trans ?_ h1
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity), mul_assoc Cn'⁻¹]

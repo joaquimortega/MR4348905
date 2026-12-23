@@ -9,7 +9,6 @@ public import PolyInterp.Orthogonal.Basis
 public import PolyInterp.Examples.Line
 public import PolyInterp.Examples.Sparse
 public import PolyInterp.Domain.Riemannian
-import PolyInterp.Ball.KernelBounds
 
 /-!
 # The theorems of the paper
@@ -276,11 +275,8 @@ theorem lemmaB (hn : 1 ≤ n) (ha : 0 ≤ a) (hK : IsPolyKernel (ballMeasure n a
   refine ⟨γ₀, hγ₀, fun γ hγ ↦ ?_⟩
   obtain ⟨C, hC, hint⟩ := h γ hγ
   refine ⟨C₁ ^ α * (C * C₁ ^ |1 - α|), by positivity, fun k hk x hx ↦ ?_⟩
-  have hres : (ballMeasure n a).restrict (closedBall 0 1) = ballMeasure n a :=
-    Measure.restrict_eq_self_of_ae_mem
-      ((ae_mem_ball_ballMeasure n a).mono fun y hy ↦ ball_subset_closedBall hy)
   have hint := hint k hk x hx
-  rw [hres] at hint
+  rw [restrict_closedBall_ballMeasure] at hint
   have hKc : Continuous fun y ↦ K k y y := by
     obtain ⟨e, he⟩ := ((isAdmissible_ballMeasure hn ha).isL2Space k).exists_isONB
     simp only [(hK k).eq_sum he]

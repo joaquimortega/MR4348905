@@ -351,19 +351,6 @@ theorem exists_abs_scaledKernel_sub_le (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomai
           (inv_nonneg.2 (Real.rpow_nonneg ht.le _)) (by positivity)
     _ = _ := by ring_nf
 
-/-- A product of polynomials of degree at most `d`. -/
-private lemma prod_mem_polySpace {ι : Type*} (s : Finset ι) (f : ι → Rn n → ℝ) (d : ℕ)
-    (h : ∀ i ∈ s, f i ∈ polySpace n d) :
-    (fun y ↦ ∏ i ∈ s, f i y) ∈ polySpace n (s.card * d) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using const_mem_polySpace (n := n) 1 0
-  | insert a s ha ih =>
-    have := mul_mem_polySpace (h a (Finset.mem_insert_self a s))
-      (ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi))
-    simp only [Finset.prod_insert ha, Finset.card_insert_of_notMem ha]
-    rwa [add_mul, one_mul, add_comm]
-
 /-- Integrals over `ℝ¹` are integrals over the line. -/
 private lemma integral_single_one (G : Rn 1 → ℝ) :
     ∫ u : ℝ, G (EuclideanSpace.single 0 u) = ∫ w, G w := by

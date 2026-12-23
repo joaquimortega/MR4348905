@@ -216,9 +216,9 @@ def BergmanConvergence (μ : Measure (Rn n)) (K : ℕ → Rn n → Rn n → ℝ)
 /-- **Theorem of Berman, Boucksom and Witt Nyström** (Acta Math. 207 (2011), 1–27) for Lebesgue
 measure on the domain `Ω`: if the measure has the Bernstein–Markov property (the first hypothesis),
 the measures `(dim P_k)⁻¹ β_k(x) dV(x)` converge to the equilibrium measure. This is the only result
-of the literature that is used and is not proved here; it is a hypothesis of the theorems on
-general convex domains that mention the equilibrium measure. The Bernstein–Markov property of the
-convex domains is proved. -/
+of the literature that is used and is not proved here; it is a hypothesis of `theorem1`,
+`theoremC` and `eq_ballEquilibrium`. The Bernstein–Markov property of the convex domains is
+proved. -/
 def BermanBoucksomWittNystrom (Ω : Set (Rn n)) : Prop :=
   ∀ (K : ℕ → Rn n → Rn n → ℝ) (μeq : Measure (Rn n)),
     (∃ C N : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p ∈ polySpace n k, ∀ x ∈ Ω,

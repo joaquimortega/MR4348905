@@ -157,7 +157,7 @@ private lemma integral_inner_pow_ball (hn : 1 ≤ n) {u : Rn n} (hu : ‖u‖ = 
   have h := hQ (Polynomial.X ^ (2 * i))
   rw [hker, hQ', hmass, hα] at h
   simp only [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one, mul_one] at h
-  have hJ := (real_univ_jacobiMeasure_pos hα1).ne'
+  have hJ := (jacobiMeasure_real_univ_pos hα1 hα1).ne'
   have hV : volume.real (closedBall (0 : Rn n) 1) ≠ 0 :=
     (ENNReal.toReal_pos (measure_closedBall_pos volume 0 one_pos).ne'
       measure_closedBall_lt_top.ne).ne'

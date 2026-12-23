@@ -130,11 +130,8 @@ private lemma exists_integral_dist_sq_mul_locKernel_le (hn : 1 ≤ n) (ha : 0 �
     rw [← ENNReal.ofReal_le_ofReal_iff (mul_nonneg hM0 hCI.le),
       ofReal_integral_eq_lintegral_ofReal (hμ.integrable hcont) (Eventually.of_forall h0),
       ENNReal.ofReal_mul hM0]
-    have hres : (ballMeasure n a).restrict (closedBall 0 1) = ballMeasure n a :=
-      Measure.restrict_eq_self_of_ae_mem
-        ((ae_mem_ball_ballMeasure n a).mono fun _ h ↦ ball_subset_closedBall h)
     have hB := hI' j hj x₀ hx
-    rw [hres] at hB
+    rw [restrict_closedBall_ballMeasure] at hB
     simp only [Real.rpow_one, sub_self, Real.rpow_zero, mul_one] at hB
     refine le_trans ?_ (mul_le_mul_right hB _)
     rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

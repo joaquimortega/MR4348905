@@ -68,12 +68,6 @@ theorem neg_half_le_ballParam (hn : 1 ≤ n) (ha : 0 ≤ a) : -1 / 2 ≤ ballPar
   unfold ballParam
   linarith
 
-/-- The total mass of a Jacobi measure with parameters larger than `-1` is positive. -/
-theorem jacobiMeasure_real_univ_pos {α β : ℝ} (hα : -1 < α) (hβ : -1 < β) :
-    0 < (jacobiMeasure α β).real univ := by
-  rw [jacobiMeasure_real_univ hα hβ]
-  exact mul_pos (by positivity) (ProbabilityTheory.beta_pos (by linarith) (by linarith))
-
 /-- The probability measure `τ_a` on `[-1, 1]`. -/
 def latMeasure (a : ℝ) : Measure ℝ :=
   if a = 0 then (2 : ℝ≥0∞)⁻¹ • (Measure.dirac 1 + Measure.dirac (-1))

@@ -25,8 +25,8 @@ comparable to `β_k(μ_a, x)` (Proposition 4). See `blueprint/C_ball.md`.
 * In (2.5) the derivative is estimated with the exponent `m + 1` (the paper's argument gives
   `m - 1 / 2`), and `1 + k² (1 - ξ) ≥ (1 + k² (1 - t_y)) / 4` for `ξ` between `t_x` and `t_y`.
 * NOTEBOOK: in Theorem A the paper defines `L_k = ∑ â(j / k) P_j` with the projections for `μ_a`,
-  but (2.3) has the factor `1 / μ_a(𝔹)`; both hold only if `P_j` is taken for the normalized
-  measure, as in `locKernel`.
+  but (2.3) has the factor `1 / μ_a(𝔹)`; `locKernel` keeps this factor, so it is `μ_a(𝔹) L_k`
+  (see `NOTEBOOK.md`, item 7).
 -/
 
 open MeasureTheory Metric Set Filter Topology

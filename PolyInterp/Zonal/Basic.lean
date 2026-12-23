@@ -249,11 +249,11 @@ lemma integral_zonal_sq_pos (hα : -1 / 2 ≤ α) (j : ℕ) :
   exact mul_pos (pow_pos (inv_pos.2 (eval_one_jacobi_pos hα' j)) 2)
     (jacobiNormSq_pos hα' hα' j)
 
-/-- The total mass of the weight `(1 - t²)^α` is positive. -/
-lemma real_univ_jacobiMeasure_pos (hα : -1 < α) : 0 < (jacobiMeasure α α).real univ := by
-  rw [jacobiMeasure_real_univ hα hα]
-  have := ProbabilityTheory.beta_pos (show 0 < α + 1 by linarith) (show 0 < α + 1 by linarith)
-  positivity
+/-- The total mass of a Jacobi measure with parameters larger than `-1` is positive. -/
+theorem jacobiMeasure_real_univ_pos {α β : ℝ} (hα : -1 < α) (hβ : -1 < β) :
+    0 < (jacobiMeasure α β).real univ := by
+  rw [jacobiMeasure_real_univ hα hβ]
+  exact mul_pos (by positivity) (ProbabilityTheory.beta_pos (by linarith) (by linarith))
 
 /-- `m_j` times the square of the norm of `R_j` is the total mass of the weight. -/
 private lemma zonalDim_mul_integral_sq (hα : -1 / 2 ≤ α) (j : ℕ) :
@@ -285,7 +285,7 @@ theorem zonalDim_zero (hα : -1 / 2 ≤ α) : zonalDim α 0 = 1 := by
     simp [zonal_zero]
   rw [h0] at h
   exact (mul_left_eq_self₀.1 h).resolve_right
-    (real_univ_jacobiMeasure_pos (by linarith : -1 < α)).ne'
+    (jacobiMeasure_real_univ_pos (by linarith : -1 < α) (by linarith)).ne'
 
 /-- `m_1 = 2 α + 3`. -/
 theorem zonalDim_one (hα : -1 / 2 ≤ α) : zonalDim α 1 = 2 * α + 3 := by
@@ -334,7 +334,8 @@ theorem zonalDim_succ (hα : -1 / 2 ≤ α) (j : ℕ) :
 
 /-- The numbers `m_j` are positive. -/
 theorem zonalDim_pos (hα : -1 / 2 ≤ α) (j : ℕ) : 0 < zonalDim α j := by
-  exact div_pos (real_univ_jacobiMeasure_pos (by linarith)) (integral_zonal_sq_pos hα j)
+  exact div_pos (jacobiMeasure_real_univ_pos (by linarith) (by linarith))
+    (integral_zonal_sq_pos hα j)
 
 /-- The explicit formula `m_j = (2j + s) (s)_j / (s j!)`, `s = 2α + 1 > 0`. -/
 private lemma zonalDim_eq (hα : -1 / 2 < α) (j : ℕ) :

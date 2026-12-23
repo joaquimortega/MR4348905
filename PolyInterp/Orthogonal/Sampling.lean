@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import PolyInterp.Ball.Volume
-import PolyInterp.Ball.KernelBounds
 import AnalysisToolkit.Sequences.Separated
 
 /-!
