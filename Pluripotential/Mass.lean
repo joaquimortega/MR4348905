@@ -13,8 +13,17 @@ import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 /-!
 # Total mass and weak continuity of the Monge–Ampère density
 
-The Monge–Ampère mass of a smooth plurisubharmonic function of logarithmic growth is at most `1`,
-and the Monge–Ampère density depends continuously on the function, for the uniform convergence.
+* The Monge–Ampère mass of a smooth plurisubharmonic function `u ≤ L log (1 + ‖z‖²) + C` is at
+  most `Lⁿ` (`IsSmoothPsh.integral_maDensity_le`), and for `|u - log (1 + ‖z‖²)| ≤ C` all the mass
+  `1` up to `η` is in a ball whose radius depends only on `C` and `η`
+  (`exists_le_setIntegral_maDensity`). Both follow by gluing `u` with a multiple of the logarithmic
+  weight (`exists_glue`, a regularized maximum) and using that two functions equal outside a ball
+  have the same mass in the ball.
+* The integral of a test function against the Monge–Ampère density is Lipschitz in the potential,
+  for the uniform distance on the support of the test function
+  (`exists_abs_integral_maDensity_sub_le`). The difference of the determinants is written as an
+  integral along the segment between the potentials, and the adjugate is bounded with the
+  determinant of the potential plus the logarithmic weight (`trace_adjugate_mul_le_det_add`).
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -199,15 +208,18 @@ theorem setIntegral_maDensity_eq_of_eqOn {u v : Cn n → ℝ} (hu : IsSmoothPsh 
   simp only [RCLike.re_eq_complex_re] at e1 e2
   rw [e1, e2, h0]
 
+/-- The Monge–Ampère density of a smooth plurisubharmonic function is integrable on balls. -/
 private lemma integrableOn_maDensity {u : Cn n → ℝ} (hu : IsSmoothPsh u) (R : ℝ) :
     IntegrableOn (maDensity u) (ball (0 : Cn n) R) :=
   (hu.continuous_maDensity.continuousOn.integrableOn_compact
     (isCompact_closedBall (0 : Cn n) R)).mono_set ball_subset_closedBall
 
+/-- The Monge–Ampère density at a point depends only on the germ of the function. -/
 private lemma maDensity_congr {u v : Cn n → ℝ} {z : Cn n} (h : u =ᶠ[𝓝 z] v) :
     maDensity u z = maDensity v z := by
   rw [maDensity, maDensity, complexHessian_congr h]
 
+/-- Functions that agree on the closed ball have the same mass in the open ball. -/
 private lemma setIntegral_maDensity_congr {u v : Cn n → ℝ} {R : ℝ}
     (h : ∀ z ∈ closedBall (0 : Cn n) R, u z = v z) :
     ∫ z in ball (0 : Cn n) R, maDensity u z = ∫ z in ball (0 : Cn n) R, maDensity v z := by
@@ -215,11 +227,13 @@ private lemma setIntegral_maDensity_congr {u v : Cn n → ℝ} {R : ℝ}
   filter_upwards [isOpen_ball.mem_nhds hz] with y hy
   exact h y (ball_subset_closedBall hy)
 
+/-- `a log (1 + ‖z‖²) + b` is smooth and plurisubharmonic for `a ≥ 0`. -/
 private lemma isSmoothPsh_const_mul_logWeight_add {a : ℝ} (ha : 0 ≤ a) (b : ℝ) :
     IsSmoothPsh fun z : Cn n ↦ a * logWeight z + b := by
   have h := (isSmoothPsh_logWeight (n := n)).combo isSmoothPsh_logWeight ha le_rfl
   simpa only [zero_mul, add_zero] using h.add_const b
 
+/-- The Monge–Ampère density of `a log (1 + ‖z‖²) + b` is `aⁿ` times that of the weight. -/
 private lemma maDensity_const_mul_logWeight_add (a b : ℝ) (z : Cn n) :
     maDensity (fun w : Cn n ↦ a * logWeight w + b) z = a ^ n * maDensity logWeight z := by
   rw [maDensity, maDensity, complexHessian_add_const (fun w ↦ a * logWeight w),
@@ -227,20 +241,24 @@ private lemma maDensity_const_mul_logWeight_add (a b : ℝ) (z : Cn n) :
     Complex.re_ofReal_mul]
   ring
 
+/-- The mass of `a log (1 + ‖z‖²) + b` in a ball is `aⁿ` times that of the weight. -/
 private lemma setIntegral_maDensity_const_mul_logWeight_add (a b R : ℝ) :
     ∫ z in ball (0 : Cn n) R, maDensity (fun w : Cn n ↦ a * logWeight w + b) z =
       a ^ n * ∫ z in ball (0 : Cn n) R, maDensity logWeight z := by
   simp only [maDensity_const_mul_logWeight_add, integral_const_mul]
 
+/-- The value of the logarithmic weight on the sphere of radius `R`. -/
 private lemma logWeight_eq_of_mem_sphere {R : ℝ} {z : Cn n} (hz : z ∈ sphere (0 : Cn n) R) :
     logWeight z = Real.log (1 + R ^ 2) := by
   rw [logWeight, show ‖z‖ = R by simpa using hz]
 
+/-- The logarithmic weight on the ball of radius `R` is at most its value on the sphere. -/
 private lemma logWeight_le_of_mem_closedBall {R : ℝ} {z : Cn n}
     (hz : z ∈ closedBall (0 : Cn n) R) : logWeight z ≤ Real.log (1 + R ^ 2) := by
   have h : ‖z‖ ≤ R := by simpa using hz
   exact Real.log_le_log (by positivity) (by gcongr)
 
+/-- `log (1 + R²)` tends to infinity with `R`. -/
 private lemma eventually_lt_log_one_add_sq (M : ℝ) :
     ∀ᶠ R : ℝ in atTop, M < Real.log (1 + R ^ 2) :=
   (Real.tendsto_log_atTop.comp
@@ -420,6 +438,7 @@ private lemma posSemidef_adjugate {A : Matrix (Fin n) (Fin n) ℂ} (hA : A.PosSe
     exact isClosed_Ici
   exact hcl.mem_of_tendsto hl (eventually_nhdsWithin_of_forall fun t ht ↦ h t ht)
 
+/-- `tr (adj A · X) ≥ 0` for positive semidefinite `A` and `X`. -/
 private lemma re_trace_adjugate_mul_nonneg {A X : Matrix (Fin n) (Fin n) ℂ} (hA : A.PosSemidef)
     (hX : X.PosSemidef) : 0 ≤ (A.adjugate * X).trace.re := by
   obtain ⟨C, rfl⟩ := Matrix.posSemidef_iff_eq_conjTranspose_mul_self.1 hX
@@ -484,6 +503,28 @@ private lemma norm_trace_adjugate_mul_le {A X P : Matrix (Fin n) (Fin n) ℂ} (h
     Complex.ext rfl (by simpa using him)
   rw [he, Complex.norm_real, Real.norm_eq_abs, abs_le]
   constructor <;> linarith
+
+/-- If `A ≥ 0`, `H ≥ a` with `a > 0`, and `F` is Hermitian with entries of total norm at most `b`,
+then `‖tr (adj A · F)‖ ≤ (b / a) det (A + H)`. -/
+private lemma norm_trace_adjugate_mul_le_det_add {A F H : Matrix (Fin n) (Fin n) ℂ}
+    (hA : A.PosSemidef) (hF : F.IsHermitian) (hH : H.PosSemidef) {a b : ℝ} (ha : 0 < a)
+    (hHa : (H - (a : ℂ) • 1).PosSemidef) (hb : ∑ i, ∑ j, ‖F i j‖ ≤ b) :
+    ‖(A.adjugate * F).trace‖ ≤ b / a * (A + H).det.re := by
+  have hb0 : 0 ≤ b :=
+    (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ norm_nonneg _).trans hb
+  have hPa : (((b / a : ℝ) : ℂ) • H - (b : ℂ) • 1).PosSemidef := by
+    have h := hHa.smul (show (0 : ℂ) ≤ ((b / a : ℝ) : ℂ) by
+      exact_mod_cast div_nonneg hb0 ha.le)
+    rwa [smul_sub, smul_smul, ← Complex.ofReal_mul, div_mul_cancel₀ b ha.ne'] at h
+  have hm : (((b / a : ℝ) : ℂ) • H - F).PosSemidef := by
+    have h := hPa.add (posSemidef_smul_one_sub hF hb)
+    rwa [sub_add_sub_cancel] at h
+  have hp : (((b / a : ℝ) : ℂ) • H + F).PosSemidef := by
+    have h := hPa.add (posSemidef_smul_one_sub hF.neg (b := b) (by simpa using hb))
+    rwa [sub_add_sub_cancel, sub_neg_eq_add] at h
+  refine (norm_trace_adjugate_mul_le hA hF hm hp).trans ?_
+  rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
+  exact mul_le_mul_of_nonneg_left (trace_adjugate_mul_le_det_add hA hH) (div_nonneg hb0 ha.le)
 
 /-- **Weak continuity** of the Monge–Ampère density. The constant depends only on `f` and `L`. -/
 theorem exists_abs_integral_maDensity_sub_le {f : Cn n → ℝ} (hf : ContDiff ℝ ∞ f)
@@ -566,34 +607,16 @@ theorem exists_abs_integral_maDensity_sub_le {f : Cn n → ℝ} (hf : ContDiff �
       refine mul_le_mul (huv z hz) ?_ (norm_nonneg _) hδ
       have h2 {g : Cn n → ℝ} (hg : ContDiff ℝ ∞ g) : ContDiffAt ℝ 2 g z :=
         (contDiff_infty.1 hg 2).contDiffAt
-      have hfH := isHermitian_complexHessian (h2 hf)
-      set Hℓ := complexHessian (logWeight : Cn n → ℝ) z
-      have hℓz := hℓ z (by simpa using hR hz)
-      have hsum : ∑ i, ∑ j, ‖complexHessian f z i j‖ ≤ b :=
-        (Real.le_norm_self _).trans (hb z)
-      have hneg : ((b : ℂ) • 1 - -complexHessian f z).PosSemidef :=
-        posSemidef_smul_one_sub hfH.neg (by simpa using hsum)
-      have hPa : (((b / a : ℝ) : ℂ) • Hℓ - (b : ℂ) • 1).PosSemidef := by
-        have h := hℓz.smul (show (0 : ℂ) ≤ ((b / a : ℝ) : ℂ) by
-          exact_mod_cast div_nonneg hb0 ha.le)
-        rwa [smul_sub, smul_smul, ← Complex.ofReal_mul, div_mul_cancel₀ b ha.ne'] at h
-      have hm : (((b / a : ℝ) : ℂ) • Hℓ - complexHessian f z).PosSemidef := by
-        have h := hPa.add (posSemidef_smul_one_sub hfH hsum)
-        rwa [sub_add_sub_cancel] at h
-      have hp : (((b / a : ℝ) : ℂ) • Hℓ + complexHessian f z).PosSemidef := by
-        have h := hPa.add hneg
-        rwa [sub_add_sub_cancel, sub_neg_eq_add] at h
-      refine (norm_trace_adjugate_mul_le (hwss.posSemidef z) hfH hm hp).trans ?_
-      rw [Matrix.mul_smul, Matrix.trace_smul, smul_eq_mul, Complex.re_ofReal_mul]
-      refine mul_le_mul_of_nonneg_left ?_ (div_nonneg hb0 ha.le)
-      have hsplit : complexHessian W z = complexHessian ws z + Hℓ := by
+      have hsplit : complexHessian W z =
+          complexHessian ws z + complexHessian (logWeight : Cn n → ℝ) z := by
         have e : W = fun z ↦ ws z + logWeight z := by
           funext z
           simp only [hW, one_mul]
         rw [e, complexHessian_add (h2 hwss.contDiff) (h2 isSmoothPsh_logWeight.contDiff)]
       rw [hsplit]
-      exact trace_adjugate_mul_le_det_add (hwss.posSemidef z)
-        (isSmoothPsh_logWeight.posSemidef z)
+      exact norm_trace_adjugate_mul_le_det_add (hwss.posSemidef z)
+        (isHermitian_complexHessian (h2 hf)) (isSmoothPsh_logWeight.posSemidef z) ha
+        (hℓ z (by simpa using hR hz)) ((Real.le_norm_self _).trans (hb z))
     refine (norm_integral_le_of_norm_le (hWi.const_mul _) (Eventually.of_forall hpt)).trans ?_
     rw [integral_const_mul]
     refine (mul_le_mul_of_nonneg_left hWle

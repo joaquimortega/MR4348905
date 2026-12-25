@@ -6,17 +6,27 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Pluripotential.Defs
-public import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
-public import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 /-!
 # Orthonormal bases, Bergman functions and Gram determinants
 
 Linear algebra of the polynomials of degree at most `k` with a weighted scalar product.
 
+The index set `Idx n k` has `(n + k).choose n` elements, asymptotically `kⁿ / n!`.
+
 A polynomial of degree at most `k` is identified with its vector of coefficients `x`; its squared
 norm is `star x ⬝ᵥ (gram ν φ k *ᵥ x)`. A matrix `C` of coefficients gives an orthonormal basis if
-and only if `Cᴴ * gram ν φ k * C = 1`.
+and only if `Cᴴ * gram ν φ k * C = 1`. For an admissible pair `(ν, φ)` the Gram matrix is positive
+definite, hence orthonormal bases exist (`IsAdmissible.exists_isPolyONB`); the Bergman function
+does not depend on the basis and is the supremum of `‖p z‖² e^{-kφ z}` over the polynomials of norm
+at most one.
+
+Two inequalities for the logarithm of the Gram determinant: `logGram_le_add`, from a comparison of
+the two norms and the monotonicity of the determinant; and `logGram_sub_le`, for a change of the
+weight, from Jensen's inequality in a basis that is orthonormal for one weight and orthogonal for
+the other.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -28,6 +38,7 @@ namespace Pluripotential
 
 variable {n : ℕ}
 
+/-- There are `(n + k).choose n` monomials of degree at most `k` in `n` variables. -/
 theorem card_idx (n k : ℕ) : Fintype.card (Idx n k) = (n + k).choose n := by
   have h := TauCeti.ncard_setOf_sum_le (Fin n) k
   rw [Fintype.card_fin, add_comm] at h
@@ -40,10 +51,12 @@ theorem card_idx (n k : ℕ) : Fintype.card (Idx n k) = (n + k).choose n := by
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
 
+/-- There is at least one monomial of degree at most `k`. -/
 private lemma card_idx_pos (n k : ℕ) : 0 < Fintype.card (Idx n k) := by
   rw [card_idx]
   exact Nat.choose_pos (Nat.le_add_right n k)
 
+/-- `kⁿ / #(Idx n k)` tends to `n!` as `k → ∞`. -/
 theorem tendsto_pow_div_card_idx (n : ℕ) :
     Tendsto (fun k : ℕ ↦ (k : ℝ) ^ n / Fintype.card (Idx n k)) atTop (𝓝 n.factorial) := by
   have h1 (i : ℕ) : Tendsto (fun k : ℕ ↦ (k : ℝ) / (k + (1 + i))) atTop (𝓝 1) :=
@@ -66,6 +79,7 @@ theorem tendsto_pow_div_card_idx (n : ℕ) :
 
 variable {ν : Measure (Cn n)} {φ : Cn n → ℝ} {k : ℕ}
 
+/-- A polynomial is a continuous function on `ℂⁿ`. -/
 theorem continuous_polyEval (p : MvPolynomial (Fin n) ℂ) : Continuous (polyEval p) :=
   (MvPolynomial.continuous_eval p).comp (PiLp.continuous_ofLp 2 _)
 
@@ -75,14 +89,17 @@ theorem continuous_polyEval (p : MvPolynomial (Fin n) ℂ) : Continuous (polyEva
 private noncomputable def expo (s : Idx n k) : Fin n →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm fun i ↦ (s.val i : ℕ)
 
+/-- Distinct indices give distinct exponents. -/
 private lemma expo_injective : Function.Injective (expo (n := n) (k := k)) := fun _ _ h ↦
   Subtype.ext <| funext fun i ↦ Fin.ext <| DFunLike.congr_fun h i
 
+/-- `monom s` is the monomial with exponent `expo s` and coefficient one. -/
 private lemma monom_eq (s : Idx n k) : monom s = MvPolynomial.monomial (expo s) 1 := by
   rw [MvPolynomial.monomial_eq, MvPolynomial.C_1, one_mul,
     Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
   rfl
 
+/-- The monomials `monom s` have degree at most `k`. -/
 private lemma totalDegree_monom_le (s : Idx n k) : (monom s).totalDegree ≤ k := by
   rw [monom_eq, MvPolynomial.totalDegree_monomial _ one_ne_zero,
     Finsupp.sum_fintype _ _ fun _ ↦ rfl]
@@ -91,15 +108,18 @@ private lemma totalDegree_monom_le (s : Idx n k) : (monom s).totalDegree ≤ k :
 /-- The polynomial with coefficient vector `x`. -/
 private noncomputable def comb (x : Idx n k → ℂ) : MvPolynomial (Fin n) ℂ := ∑ s, x s • monom s
 
+/-- The polynomial with coefficient vector `x` has degree at most `k`. -/
 private lemma totalDegree_comb_le (x : Idx n k → ℂ) : (comb x).totalDegree ≤ k :=
   MvPolynomial.totalDegree_finsetSum_le fun s _ ↦
     (MvPolynomial.totalDegree_smul_le _ _).trans (totalDegree_monom_le s)
 
+/-- The coefficients of `comb x` are the entries of `x`. -/
 private lemma coeff_comb (x : Idx n k → ℂ) (s : Idx n k) : (comb x).coeff (expo s) = x s := by
   classical
   simp [comb, monom_eq, MvPolynomial.coeff_monomial,
     expo_injective.eq_iff]
 
+/-- A polynomial of degree at most `k` is the combination of the monomials with its coefficients. -/
 private lemma comb_coeff {p : MvPolynomial (Fin n) ℂ} (hp : p.totalDegree ≤ k) :
     comb (fun s : Idx n k ↦ p.coeff (expo s)) = p := by
   classical
@@ -120,6 +140,7 @@ private lemma comb_coeff {p : MvPolynomial (Fin n) ℂ} (hp : p.totalDegree ≤ 
   rw [MvPolynomial.smul_eq_C_mul, MvPolynomial.coeff_C_mul, monom_eq,
     MvPolynomial.coeff_monomial, ite_eq_right fun h ↦ hd ⟨s, h⟩, mul_zero]
 
+/-- The value of `comb x` at a point is the combination of the values of the monomials. -/
 private lemma polyEval_comb (x : Idx n k → ℂ) (z : Cn n) :
     polyEval (comb x) z = ∑ s, x s * polyEval (monom s) z := by
   simp [comb, polyEval, MvPolynomial.smul_eval]
@@ -131,6 +152,7 @@ private abbrev SqIntegrable (ν : Measure (Cn n)) (φ : Cn n → ℝ) (k : ℕ) 
   ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k →
     Integrable (fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z))) ν
 
+/-- The integrand of the scalar product of two polynomials of degree at most `k` is integrable. -/
 private lemma integrable_polyInner (hI : SqIntegrable ν φ k) {p q : MvPolynomial (Fin n) ℂ}
     (hp : p.totalDegree ≤ k) (hq : q.totalDegree ≤ k) :
     Integrable (fun z ↦ polyEval p z * conj (polyEval q z) * (Real.exp (-(k * φ z)) : ℂ)) ν := by
@@ -147,6 +169,7 @@ private lemma integrable_polyInner (hI : SqIntegrable ν φ k) {p q : MvPolynomi
   have h' := mul_le_mul_of_nonneg_right h (Real.exp_pos (-(k * φ z))).le
   linarith
 
+/-- The scalar product of a polynomial with itself is the integral of `‖p‖² e^{-kφ}`. -/
 private lemma polyInner_self (p : MvPolynomial (Fin n) ℂ) :
     polyInner ν φ k p p = ((∫ z, ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)) ∂ν : ℝ) : ℂ) := by
   rw [polyInner, ← integral_complex_ofReal]
@@ -155,6 +178,7 @@ private lemma polyInner_self (p : MvPolynomial (Fin n) ℂ) :
   push_cast
   ring
 
+/-- The Gram matrix is Hermitian. -/
 private lemma isHermitian_gram : (gram ν φ k).IsHermitian := by
   ext s t
   rw [Matrix.conjTranspose_apply, gram, gram, polyInner, polyInner, ← starRingEnd_apply,
@@ -163,6 +187,7 @@ private lemma isHermitian_gram : (gram ν φ k).IsHermitian := by
   simp only [map_mul, Complex.conj_conj, Complex.conj_ofReal]
   ring
 
+/-- The scalar product in terms of the coefficient vectors and the Gram matrix. -/
 private lemma polyInner_comb (hI : SqIntegrable ν φ k) (x y : Idx n k → ℂ) :
     polyInner ν φ k (comb x) (comb y) = star y ⬝ᵥ (gram ν φ k *ᵥ x) := by
   have h (z : Cn n) : polyEval (comb x) z * conj (polyEval (comb y) z) *
@@ -186,6 +211,7 @@ private lemma polyInner_comb (hI : SqIntegrable ν φ k) (x y : Idx n k → ℂ)
   rw [integral_const_mul, integral_const_mul, mul_comm (gram ν φ k t s)]
   rfl
 
+/-- For an admissible pair the Gram matrix is positive definite. -/
 private lemma IsAdmissible.posDef_gram (h : IsAdmissible ν φ k) : (gram ν φ k).PosDef := by
   refine Matrix.PosDef.of_dotProduct_mulVec_pos isHermitian_gram fun x hx ↦ ?_
   have h0 : comb x ≠ 0 := fun h0 ↦ hx <| funext fun s ↦ by
@@ -196,6 +222,7 @@ private lemma IsAdmissible.posDef_gram (h : IsAdmissible ν φ k) : (gram ν φ 
 
 /-! ### Orthonormal bases -/
 
+/-- An entry of `Cᴴ G C` is the form `G` evaluated on two columns of `C`. -/
 private lemma conjTranspose_mul_mul_apply (C G : Matrix (Idx n k) (Idx n k) ℂ) (i j : Idx n k) :
     (Cᴴ * G * C) j i = star (C · j) ⬝ᵥ (G *ᵥ (C · i)) := by
   rw [Matrix.mul_assoc]
@@ -206,10 +233,13 @@ private noncomputable def coeffMatrix (e : Idx n k → MvPolynomial (Fin n) ℂ)
     Matrix (Idx n k) (Idx n k) ℂ :=
   Matrix.of fun s i ↦ (e i).coeff (expo s)
 
+/-- The columns of `coeffMatrix e` are the coefficient vectors of the polynomials `e i`. -/
 private lemma comb_coeffMatrix {e : Idx n k → MvPolynomial (Fin n) ℂ}
     (he : ∀ i, (e i).totalDegree ≤ k) (i : Idx n k) : comb (coeffMatrix e · i) = e i :=
   comb_coeff (he i)
 
+/-- The coefficient matrix `C` of an orthonormal basis satisfies `Cᴴ G C = 1`, where `G` is the
+Gram matrix. -/
 private lemma coeffMatrix_conj (hI : SqIntegrable ν φ k) {e : Idx n k → MvPolynomial (Fin n) ℂ}
     (he : IsPolyONB ν φ k e) : (coeffMatrix e)ᴴ * gram ν φ k * coeffMatrix e = 1 := by
   ext j i
@@ -217,6 +247,7 @@ private lemma coeffMatrix_conj (hI : SqIntegrable ν φ k) {e : Idx n k → MvPo
     comb_coeffMatrix he.totalDegree_le, he.orthonormal, Matrix.one_apply]
   exact if_congr eq_comm rfl rfl
 
+/-- Conversely, if `Cᴴ G C = 1`, the columns of `C` give an orthonormal basis. -/
 private lemma isPolyONB_comb (hI : SqIntegrable ν φ k) {C : Matrix (Idx n k) (Idx n k) ℂ}
     (hC : Cᴴ * gram ν φ k * C = 1) : IsPolyONB ν φ k fun i ↦ comb (C · i) := by
   refine ⟨fun i ↦ totalDegree_comb_le _, fun i j ↦ ?_⟩
@@ -262,6 +293,7 @@ private lemma exists_expansion (hI : SqIntegrable ν φ k)
     rw [polyInner_self, h3] at h1
     exact_mod_cast h1
 
+/-- For an admissible pair there is an orthonormal basis. -/
 theorem IsAdmissible.exists_isPolyONB (h : IsAdmissible ν φ k) : ∃ e, IsPolyONB ν φ k e := by
   obtain ⟨B, hB, hG⟩ := CStarAlgebra.isStrictlyPositive_iff_eq_star_mul_self.1
     h.posDef_gram.isStrictlyPositive
@@ -271,6 +303,8 @@ theorem IsAdmissible.exists_isPolyONB (h : IsAdmissible ν φ k) : ∃ e, IsPoly
     Matrix.mul_nonsing_inv _ hd, Matrix.conjTranspose_one, Matrix.one_mul,
     Matrix.mul_nonsing_inv _ hd]
 
+/-- If the polynomials of degree at most `k` are square integrable and have an orthonormal basis,
+the pair is admissible. -/
 theorem IsAdmissible.of_isPolyONB (h : ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k →
     Integrable (fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z))) ν)
     {e : Idx n k → MvPolynomial (Fin n) ℂ} (he : IsPolyONB ν φ k e) : IsAdmissible ν φ k := by
@@ -287,16 +321,19 @@ theorem IsAdmissible.of_isPolyONB (h : ∀ p : MvPolynomial (Fin n) ℂ, p.total
 
 variable {e : Idx n k → MvPolynomial (Fin n) ℂ}
 
+/-- The Bergman function is nonnegative. -/
 theorem bergmanFun_nonneg (φ : Cn n → ℝ) (k : ℕ) (e : Idx n k → MvPolynomial (Fin n) ℂ)
     (z : Cn n) : 0 ≤ bergmanFun φ k e z :=
   mul_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Real.exp_pos _).le
 
+/-- The elements of an orthonormal basis have norm one. -/
 private lemma IsPolyONB.integral_sq_norm (he : IsPolyONB ν φ k e) (i : Idx n k) :
     ∫ z, ‖polyEval (e i) z‖ ^ 2 * Real.exp (-(k * φ z)) ∂ν = 1 := by
   have h := he.orthonormal i i
   rw [polyInner_self, ite_eq_left rfl] at h
   exact_mod_cast h
 
+/-- The integral of the Bergman function is the number of elements of the basis. -/
 theorem IsPolyONB.integral_bergmanFun (h : IsAdmissible ν φ k) (he : IsPolyONB ν φ k e) :
     Integrable (bergmanFun φ k e) ν ∧
       ∫ z, bergmanFun φ k e z ∂ν = Fintype.card (Idx n k) := by
@@ -370,8 +407,23 @@ theorem IsPolyONB.bergmanFun_le (h : IsAdmissible ν φ k) (he : IsPolyONB ν φ
   · refine le_of_mul_le_mul_left ?_ h6
     linarith
 
+/-- The Bergman function does not depend on the orthonormal basis. -/
+theorem IsPolyONB.bergmanFun_eq {ν : Measure (Cn n)} {φ : Cn n → ℝ} {k : ℕ}
+    (h : IsAdmissible ν φ k) {e e' : Idx n k → MvPolynomial (Fin n) ℂ} (he : IsPolyONB ν φ k e)
+    (he' : IsPolyONB ν φ k e') : bergmanFun φ k e = bergmanFun φ k e' := by
+  funext z
+  exact le_antisymm
+    (he.bergmanFun_le h (bergmanFun_nonneg φ k e' z) fun p hp ↦ he'.sq_norm_le h hp z)
+    (he'.bergmanFun_le h (bergmanFun_nonneg φ k e z) fun p hp ↦ he.sq_norm_le h hp z)
+
+/-- For an admissible pair the Gram determinant is positive. -/
 theorem IsAdmissible.det_gram_pos (h : IsAdmissible ν φ k) : 0 < (gram ν φ k).det.re :=
   (Complex.pos_iff.1 h.posDef_gram.det_pos).1
+
+/-- The normalising factor `k · #(Idx n k)` of `logGram` is positive for `k ≥ 1`. -/
+private lemma mul_card_idx_pos (n : ℕ) {k : ℕ} (hk : 1 ≤ k) :
+    (0 : ℝ) < k * Fintype.card (Idx n k) :=
+  mul_pos (Nat.cast_pos.2 hk) (Nat.cast_pos.2 (card_idx_pos n k))
 
 /-- **(G1)** Comparison of two norms. -/
 theorem logGram_le_add {ν' : Measure (Cn n)} {φ' : Cn n → ℝ} (hk : 1 ≤ k)
@@ -396,11 +448,11 @@ theorem logGram_le_add {ν' : Measure (Cn n)} {φ' : Cn n → ℝ} (hk : 1 ≤ k
   rw [Complex.re_ofReal_mul] at h2
   have h3 := Real.log_le_log h.det_gram_pos h2
   rw [Real.log_mul (pow_ne_zero _ hc.ne') h'.det_gram_pos.ne', Real.log_pow] at h3
-  have hN : (0 : ℝ) < Fintype.card (Idx n k) := Nat.cast_pos.2 (card_idx_pos n k)
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  have h4 := mul_le_mul_of_nonneg_left h3 (inv_nonneg.2 (mul_pos hk' hN).le)
+  have h4 := mul_le_mul_of_nonneg_left h3 (inv_nonneg.2 (mul_card_idx_pos n hk).le)
   have h5 : ((k : ℝ) * Fintype.card (Idx n k))⁻¹ * (Fintype.card (Idx n k) * Real.log c) =
       (k : ℝ)⁻¹ * Real.log c := by
+    have hN : (Fintype.card (Idx n k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (card_idx_pos n k).ne'
+    have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hk)
     field_simp
   rw [mul_add, h5] at h4
   simp only [logGram, neg_mul]
@@ -475,9 +527,7 @@ theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k) (h : IsAdmissible ν 
     simp only [hD, hMdef, Matrix.conjTranspose_mul, Matrix.mul_assoc]
   set f : Idx n k → MvPolynomial (Fin n) ℂ := fun i ↦ comb (D · i)
   have hf : IsPolyONB ν φ k f := isPolyONB_comb h.integrable hD1
-  have hB : bergmanFun φ k f = bergmanFun φ k e := funext fun z ↦ le_antisymm
-    (hf.bergmanFun_le h (bergmanFun_nonneg ..) fun p hp ↦ he.sq_norm_le h hp z)
-    (he.bergmanFun_le h (bergmanFun_nonneg ..) fun p hp ↦ hf.sq_norm_le h hp z)
+  have hB : bergmanFun φ k f = bergmanFun φ k e := hf.bergmanFun_eq h he
   have hfint (i : Idx n k) := hint (f i) (hf.totalDegree_le i)
   have hev' (i : Idx n k) :
       ∫ z, ‖polyEval (f i) z‖ ^ 2 * Real.exp (-(k * φ' z)) ∂ν = ev i := by
@@ -514,24 +564,15 @@ theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k) (h : IsAdmissible ν 
     ring
   have h1 := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ hlog i
   rw [Finset.sum_neg_distrib, ← Finset.mul_sum, hsum, ← hdet] at h1
-  have hN : (0 : ℝ) < Fintype.card (Idx n k) := Nat.cast_pos.2 (card_idx_pos n k)
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  have h2 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 (mul_pos hk' hN).le)
+  have h2 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 (mul_card_idx_pos n hk).le)
   have h3 (I : ℝ) : ((k : ℝ) * Fintype.card (Idx n k))⁻¹ * -(k * I) =
       -((Fintype.card (Idx n k) : ℝ)⁻¹ * I) := by
+    have hN : (Fintype.card (Idx n k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (card_idx_pos n k).ne'
+    have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hk)
     field_simp
   rw [h3, mul_sub] at h2
   simp only [logGram, neg_mul, ← hG, ← hG']
   linarith
-
-/-- The Bergman function does not depend on the orthonormal basis. -/
-theorem IsPolyONB.bergmanFun_eq {ν : Measure (Cn n)} {φ : Cn n → ℝ} {k : ℕ}
-    (h : IsAdmissible ν φ k) {e e' : Idx n k → MvPolynomial (Fin n) ℂ} (he : IsPolyONB ν φ k e)
-    (he' : IsPolyONB ν φ k e') : bergmanFun φ k e = bergmanFun φ k e' := by
-  funext z
-  exact le_antisymm
-    (he.bergmanFun_le h (bergmanFun_nonneg φ k e' z) fun p hp ↦ he'.sq_norm_le h hp z)
-    (he'.bergmanFun_le h (bergmanFun_nonneg φ k e z) fun p hp ↦ he.sq_norm_le h hp z)
 
 /-- For a finite measure on a compact set admissibility does not depend on the weight. -/
 theorem IsAdmissible.of_isCompact {μ : Measure (Cn n)} [IsFiniteMeasure μ] {K : Set (Cn n)}

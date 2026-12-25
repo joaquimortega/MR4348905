@@ -10,8 +10,15 @@ public import Pluripotential.Envelope
 /-!
 # The extremal function of a convex body of `ℝⁿ`
 
-The envelope of the weight `0` on a compact convex set of `ℝⁿ ⊆ ℂⁿ` with interior points is
-continuous.
+For a convex set `L ⊆ ℝⁿ ⊆ ℂⁿ` with interior points, the envelope of the weight `0` on `L` is
+continuous (`continuous_polyEnvelope_convex`).
+
+The one variable tool is the Bernstein–Walsh inequality on a segment, obtained from the inequality
+on the disc by the Joukowski substitution `ζ = r (w + w⁻¹) / 2`: it gives growth near the segment
+(`norm_eval_le_exp`) and an extrapolation from `[τ, 1]` to `0` (`norm_eval_zero_le`). Applied on
+real lines through an interior point, it gives the bound of all competitors
+(`hasGrowthBound_of_interior`) and their uniform smallness near `L`; translating competitors then
+gives the uniform continuity of the envelope.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -156,10 +163,12 @@ theorem norm_eval_zero_le {q : Polynomial ℂ} {d : ℕ} (hd : q.natDegree ≤ d
   have key' : (c : ℂ) + h * ((-(a : ℂ) + (-(a : ℂ))⁻¹) / 2) = 0 := by exact_mod_cast key
   rwa [key'] at this
 
+/-- The embedding of `ℝⁿ` in `ℂⁿ` is additive. -/
 private theorem toCn_add (x y : Rn n) : toCn (x + y) = toCn x + toCn y := by
   ext i
   simp [toCn]
 
+/-- The embedding of `ℝⁿ` in `ℂⁿ` commutes with multiplication by real numbers. -/
 private theorem toCn_smul (t : ℝ) (x : Rn n) : toCn (t • x) = (t : ℂ) • toCn x := by
   ext i
   simp [toCn]
@@ -188,6 +197,7 @@ private theorem norm_polyEval_le_exp {p : MvPolynomial (Fin n) ℂ} {m : ℕ} (h
     exact h t ht) Complex.I
   rwa [hqe, one_mul, Complex.norm_I, toCn_add, add_assoc] at this
 
+/-- A competitor for the weight `0` is at most one in modulus on `S`. -/
 private theorem IsCompetitor.norm_le_one {S : Set (Cn n)} {m : ℕ} {p : MvPolynomial (Fin n) ℂ}
     (hp : IsCompetitor S (fun _ ↦ 0) m p) {w : Cn n} (hw : w ∈ S) : ‖polyEval p w‖ ≤ 1 := by
   have := hp.sq_norm_le w hw
@@ -196,6 +206,8 @@ private theorem IsCompetitor.norm_le_one {S : Set (Cn n)} {m : ℕ} {p : MvPolyn
 
 variable {L : Set (Rn n)}
 
+/-- If `L ⊆ ℝⁿ` has interior points, the competitors for the weight `0` on `L` satisfy a uniform
+bound of logarithmic growth. -/
 theorem hasGrowthBound_of_interior (hL : (interior L).Nonempty) :
     HasGrowthBound (toCn '' L) fun _ ↦ 0 := by
   obtain ⟨a, ha⟩ := hL

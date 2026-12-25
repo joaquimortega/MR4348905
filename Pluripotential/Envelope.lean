@@ -7,12 +7,21 @@ module
 
 public import Pluripotential.Hessian
 import AnalysisToolkit.CirclePolynomials.Basic
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Analysis.Complex.JensenFormula
 
 /-!
 # Polynomial envelopes
 
-Elementary properties of the envelope `polyEnvelope S φ`.
+The envelope `polyEnvelope S φ` is the supremum of `log ‖p z‖² / m` over the competitors: the
+polynomials `p` of degree at most `m ≥ 1` with `‖p‖² ≤ e^{mφ}` on `S`. Contents:
+
+* restriction of polynomials to complex lines and translations of polynomials, and the
+  Bernstein–Walsh inequality on a disc;
+* under `HasGrowthBound S φ`, a bound of all competitors by `e^{m (log (1 + ‖z‖²) + C)}`: the
+  envelope is finite, has logarithmic growth, and bounds polynomials (`‖p‖² ≤ M e^{mP}`);
+* a continuous envelope has the sub-mean value property on complex lines (by Jensen's formula),
+  and for compact `S` is uniformly continuous and at least `log (1 + ‖z‖²) - C`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -24,9 +33,11 @@ namespace Pluripotential
 
 variable {n : ℕ}
 
+/-- The logarithmic weight `log (1 + ‖z‖²)` is nonnegative. -/
 theorem logWeight_nonneg (z : Cn n) : 0 ≤ logWeight z :=
   Real.log_nonneg (by nlinarith [sq_nonneg ‖z‖])
 
+/-- Logarithmic growth of order `L` implies logarithmic growth of any larger order. -/
 theorem HasLogGrowth.mono {L L' : ℝ} {u : Cn n → ℝ} (h : HasLogGrowth L u) (hL : L ≤ L') :
     HasLogGrowth L' u := by
   obtain ⟨C, hC⟩ := h
@@ -44,47 +55,26 @@ theorem exists_polynomial_line {p : MvPolynomial (Fin n) ℂ} {m : ℕ} (hp : p.
   · refine (MvPolynomial.aeval_natDegree_le p hp _ fun i ↦ ?_).trans_eq (mul_one m)
     rw [add_comm]
     exact Polynomial.natDegree_linear_le
-  · have h : ∀ r : MvPolynomial (Fin n) ℂ,
-        (MvPolynomial.aeval (fun i ↦ Polynomial.C (a i) + Polynomial.C (w i) * Polynomial.X)
-          r).eval ζ = MvPolynomial.eval (fun i ↦ a i + w i * ζ) r := by
-      intro r
-      induction r using MvPolynomial.induction_on with
-      | C c => simp
-      | add r s hr hs => simp [hr, hs]
-      | mul_X r i hr => simp [hr]
-    rw [h, polyEval]
+  · change Polynomial.aeval ζ (MvPolynomial.aeval _ p) = _
+    rw [MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_eq_eval, polyEval]
     congr 2
     funext i
-    simp [mul_comm]
+    simp [mul_comm ζ]
 
 /-- The translates of a polynomial of degree at most `m` are polynomials of degree at most `m`. -/
 theorem exists_translate {p : MvPolynomial (Fin n) ℂ} {m : ℕ} (hp : p.totalDegree ≤ m) (h : Cn n) :
     ∃ p' : MvPolynomial (Fin n) ℂ, p'.totalDegree ≤ m ∧
       ∀ z, polyEval p' z = polyEval p (z + h) := by
-  set f : Fin n → MvPolynomial (Fin n) ℂ := fun i ↦ MvPolynomial.X i + MvPolynomial.C (h i) with hf
-  refine ⟨MvPolynomial.aeval f p, ?_, fun z ↦ ?_⟩
-  · rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq]
-    refine MvPolynomial.totalDegree_finsetSum_le fun d hd ↦ ?_
-    refine (MvPolynomial.totalDegree_mul _ _).trans ?_
-    rw [MvPolynomial.algebraMap_eq, MvPolynomial.totalDegree_C, zero_add]
-    refine (MvPolynomial.totalDegree_finsetProd _ _).trans ?_
-    refine le_trans (Finset.sum_le_sum fun i _ ↦ ?_) ((MvPolynomial.le_totalDegree hd).trans hp)
-    refine (MvPolynomial.totalDegree_pow _ _).trans ?_
-    refine (Nat.mul_le_mul_left _ ?_).trans_eq (mul_one _)
-    refine (MvPolynomial.totalDegree_add _ _).trans (max_le ?_ ?_)
-    · rw [MvPolynomial.totalDegree_X]
-    · simp
-  · have key : ∀ r : MvPolynomial (Fin n) ℂ, MvPolynomial.eval (fun i ↦ z i)
-        (MvPolynomial.aeval f r) = MvPolynomial.eval (fun i ↦ z i + h i) r := by
-      intro r
-      induction r using MvPolynomial.induction_on with
-      | C c => simp
-      | add r s hr hs => simp [hr, hs]
-      | mul_X r i hr =>
-        rw [map_mul, map_mul, map_mul, hr, MvPolynomial.aeval_X]
-        simp [hf]
-    rw [polyEval, key, polyEval]
+  refine ⟨MvPolynomial.aeval (fun i ↦ MvPolynomial.X i + MvPolynomial.C (h i)) p,
+    (MvPolynomial.totalDegree_aeval_le (D := 1) p fun i _ ↦ ?_).trans (by rwa [mul_one]),
+    fun z ↦ ?_⟩
+  · refine (MvPolynomial.totalDegree_add _ _).trans (max_le ?_ (by simp))
+    rw [MvPolynomial.totalDegree_X]
+  · change MvPolynomial.aeval (fun i ↦ z i) (MvPolynomial.aeval _ p) = _
+    rw [MvPolynomial.comp_aeval_apply, MvPolynomial.aeval_eq_eval, polyEval]
     congr 2
+    funext i
+    simp
 
 /-- A polynomial of degree at most `d` which is at most `M` on the unit circle. -/
 theorem norm_eval_le_of_norm_le_circle {q : Polynomial ℂ} {d : ℕ} (hd : q.natDegree ≤ d) {M : ℝ}
@@ -134,12 +124,14 @@ theorem sq_norm_polyEval_le {p : MvPolynomial (Fin n) ℂ} {m : ℕ} (hp : p.tot
 @[expose] def HasGrowthBound (S : Set (Cn n)) (φ : Cn n → ℝ) : Prop :=
   ∃ C : ℝ, ∀ m p, IsCompetitor S φ m p → ∀ z, ‖polyEval p z‖ ^ 2 ≤ Real.exp (m * (logWeight z + C))
 
+/-- If `log x / m ≤ B` with `x > 0` and `m ≥ 1`, then `x ≤ e^{mB}`. -/
 private theorem sq_norm_le_exp_of_log_div_le {x B : ℝ} (hx : 0 < x) {m : ℕ} (hm : 1 ≤ m)
     (h : Real.log x / m ≤ B) : x ≤ Real.exp (m * B) := by
   have hm' : (0 : ℝ) < m := by exact_mod_cast hm
   rw [div_le_iff₀' hm'] at h
   exact (Real.log_le_iff_le_exp hx).1 h
 
+/-- Under `HasGrowthBound` the set whose supremum is the envelope is bounded above. -/
 private theorem bddAbove_polyEnvelope {S : Set (Cn n)} {φ : Cn n → ℝ} (h : HasGrowthBound S φ)
     (z : Cn n) : BddAbove {t | ∃ m p, IsCompetitor S φ m p ∧ polyEval p z ≠ 0 ∧
       t = Real.log (‖polyEval p z‖ ^ 2) / m} := by
@@ -159,6 +151,7 @@ private theorem isCompetitor_const {S : Set (Cn n)} {φ : Cn n → ℝ} {b : ℝ
     ← Real.exp_add, add_halves, Nat.cast_one, one_mul]
   exact Real.exp_le_exp.2 (hb w hw)
 
+/-- The set whose supremum is the envelope contains every lower bound `b` of `φ` on `S`. -/
 private theorem mem_polyEnvelope_const {S : Set (Cn n)} {φ : Cn n → ℝ} {b : ℝ}
     (hb : ∀ w ∈ S, b ≤ φ w) (z : Cn n) :
     b ∈ {t | ∃ m p, IsCompetitor S φ m p ∧ polyEval p z ≠ 0 ∧
@@ -169,6 +162,7 @@ private theorem mem_polyEnvelope_const {S : Set (Cn n)} {φ : Cn n → ℝ} {b :
   · rw [polyEval, MvPolynomial.eval_C, Complex.norm_of_nonneg (Real.exp_nonneg _), sq,
       ← Real.exp_add, add_halves, Real.log_exp, Nat.cast_one, div_one]
 
+/-- Every competitor satisfies `‖p‖² ≤ e^{mP}`, where `P` is the envelope. -/
 theorem IsCompetitor.sq_norm_le_exp {S : Set (Cn n)} {φ : Cn n → ℝ} (h : HasGrowthBound S φ)
     {m : ℕ} {p : MvPolynomial (Fin n) ℂ} (hp : IsCompetitor S φ m p) (z : Cn n) :
     ‖polyEval p z‖ ^ 2 ≤ Real.exp (m * polyEnvelope S φ z) := by
@@ -189,14 +183,17 @@ theorem polyEnvelope_le {S : Set (Cn n)} {φ : Cn n → ℝ} (hφ : BddBelow (φ
   rw [div_le_iff₀' hm', Real.log_le_iff_le_exp (by positivity)]
   exact h m p hp
 
+/-- On `S` the envelope is at most `φ`. -/
 theorem polyEnvelope_le_of_mem {S : Set (Cn n)} {φ : Cn n → ℝ} (hφ : BddBelow (φ '' S)) {z : Cn n}
-    (hz : z ∈ S) : polyEnvelope S φ z ≤ φ z := by
-  exact polyEnvelope_le hφ fun _ _ hp ↦ hp.sq_norm_le z hz
+    (hz : z ∈ S) : polyEnvelope S φ z ≤ φ z :=
+  polyEnvelope_le hφ fun _ _ hp ↦ hp.sq_norm_le z hz
 
+/-- A lower bound of `φ` on `S` is a lower bound of the envelope. -/
 theorem le_polyEnvelope {S : Set (Cn n)} {φ : Cn n → ℝ} (h : HasGrowthBound S φ) {b : ℝ}
-    (hb : ∀ w ∈ S, b ≤ φ w) (z : Cn n) : b ≤ polyEnvelope S φ z := by
-  exact le_csSup (bddAbove_polyEnvelope h z) (mem_polyEnvelope_const hb z)
+    (hb : ∀ w ∈ S, b ≤ φ w) (z : Cn n) : b ≤ polyEnvelope S φ z :=
+  le_csSup (bddAbove_polyEnvelope h z) (mem_polyEnvelope_const hb z)
 
+/-- Under `HasGrowthBound` the envelope has logarithmic growth of order one. -/
 theorem HasGrowthBound.hasLogGrowth {S : Set (Cn n)} {φ : Cn n → ℝ} (h : HasGrowthBound S φ)
     (hφ : BddBelow (φ '' S)) : HasLogGrowth 1 (polyEnvelope S φ) := by
   obtain ⟨C, hC⟩ := h
@@ -241,6 +238,7 @@ theorem sq_norm_le_mul_exp_polyEnvelope {S : Set (Cn n)} {φ : Cn n → ℝ} (h 
     have := hcomp.sq_norm_le_exp h z
     rwa [heval, hinv, inv_mul_le_iff₀ hM0] at this
 
+/-- A continuous envelope is at most its mean on every circle of every complex line. -/
 theorem isSubmean_polyEnvelope {S : Set (Cn n)} {φ : Cn n → ℝ} (h : HasGrowthBound S φ)
     (hφ : BddBelow (φ '' S)) (hc : Continuous (polyEnvelope S φ)) :
     IsSubmean (polyEnvelope S φ) := by
