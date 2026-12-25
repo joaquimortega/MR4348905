@@ -537,7 +537,7 @@ theorem integral_mul_det_sub {u v f : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (h
     simp [hd]
   have hHws (s : ℝ) (z : Cn n) :
       complexHessian (ws s) z = complexHessian v z + (s : ℂ) • complexHessian d z := by
-    rw [← complexHessian_const_mul s (h2 hdc z),
+    rw [← complexHessian_const_mul s,
       ← complexHessian_add (h2 hv z) (h2 (contDiff_const.mul hdc) z)]
   set Φ : ℝ → Cn n → ℂ := fun s z ↦ (f z : ℂ) *
     ((complexHessian v z + (s : ℂ) • complexHessian d z).adjugate * complexHessian d z).trace

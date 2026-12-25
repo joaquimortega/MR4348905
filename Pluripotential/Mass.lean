@@ -222,10 +222,8 @@ private lemma isSmoothPsh_const_mul_logWeight_add {a : ℝ} (ha : 0 ≤ a) (b : 
 
 private lemma maDensity_const_mul_logWeight_add (a b : ℝ) (z : Cn n) :
     maDensity (fun w : Cn n ↦ a * logWeight w + b) z = a ^ n * maDensity logWeight z := by
-  have h2 : ContDiffAt ℝ 2 (logWeight : Cn n → ℝ) z :=
-    (contDiff_infty.1 isSmoothPsh_logWeight.contDiff 2).contDiffAt
   rw [maDensity, maDensity, complexHessian_add_const (fun w ↦ a * logWeight w),
-    complexHessian_const_mul a h2, Matrix.det_smul, Fintype.card_fin, ← Complex.ofReal_pow,
+    complexHessian_const_mul a, Matrix.det_smul, Fintype.card_fin, ← Complex.ofReal_pow,
     Complex.re_ofReal_mul]
   ring
 

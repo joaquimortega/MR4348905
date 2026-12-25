@@ -96,7 +96,7 @@ theorem complexHessian_add {u v : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 
   simp only [Matrix.add_apply, complexHessian_apply_conj, h, TauCeti.leviForm_add hu hv,
     LinearMap.add_apply, map_add]
 
-theorem complexHessian_const_mul (a : ℝ) {u : Cn n → ℝ} {z : Cn n} (_hu : ContDiffAt ℝ 2 u z) :
+theorem complexHessian_const_mul (a : ℝ) {u : Cn n → ℝ} {z : Cn n} :
     complexHessian (fun w ↦ a * u w) z = (a : ℂ) • complexHessian u z := by
   ext i j
   have h : (fun w ↦ a * u w) = a • u := rfl
@@ -159,7 +159,7 @@ theorem IsSmoothPsh.combo {u v : Cn n → ℝ} (hu : IsSmoothPsh u) (hv : IsSmoo
   have hv2 : ContDiff ℝ 2 v := hv.contDiff.of_le (by norm_cast)
   refine ⟨(contDiff_const.mul hu.contDiff).add (contDiff_const.mul hv.contDiff), fun z ↦ ?_⟩
   rw [complexHessian_add (contDiff_const.mul hu2).contDiffAt (contDiff_const.mul hv2).contDiffAt,
-    complexHessian_const_mul a hu2.contDiffAt, complexHessian_const_mul b hv2.contDiffAt]
+    complexHessian_const_mul a, complexHessian_const_mul b]
   exact ((hu.posSemidef z).smul (by exact_mod_cast ha : (0 : ℂ) ≤ a)).add
     ((hv.posSemidef z).smul (by exact_mod_cast hb : (0 : ℂ) ≤ b))
 
