@@ -156,22 +156,6 @@ theorem norm_eval_zero_le {q : Polynomial ℂ} {d : ℕ} (hd : q.natDegree ≤ d
   have key' : (c : ℂ) + h * ((-(a : ℂ) + (-(a : ℂ))⁻¹) / 2) = 0 := by exact_mod_cast key
   rwa [key'] at this
 
-/-- A polynomial restricted to a complex line. -/
-private theorem exists_line (p : MvPolynomial (Fin n) ℂ) (a w : Cn n) :
-    ∃ q : Polynomial ℂ, q.natDegree ≤ p.totalDegree ∧
-      ∀ ζ : ℂ, q.eval ζ = polyEval p (a + ζ • w) := by
-  refine ⟨MvPolynomial.aeval
-    (fun i ↦ Polynomial.C (a i) + Polynomial.C (w i) * Polynomial.X) p, ?_, fun ζ ↦ ?_⟩
-  · refine (MvPolynomial.aeval_natDegree_le p le_rfl (n := 1) _ fun i ↦ ?_).trans_eq (mul_one _)
-    compute_degree
-  · rw [← Polynomial.coe_aeval_eq_eval, ← AlgHom.coe_toRingHom, MvPolynomial.map_aeval,
-      polyEval, MvPolynomial.eval, MvPolynomial.coe_eval₂Hom]
-    congr 1
-    · ext x
-      simp
-    · funext i
-      simp [mul_comm ζ]
-
 private theorem toCn_add (x y : Rn n) : toCn (x + y) = toCn x + toCn y := by
   ext i
   simp [toCn]
@@ -198,8 +182,8 @@ private theorem norm_polyEval_le_exp {p : MvPolynomial (Fin n) ℂ} {m : ℕ} (h
     (x c d : Rn n) {r : ℝ} (hr : 0 < r)
     (h : ∀ t : ℝ, |t| ≤ r → ‖polyEval p (toCn (x + c + t • d))‖ ≤ 1) :
     ‖polyEval p (toCn x + (toCn c + Complex.I • toCn d))‖ ≤ Real.exp (m * (1 / r)) := by
-  obtain ⟨q, hq, hqe⟩ := exists_line p (toCn (x + c)) (toCn d)
-  have := norm_eval_le_exp (hq.trans hp) hr (M := 1) (fun t ht ↦ by
+  obtain ⟨q, hq, hqe⟩ := exists_polynomial_line hp (toCn (x + c)) (toCn d)
+  have := norm_eval_le_exp hq hr (M := 1) (fun t ht ↦ by
     rw [hqe, ← toCn_smul, ← toCn_add]
     exact h t ht) Complex.I
   rwa [hqe, one_mul, Complex.norm_I, toCn_add, add_assoc] at this
@@ -315,8 +299,9 @@ private theorem exists_norm_polyEval_le (hc : Convex ℝ L) (hi : (interior L).N
       rw [hr]
       field_simp
     linarith [hcv.trans hv.le]
-  obtain ⟨q, hq, hqe⟩ := exists_line p (toCn b + (toCn c + Complex.I • toCn d)) (toCn (a - b))
-  have h0 := norm_eval_zero_le (hq.trans hp.totalDegree_le) hτ0 hτ1
+  obtain ⟨q, hq, hqe⟩ := exists_polynomial_line hp.totalDegree_le
+    (toCn b + (toCn c + Complex.I • toCn d)) (toCn (a - b))
+  have h0 := norm_eval_zero_le hq hτ0 hτ1
     (M := Real.exp (m * (1 / r))) fun t ht ↦ by
       rw [hqe, ← toCn_smul, add_right_comm, ← toCn_add]
       exact hnear t ht
@@ -329,32 +314,6 @@ private theorem exists_norm_polyEval_le (hc : Convex ℝ L) (hi : (interior L).N
     (Real.exp_pos _).le).trans ?_
   rw [← Real.exp_natCast_mul, ← Real.exp_add, ← mul_add]
   exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg m))
-
-/-- Translating a polynomial does not raise its degree. -/
-private theorem exists_translate (p : MvPolynomial (Fin n) ℂ) (h : Cn n) :
-    ∃ q : MvPolynomial (Fin n) ℂ, q.totalDegree ≤ p.totalDegree ∧
-      ∀ z, polyEval q z = polyEval p (z + h) := by
-  refine ⟨MvPolynomial.aeval (fun i ↦ MvPolynomial.X i + MvPolynomial.C (h i)) p, ?_,
-    fun z ↦ ?_⟩
-  · rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq]
-    refine MvPolynomial.totalDegree_finsetSum_le fun s hs ↦ ?_
-    refine (MvPolynomial.totalDegree_mul _ _).trans ?_
-    rw [MvPolynomial.algebraMap_eq, MvPolynomial.totalDegree_C, zero_add]
-    refine (MvPolynomial.totalDegree_finsetProd _ _).trans
-      ((Finset.sum_le_sum fun i _ ↦ ?_).trans (MvPolynomial.le_totalDegree hs))
-    have h1 : (MvPolynomial.X i + MvPolynomial.C (h i) : MvPolynomial (Fin n) ℂ).totalDegree ≤ 1 :=
-      (MvPolynomial.totalDegree_add _ _).trans (by
-        rw [MvPolynomial.totalDegree_X, MvPolynomial.totalDegree_C]
-        exact max_le le_rfl zero_le_one)
-    exact (MvPolynomial.totalDegree_pow _ _).trans
-      ((Nat.mul_le_mul_left _ h1).trans_eq (mul_one _))
-  · rw [polyEval, polyEval, MvPolynomial.aeval_def, MvPolynomial.eval_eval₂]
-    change _ = MvPolynomial.eval₂ (RingHom.id ℂ) (fun i ↦ (z + h) i) p
-    congr 1
-    · ext x
-      simp
-    · funext i
-      simp
 
 /-- The extremal function of a convex body is continuous. -/
 theorem continuous_polyEnvelope_convex (hc : Convex ℝ L) (hi : (interior L).Nonempty) :
@@ -369,7 +328,7 @@ theorem continuous_polyEnvelope_convex (hc : Convex ℝ L) (hi : (interior L).No
       polyEnvelope S (fun _ ↦ 0) (z + h) ≤ polyEnvelope S (fun _ ↦ 0) z + ε / 2 := by
     intro z h hh
     refine polyEnvelope_le hbdd fun m p hp ↦ ?_
-    obtain ⟨q, hq, hqe⟩ := exists_translate p h
+    obtain ⟨q, hq, hqe⟩ := exists_translate hp.totalDegree_le h
     set k : ℂ := (Real.exp (-(m * (ε / 4))) : ℂ)
     have hnk : ‖k‖ = Real.exp (-(m * (ε / 4))) := Complex.norm_of_nonneg (Real.exp_pos _).le
     have heval : ∀ y, ‖polyEval (MvPolynomial.C k * q) y‖ =
@@ -380,7 +339,7 @@ theorem continuous_polyEnvelope_convex (hc : Convex ℝ L) (hi : (interior L).No
       refine ⟨hp.one_le, ?_, ?_⟩
       · refine (MvPolynomial.totalDegree_mul _ _).trans ?_
         rw [MvPolynomial.totalDegree_C, zero_add]
-        exact hq.trans hp.totalDegree_le
+        exact hq
       · rintro _ ⟨b, hb, rfl⟩
         rw [mul_zero, Real.exp_zero, heval]
         refine pow_le_one₀ (by positivity) ?_
