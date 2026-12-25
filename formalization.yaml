@@ -63,9 +63,9 @@ classification:
 status:
   scope: >-
     Proved: all the numbered results of the paper, without hypotheses from the literature. The equilibrium measure
-    is defined by a property (IsEquilibriumMeasure); that a measure with this property exists (Bedford and Taylor)
-    is not proved. About 18100 lines in PolyInterp/ (38 files) and 5400 in Pluripotential/ (11 files); no
-    sorry, axiom or native_decide; no linter warning with the Mathlib standard set; 40 main theorems checked by lake
+    is defined by a property (IsEquilibriumMeasure), and every smooth bounded convex domain is proved to have
+    exactly one. About 18200 lines in PolyInterp/ (39 files) and 5900 in Pluripotential/ (13 files); no
+    sorry, axiom or native_decide; no linter warning with the Mathlib standard set; 43 main theorems checked by lake
     comparator.
   sorry_count: 0
   sorry_in_definitions: 0
@@ -311,6 +311,24 @@ status:
       axioms: ["propext", "Classical.choice", "Quot.sound"]
       comparator_config: "comparator/config.json"
       literature_dependencies: []
+    - declaration: "PolyInterp.IsSmoothConvexDomain.exists_isEquilibriumMeasure"
+      file: "PolyInterp/Equilibrium/Existence.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.IsSmoothConvexDomain.isEquilibriumMeasure_unique"
+      file: "PolyInterp/Equilibrium/Existence.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "PolyInterp.isEquilibriumMeasure_ballEquilibrium"
+      file: "PolyInterp/Equilibrium/Existence.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
 automation:
   methods:
     - method: "agent"
@@ -343,7 +361,7 @@ fidelity:
     for arbitrary open sets, as the Remark after it says, it is false, and a counterexample is formalized.
     Theorem 2 is proved for points anywhere in R^n. The theorems for convex domains hold for every distance
     comparable to |x-y| + |sqrt d(x) - sqrt d(y)|. In Theorems 1 and C the equilibrium measure is
-    any measure with the defining property IsEquilibriumMeasure, whose existence is not proved; versions for any
+    the measure with the defining property IsEquilibriumMeasure, proved to exist and to be unique; versions for any
     limit of the Bergman measures are given. The theorem of Berman, Boucksom and Witt Nyström is proved for the
     convex domains only, and not with the proof of the Acta paper.
     NOTEBOOK.md has the details.

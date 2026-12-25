@@ -476,9 +476,9 @@ private lemma tendsto_of_tendsto_comp_reCn {μ ν : Measure (Cn n)} [IsProbabili
 `K ⊆ ℝⁿ ⊆ ℂⁿ` and a continuous weight `φ`. Hypotheses: the envelope of `φ` on `K` is finite, with
 logarithmic growth (`HasGrowthBound`), and continuous; `(μ, φ)` has the Bernstein–Markov property;
 `μeq` is a probability measure on `ℝⁿ` which is a multiple of the Monge–Ampère measure of the
-envelope (`IsMongeAmpereLimit`; that there is one is not proved here). Then the Bergman measures
-`N_k⁻¹ B_k μ`, where `N_k = #(Idx n k)` is the dimension of the space of polynomials of degree at
-most `k`, converge weakly to `μeq`. -/
+envelope (`IsMongeAmpereLimit`; there is one: `exists_mongeAmpereMeasure`). Then the Bergman
+measures `N_k⁻¹ B_k μ`, where `N_k = #(Idx n k)` is the dimension of the space of polynomials of
+degree at most `k`, converge weakly to `μeq`. -/
 theorem tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
     (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
     (hgr : HasGrowthBound K φ)

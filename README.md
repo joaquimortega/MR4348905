@@ -11,7 +11,7 @@ equilibrium measure of `Ω`. For the ball the same is proved with the weights `(
 
 ## What is proved
 
-All the numbered results of the paper, with complete proofs: no `sorry`, and no axioms beyond `propext`, `Classical.choice`, `Quot.sound`. No theorem of the literature is a hypothesis. The equilibrium measure in Theorems 1 and C is any measure with its defining property; that it exists (Bedford and Taylor) is not proved, see below. The results that the paper quotes are proved too:
+All the numbered results of the paper, with complete proofs: no `sorry`, and no axioms beyond `propext`, `Classical.choice`, `Quot.sound`. No theorem of the literature is a hypothesis. The equilibrium measure in Theorems 1 and C is defined by a property; it is proved that every smooth bounded convex domain has exactly one, see below. The results that the paper quotes are proved too:
 the localized kernels of Petrushev and Xu (Theorem A, Lemma B), the volumes of the anisotropic balls (Dai and Xu), the density of sampling sequences (Berman and Ortega-Cerdà), Fuglede's theorem on orthogonal exponentials in the ball, the limits of the kernels of the ball (Bos; Kroó and Lubinsky), and the convergence of the Bergman measures to the equilibrium measure (Berman, Boucksom and Witt Nyström) for the convex domains; see below.
 
 | Paper | Lean (namespace `PolyInterp`) | File |
@@ -32,6 +32,7 @@ the localized kernels of Petrushev and Xu (Theorem A, Lemma B), the volumes of t
 | The limit of the kernels at the centre of the ball | `tendsto_kernel_div` | `Ball/Universality.lean` |
 | Equilibrium measure of the ball as a limit; bounds in convex domains | `bergmanConvergence_ball`, `eq_ballEquilibrium`; `IsSmoothConvexDomain.exists_limit_bounds` | `Ball/Asymptotics.lean`, `Density/` |
 | Convergence to the equilibrium measure (Berman, Boucksom, Witt Nyström): convex domains; compact sets of `ℝⁿ` with a weight | `IsSmoothConvexDomain.bermanBoucksomWittNystrom`; `Pluripotential.tendsto_bergman` | `Equilibrium/Convergence.lean`; `Pluripotential/Equilibrium.lean` |
+| Existence and uniqueness of the equilibrium measure of a convex domain; that of the ball | `IsSmoothConvexDomain.exists_isEquilibriumMeasure`, `IsSmoothConvexDomain.isEquilibriumMeasure_unique`, `isEquilibriumMeasure_ballEquilibrium` | `Equilibrium/Existence.lean` |
 | Examples: dimension 1; the counterexample to "any open set" | `isOrthogonalKernelBasis_line`, `exists_isInterpolating_of_separated`, `exists_isOpen_lt_limsup` | `Examples/` |
 
 ## The theorem of Berman, Boucksom and Witt Nyström
@@ -40,7 +41,7 @@ If a Bernstein–Markov inequality holds in `Ω`, the measures `K_k(x,x)dx / dim
 
 - **General statement**: `Pluripotential.tendsto_bergman`, for a finite measure on a compact set `K ⊂ ℝⁿ ⊂ ℂⁿ` with a continuous weight, if the weighted extremal function of `K` is continuous on `ℂⁿ` and the Bernstein–Markov property holds. This is less general than Theorem B: the line bundle is `O(1)` on `ℙⁿ` (polynomials), `K` is in `ℝⁿ`, and the extremal function is assumed to be finite and continuous. For the convex domains, with weight `0`, both properties are proved.
 - **The proof** is not the one of the Acta paper. The equilibrium measure is defined here by the limits of the Monge–Ampère measures of all the decreasing sequences of smooth plurisubharmonic functions, so only smooth functions are needed: the Gram determinants of the measure are compared with those of smooth plurisubharmonic weights on `ℂⁿ`, whose Bergman functions are bounded by the Monge–Ampère density (Berman's local estimate), and the total mass closes the inequalities. There is no Bedford–Taylor theory, no energy functional and no regularity theorem for envelopes. What the two proofs have in common is the logarithm of the Gram determinant (Donaldson's functional `L_k`), its concavity, and the fact that its derivative is the Bergman measure. Details: [`Pluripotential/BLUEPRINT.md`](Pluripotential/BLUEPRINT.md).
-- **Not proved**: that the equilibrium measure exists (Bedford and Taylor). The theorems are about any measure with the defining property `IsEquilibriumMeasure`. `theorem1_of_bergmanConvergence` and `theoremC_of_bergmanConvergence` do not mention it: there the measure is any limit of the measures `K_k(x,x)dx / dim P_k`. For the ball this limit is the explicit density `c(1-|x|²)^{-1/2}`; Theorem 8 is stated for it, and `eq_ballEquilibrium` says that it is the equilibrium measure if there is one.
+- **Existence of the equilibrium measure.** The equilibrium measure is defined by the property `IsEquilibriumMeasure`. For the smooth bounded convex domains there is exactly one measure with it. More generally, `Pluripotential.exists_mongeAmpereMeasure` gives the Monge–Ampère measure of the weighted extremal function under the hypotheses of `tendsto_bergman`: the densities of smooth plurisubharmonic approximations are tight probabilities, and by a gluing argument the limit does not depend on the approximation ([`Pluripotential/BLUEPRINT_C.md`](Pluripotential/BLUEPRINT_C.md)). The general theorem of Bedford and Taylor, for all locally bounded plurisubharmonic functions, is not proved. `theorem1_of_bergmanConvergence` and `theoremC_of_bergmanConvergence` do not mention it: there the measure is any limit of the measures `K_k(x,x)dx / dim P_k`. For the ball this limit is the explicit density `c(1-|x|²)^{-1/2}`; Theorem 8 is stated for it, and `isEquilibriumMeasure_ballEquilibrium` and `eq_ballEquilibrium` say that it is the equilibrium measure of the ball.
 
 ## Statements
 
@@ -57,7 +58,7 @@ If a Bernstein–Markov inequality holds in `Ω`, the measures `K_k(x,x)dx / dim
 | Path | Content |
 |---|---|
 | `PolyInterp/` | the formalization of the paper |
-| `Pluripotential/` | the convergence of Bergman measures in `ℂⁿ`; it does not import the paper, and has its own proof document `BLUEPRINT.md` |
+| `Pluripotential/` | the convergence of Bergman measures in `ℂⁿ`; it does not import the paper, and has its own proof documents, `BLUEPRINT.md` and `BLUEPRINT_C.md` (existence) |
 | `PolyInterpChallenge.lean`, `PolyInterpSolution.lean`, `comparator/` | self-contained statements of the main results and the comparator check |
 | `blueprint/` | proof documents, one for each group of files, and the report of the quality pass (`QUALITY_PASS.md`) |
 | `reviews/` | independent reviews |
@@ -66,10 +67,10 @@ If a Bernstein–Markov inequality holds in `Ω`, the measures `K_k(x,x)dx / dim
 
 ## Checks
 
-- `lake build PolyInterp Pluripotential`: no `sorry`, no warning with the Mathlib standard linter set. `#lint`: 0 errors in 759 declarations of `PolyInterp` and 279 of `Pluripotential`.
-- The 40 main theorems use only the axioms `propext`, `Classical.choice`, `Quot.sound`.
-- `lake comparator` accepts the 40 theorems ([`comparator/last_run.log`](comparator/last_run.log)): their statements are those of [`PolyInterpChallenge.lean`](PolyInterpChallenge.lean), which imports only Mathlib, and the kernel accepts the proofs.
-- The definitions, the statements and the proof documents were reviewed by three independent agents before the implementation, and the final statements and texts by a fourth one ([`reviews/`](reviews)). The findings of the fourth one are corrected in the present texts. For `Pluripotential/`: before the implementation, one agent that had not written it checked the proof on paper (`optionA_check.md`; `bbwn_plan_check.md` is about an earlier version of it), and two agents checked the statements (`statements_A.md`, `statements_B.md`); one false statement, and one that said nothing, were found and corrected then. A last independent agent read the final state (`final_bbwn.md`): no serious finding; its minor corrections are made.
+- `lake build PolyInterp Pluripotential`: no `sorry`, no warning with the Mathlib standard linter set. `#lint`: 0 errors in 764 declarations of `PolyInterp` and 294 of `Pluripotential`.
+- The 43 main theorems use only the axioms `propext`, `Classical.choice`, `Quot.sound`.
+- `lake comparator` accepts the 43 theorems ([`comparator/last_run.log`](comparator/last_run.log)): their statements are those of [`PolyInterpChallenge.lean`](PolyInterpChallenge.lean), which imports only Mathlib, and the kernel accepts the proofs.
+- The definitions, the statements and the proof documents were reviewed by three independent agents before the implementation, and the final statements and texts by a fourth one ([`reviews/`](reviews)). The findings of the fourth one are corrected in the present texts. For `Pluripotential/`: before the implementation, one agent that had not written it checked the proof on paper (`optionA_check.md`; `bbwn_plan_check.md` is about an earlier version of it), and two agents checked the statements (`statements_A.md`, `statements_B.md`); one false statement, and one that said nothing, were found and corrected then. A last independent agent read the final state (`final_bbwn.md`): no serious finding; its minor corrections are made. The existence of the equilibrium measure was added later: its proof on paper and its statements were checked before the implementation (`existence_check.md`, `statements_C.md`), and another independent agent read the final Lean text (`final_C.md`).
 
 ## Building
 

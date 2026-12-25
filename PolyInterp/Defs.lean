@@ -182,13 +182,15 @@ def complexHessian (u : Cn n → ℝ) (z : Cn n) : Matrix (Fin n) (Fin n) ℂ :=
   (D (e i) (e j) + D (Complex.I • e i) (Complex.I • e j) +
     Complex.I * (D (e i) (Complex.I • e j) - D (Complex.I • e i) (e j))) / 4
 
-/-- `μ` is the equilibrium measure of the compact set `L ⊆ ℝⁿ ⊆ ℂⁿ`: the Monge–Ampère measure
-`(dd^c G_L^*)ⁿ`, normalized to be a probability measure. By the theorem of Bedford and Taylor
-the Monge–Ampère measure of a locally bounded plurisubharmonic function `u` is the limit of the
-measures `c det (∂²u_j / ∂zᵢ∂z̄ⱼ) dV` for every sequence of smooth plurisubharmonic functions `u_j`
-that decreases to `u`, in any open set; this property determines it, because locally there are such
-sequences, and it is used here as the definition. The existence of the equilibrium measure (Bedford
-and Taylor) is not proved here. -/
+/-- `μ` is the equilibrium measure of the compact set `L ⊆ ℝⁿ ⊆ ℂⁿ`, which must not be pluripolar
+(it is enough that `L` has interior points): the Monge–Ampère measure `(dd^c G_L^*)ⁿ`, normalized to
+be a probability measure. By the theorem of Bedford and Taylor the Monge–Ampère measure of a
+locally bounded plurisubharmonic function `u` is the limit of the measures
+`c det (∂²u_j / ∂zᵢ∂z̄ⱼ) dV` for every sequence of smooth plurisubharmonic functions `u_j` that
+decreases to `u`, in any open set; this property determines it, because locally there are such
+sequences, and it is used here as the definition. The smooth bounded convex domains have exactly one
+equilibrium measure (`IsSmoothConvexDomain.exists_isEquilibriumMeasure`,
+`IsSmoothConvexDomain.isEquilibriumMeasure_unique`). -/
 structure IsEquilibriumMeasure (L : Set (Rn n)) (μ : Measure (Rn n)) : Prop where
   isProbabilityMeasure : IsProbabilityMeasure μ
   isMongeAmpere : ∃ c > (0 : ℝ), ∀ (W : Set (Cn n)) (u : ℕ → Cn n → ℝ), IsOpen W →

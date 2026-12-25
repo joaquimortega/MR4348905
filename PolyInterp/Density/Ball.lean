@@ -45,8 +45,9 @@ theorem IsInterpolating.limsupLE_ball (hn : 1 ≤ n) (ha : 0 ≤ a)
   exact hΛ.limsupLE_of_bessel (isAdmissible_ballMeasure hn ha) hK
     (exists_sum_le_succ_ball hn ha hK hΛB hsep) (bergmanConvergence_ball hn ha hK)
 
-/-- If the closed unit ball has an equilibrium measure (`IsEquilibriumMeasure`, Section 2.1 of the
-paper), it is `ballEquilibrium n`. -/
+/-- The equilibrium measure of the closed unit ball (`IsEquilibriumMeasure`, Section 2.1 of the
+paper) is `ballEquilibrium n`. That `ballEquilibrium n` has the defining property is
+`isEquilibriumMeasure_ballEquilibrium`. -/
 theorem eq_ballEquilibrium (hn : 1 ≤ n) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closedBall 0 1) μeq) :
     μeq = ballEquilibrium n := by

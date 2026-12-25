@@ -177,13 +177,15 @@ def complexHessian (u : Cn n → ℝ) (z : Cn n) : Matrix (Fin n) (Fin n) ℂ :=
   (D (e i) (e j) + D (Complex.I • e i) (Complex.I • e j) +
     Complex.I * (D (e i) (Complex.I • e j) - D (Complex.I • e i) (e j))) / 4
 
-/-- `μ` is the equilibrium measure of the compact set `L ⊆ ℝⁿ ⊆ ℂⁿ`: the Monge–Ampère measure
-`(dd^c G_L^*)ⁿ`, normalized to be a probability measure. By the theorem of Bedford and Taylor
-the Monge–Ampère measure of a locally bounded plurisubharmonic function `u` is the limit of the
-measures `c det (∂²u_j / ∂zᵢ∂z̄ⱼ) dV` for every sequence of smooth plurisubharmonic functions `u_j`
-that decreases to `u`, in any open set; this property determines it, because locally there are such
-sequences, and it is used here as the definition. The existence of the equilibrium measure (Bedford
-and Taylor) is not proved here. -/
+/-- `μ` is the equilibrium measure of the compact set `L ⊆ ℝⁿ ⊆ ℂⁿ`, which must not be pluripolar
+(it is enough that `L` has interior points): the Monge–Ampère measure `(dd^c G_L^*)ⁿ`, normalized to
+be a probability measure. By the theorem of Bedford and Taylor the Monge–Ampère measure of a
+locally bounded plurisubharmonic function `u` is the limit of the measures
+`c det (∂²u_j / ∂zᵢ∂z̄ⱼ) dV` for every sequence of smooth plurisubharmonic functions `u_j` that
+decreases to `u`, in any open set; this property determines it, because locally there are such
+sequences, and it is used here as the definition. The smooth bounded convex domains have exactly one
+equilibrium measure (`IsSmoothConvexDomain.exists_isEquilibriumMeasure`,
+`IsSmoothConvexDomain.isEquilibriumMeasure_unique`). -/
 structure IsEquilibriumMeasure (L : Set (Rn n)) (μ : Measure (Rn n)) : Prop where
   isProbabilityMeasure : IsProbabilityMeasure μ
   isMongeAmpere : ∃ c > (0 : ℝ), ∀ (W : Set (Cn n)) (u : ℕ → Cn n → ℝ), IsOpen W →
@@ -725,9 +727,9 @@ plurisubharmonic functions with limit `V` on `ℂⁿ`. -/
 `K ⊆ ℝⁿ ⊆ ℂⁿ` and a continuous weight `φ`. Hypotheses: the envelope of `φ` on `K` is finite, with
 logarithmic growth (`HasGrowthBound`), and continuous; `(μ, φ)` has the Bernstein–Markov property;
 `μeq` is a probability measure on `ℝⁿ` which is a multiple of the Monge–Ampère measure of the
-envelope (`IsMongeAmpereLimit`; that there is one is not proved here). Then the Bergman measures
-`N_k⁻¹ B_k μ`, where `N_k = #(Idx n k)` is the dimension of the space of polynomials of degree at
-most `k`, converge weakly to `μeq`. -/
+envelope (`IsMongeAmpereLimit`; there is one: `exists_mongeAmpereMeasure`). Then the Bergman
+measures `N_k⁻¹ B_k μ`, where `N_k = #(Idx n k)` is the dimension of the space of polynomials of
+degree at most `k`, converge weakly to `μeq`. -/
 theorem tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
     (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
     (hgr : HasGrowthBound K φ)
@@ -792,8 +794,9 @@ namespace PolyInterp
 
 variable {n : ℕ} {a : ℝ} {K : ℕ → Rn n → Rn n → ℝ} {Λ : ℕ → Finset (Rn n)}
 
-/-- If the closed unit ball has an equilibrium measure (`IsEquilibriumMeasure`, Section 2.1 of the
-paper), it is `ballEquilibrium n`. -/
+/-- The equilibrium measure of the closed unit ball (`IsEquilibriumMeasure`, Section 2.1 of the
+paper) is `ballEquilibrium n`. That `ballEquilibrium n` has the defining property is
+`isEquilibriumMeasure_ballEquilibrium`. -/
 theorem eq_ballEquilibrium (hn : 1 ≤ n) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closedBall 0 1) μeq) :
     μeq = ballEquilibrium n := by
@@ -838,6 +841,46 @@ theorem IsSmoothConvexDomain.isAnisotropicDist_gluedDist (hn : 1 ≤ n)
 /-- The distance `ρ` of the unit ball is an anisotropic distance on the open ball. -/
 theorem isAnisotropicDist_ballDist (hn : 1 ≤ n) :
     IsAnisotropicDist (ball (0 : Rn n) 1) ballDist := by
+  sorry
+
+end PolyInterp
+
+end
+
+end
+
+run_cmd do
+  let source := `PolyInterp.Equilibrium.Existence
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+open MeasureTheory Metric Set Filter Topology
+
+open scoped ENNReal NNReal ContDiff ComplexOrder
+
+public section
+
+namespace PolyInterp
+
+variable {n : ℕ}
+
+/-- A smooth bounded convex domain has an equilibrium measure. -/
+theorem IsSmoothConvexDomain.exists_isEquilibriumMeasure {Ω : Set (Rn n)}
+    (hΩ : IsSmoothConvexDomain Ω) : ∃ μeq, IsEquilibriumMeasure (closure Ω) μeq := by
+  sorry
+
+/-- The equilibrium measure of a smooth bounded convex domain is unique. -/
+theorem IsSmoothConvexDomain.isEquilibriumMeasure_unique {Ω : Set (Rn n)}
+    (hΩ : IsSmoothConvexDomain Ω) {μ₁ μ₂ : Measure (Rn n)}
+    (h₁ : IsEquilibriumMeasure (closure Ω) μ₁) (h₂ : IsEquilibriumMeasure (closure Ω) μ₂) :
+    μ₁ = μ₂ := by
+  sorry
+
+/-- `ballEquilibrium n` is the equilibrium measure of the closed unit ball. -/
+theorem isEquilibriumMeasure_ballEquilibrium (hn : 1 ≤ n) :
+    IsEquilibriumMeasure (closedBall (0 : Rn n) 1) (ballEquilibrium n) := by
   sorry
 
 end PolyInterp
@@ -1040,7 +1083,8 @@ theorem theorem7 (hn : 1 ≤ n) (ha : 0 ≤ a) (ν : ℕ → Measure (Rn n)) :
   sorry
 
 /-- **Theorem 1.** `μeq` is any measure with the defining property of the equilibrium measure
-(`IsEquilibriumMeasure`); its existence is not proved. In the paper the balls are contained in `Ω`;
+(`IsEquilibriumMeasure`); there is exactly one (`IsSmoothConvexDomain.exists_isEquilibriumMeasure`,
+`IsSmoothConvexDomain.isEquilibriumMeasure_unique`). In the paper the balls are contained in `Ω`;
 this is not needed. -/
 theorem theorem1 (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
@@ -1061,8 +1105,8 @@ theorem theorem1_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomai
   sorry
 
 /-- **Theorem C** (Berman and Ortega-Cerdà), for all open sets. `μeq` is any measure with the
-defining property of the equilibrium measure (`IsEquilibriumMeasure`); its existence is not
-proved. -/
+defining property of the equilibrium measure (`IsEquilibriumMeasure`); there is
+exactly one, see `theorem1`. -/
 theorem theoremC (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closure Ω) μeq) (hΛ : IsSampling (volume.restrict Ω) K Λ)

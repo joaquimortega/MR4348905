@@ -42,6 +42,9 @@
     "PolyInterp.eq_ballEquilibrium",
     "PolyInterp.IsSmoothConvexDomain.exists_limit_bounds",
     "PolyInterp.IsSmoothConvexDomain.bermanBoucksomWittNystrom",
-    "Pluripotential.tendsto_bergman"
+    "Pluripotential.tendsto_bergman",
+    "PolyInterp.IsSmoothConvexDomain.exists_isEquilibriumMeasure",
+    "PolyInterp.IsSmoothConvexDomain.isEquilibriumMeasure_unique",
+    "PolyInterp.isEquilibriumMeasure_ballEquilibrium"
   ]
 }

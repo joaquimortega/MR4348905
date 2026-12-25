@@ -356,7 +356,8 @@ theorem theorem7 (hn : 1 ≤ n) (ha : 0 ≤ a) (ν : ℕ → Measure (Rn n)) :
 /-! ## Density -/
 
 /-- **Theorem 1.** `μeq` is any measure with the defining property of the equilibrium measure
-(`IsEquilibriumMeasure`); its existence is not proved. In the paper the balls are contained in `Ω`;
+(`IsEquilibriumMeasure`); there is exactly one (`IsSmoothConvexDomain.exists_isEquilibriumMeasure`,
+`IsSmoothConvexDomain.isEquilibriumMeasure_unique`). In the paper the balls are contained in `Ω`;
 this is not needed. -/
 theorem theorem1 (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
@@ -384,8 +385,8 @@ theorem theorem1_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomai
   simpa only [countingMeasure_apply] using h
 
 /-- **Theorem C** (Berman and Ortega-Cerdà), for all open sets. `μeq` is any measure with the
-defining property of the equilibrium measure (`IsEquilibriumMeasure`); its existence is not
-proved. -/
+defining property of the equilibrium measure (`IsEquilibriumMeasure`); there is
+exactly one, see `theorem1`. -/
 theorem theoremC (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closure Ω) μeq) (hΛ : IsSampling (volume.restrict Ω) K Λ)

@@ -1,51 +1,54 @@
 Resolving dependencies
 Building PolyInterpChallenge
 ⚠ [18399/18401] Replayed PolyInterpChallenge
-warning: PolyInterpChallenge.lean:251:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:347:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:379:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:387:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:417:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:445:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:477:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:507:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:541:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:731:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:768:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:797:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:830:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:839:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:867:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:897:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:905:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:937:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:970:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:978:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:985:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:991:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1010:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1018:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1027:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1035:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1045:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1056:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1066:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1074:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1082:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1090:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1097:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1107:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1120:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1129:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1138:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1148:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1155:8: declaration uses `sorry`
-warning: PolyInterpChallenge.lean:1160:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:253:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:349:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:381:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:389:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:419:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:447:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:479:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:509:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:543:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:733:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:770:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:800:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:833:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:842:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:870:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:875:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:882:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:910:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:940:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:948:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:980:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1013:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1021:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1028:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1034:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1053:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1061:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1070:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1078:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1089:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1100:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1110:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1118:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1126:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1134:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1141:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1151:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1164:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1173:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1182:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1192:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1199:8: declaration uses `sorry`
+warning: PolyInterpChallenge.lean:1204:8: declaration uses `sorry`
 Build completed successfully (18401 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PolyInterp.theorem3, PolyInterp.proposition4, PolyInterp.proposition4_sphere, PolyInterp.theoremA, PolyInterp.lemmaB, PolyInterp.theorem5, PolyInterp.theorem6, PolyInterp.theorem7, PolyInterp.theorem1, PolyInterp.theorem1_of_bergmanConvergence, PolyInterp.theoremC, PolyInterp.theorem8_sampling, PolyInterp.theorem8_interpolating, PolyInterp.theorem8, PolyInterp.theorem8_distBall, PolyInterp.tendsto_of_isSampling_of_isInterpolating, PolyInterp.theoremD, PolyInterp.theoremD_bessel, PolyInterp.theorem2, PolyInterp.IsSmoothConvexDomain.isAnisotropicDist_gluedDist, PolyInterp.isAnisotropicDist_ballDist, PolyInterp.exists_ballMeasure_distBall_bounds, PolyInterp.IsRieszFischer.exists_interpolant, PolyInterp.isRieszFischer_of_interpolant, PolyInterp.IsAdmissible.exists_isPolyKernel, PolyInterp.IsRieszFischer.exists_separated_ball, PolyInterp.bergmanConvergence_ball, PolyInterp.tendsto_kernel_div, PolyInterp.not_forall_exists_le_ncard, PolyInterp.isOrthogonalKernelBasis_line, PolyInterp.exists_isInterpolating_of_separated, PolyInterp.exists_isOpen_lt_limsup, PolyInterp.theoremC_of_bergmanConvergence, PolyInterp.proposition9, PolyInterp.proposition10, PolyInterp.bessel_iff, PolyInterp.eq_ballEquilibrium, PolyInterp.IsSmoothConvexDomain.exists_limit_bounds, PolyInterp.IsSmoothConvexDomain.bermanBoucksomWittNystrom, Pluripotential.tendsto_bergman, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PolyInterpChallenge
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PolyInterp.theorem3, PolyInterp.proposition4, PolyInterp.proposition4_sphere, PolyInterp.theoremA, PolyInterp.lemmaB, PolyInterp.theorem5, PolyInterp.theorem6, PolyInterp.theorem7, PolyInterp.theorem1, PolyInterp.theorem1_of_bergmanConvergence, PolyInterp.theoremC, PolyInterp.theorem8_sampling, PolyInterp.theorem8_interpolating, PolyInterp.theorem8, PolyInterp.theorem8_distBall, PolyInterp.tendsto_of_isSampling_of_isInterpolating, PolyInterp.theoremD, PolyInterp.theoremD_bessel, PolyInterp.theorem2, PolyInterp.IsSmoothConvexDomain.isAnisotropicDist_gluedDist, PolyInterp.isAnisotropicDist_ballDist, PolyInterp.exists_ballMeasure_distBall_bounds, PolyInterp.IsRieszFischer.exists_interpolant, PolyInterp.isRieszFischer_of_interpolant, PolyInterp.IsAdmissible.exists_isPolyKernel, PolyInterp.IsRieszFischer.exists_separated_ball, PolyInterp.bergmanConvergence_ball, PolyInterp.tendsto_kernel_div, PolyInterp.not_forall_exists_le_ncard, PolyInterp.isOrthogonalKernelBasis_line, PolyInterp.exists_isInterpolating_of_separated, PolyInterp.exists_isOpen_lt_limsup, PolyInterp.theoremC_of_bergmanConvergence, PolyInterp.proposition9, PolyInterp.proposition10, PolyInterp.bessel_iff, PolyInterp.eq_ballEquilibrium, PolyInterp.IsSmoothConvexDomain.exists_limit_bounds, PolyInterp.IsSmoothConvexDomain.bermanBoucksomWittNystrom, Pluripotential.tendsto_bergman, PolyInterp.IsSmoothConvexDomain.exists_isEquilibriumMeasure, PolyInterp.IsSmoothConvexDomain.isEquilibriumMeasure_unique, PolyInterp.isEquilibriumMeasure_ballEquilibrium, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PolyInterpChallenge
 Building PolyInterpSolution
-Build completed successfully (20183 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PolyInterp.theorem3, PolyInterp.proposition4, PolyInterp.proposition4_sphere, PolyInterp.theoremA, PolyInterp.lemmaB, PolyInterp.theorem5, PolyInterp.theorem6, PolyInterp.theorem7, PolyInterp.theorem1, PolyInterp.theorem1_of_bergmanConvergence, PolyInterp.theoremC, PolyInterp.theorem8_sampling, PolyInterp.theorem8_interpolating, PolyInterp.theorem8, PolyInterp.theorem8_distBall, PolyInterp.tendsto_of_isSampling_of_isInterpolating, PolyInterp.theoremD, PolyInterp.theoremD_bessel, PolyInterp.theorem2, PolyInterp.IsSmoothConvexDomain.isAnisotropicDist_gluedDist, PolyInterp.isAnisotropicDist_ballDist, PolyInterp.exists_ballMeasure_distBall_bounds, PolyInterp.IsRieszFischer.exists_interpolant, PolyInterp.isRieszFischer_of_interpolant, PolyInterp.IsAdmissible.exists_isPolyKernel, PolyInterp.IsRieszFischer.exists_separated_ball, PolyInterp.bergmanConvergence_ball, PolyInterp.tendsto_kernel_div, PolyInterp.not_forall_exists_le_ncard, PolyInterp.isOrthogonalKernelBasis_line, PolyInterp.exists_isInterpolating_of_separated, PolyInterp.exists_isOpen_lt_limsup, PolyInterp.theoremC_of_bergmanConvergence, PolyInterp.proposition9, PolyInterp.proposition10, PolyInterp.bessel_iff, PolyInterp.eq_ballEquilibrium, PolyInterp.IsSmoothConvexDomain.exists_limit_bounds, PolyInterp.IsSmoothConvexDomain.bermanBoucksomWittNystrom, Pluripotential.tendsto_bergman, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PolyInterpSolution
+Build completed successfully (20189 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, PolyInterp.theorem3, PolyInterp.proposition4, PolyInterp.proposition4_sphere, PolyInterp.theoremA, PolyInterp.lemmaB, PolyInterp.theorem5, PolyInterp.theorem6, PolyInterp.theorem7, PolyInterp.theorem1, PolyInterp.theorem1_of_bergmanConvergence, PolyInterp.theoremC, PolyInterp.theorem8_sampling, PolyInterp.theorem8_interpolating, PolyInterp.theorem8, PolyInterp.theorem8_distBall, PolyInterp.tendsto_of_isSampling_of_isInterpolating, PolyInterp.theoremD, PolyInterp.theoremD_bessel, PolyInterp.theorem2, PolyInterp.IsSmoothConvexDomain.isAnisotropicDist_gluedDist, PolyInterp.isAnisotropicDist_ballDist, PolyInterp.exists_ballMeasure_distBall_bounds, PolyInterp.IsRieszFischer.exists_interpolant, PolyInterp.isRieszFischer_of_interpolant, PolyInterp.IsAdmissible.exists_isPolyKernel, PolyInterp.IsRieszFischer.exists_separated_ball, PolyInterp.bergmanConvergence_ball, PolyInterp.tendsto_kernel_div, PolyInterp.not_forall_exists_le_ncard, PolyInterp.isOrthogonalKernelBasis_line, PolyInterp.exists_isInterpolating_of_separated, PolyInterp.exists_isOpen_lt_limsup, PolyInterp.theoremC_of_bergmanConvergence, PolyInterp.proposition9, PolyInterp.proposition10, PolyInterp.bessel_iff, PolyInterp.eq_ballEquilibrium, PolyInterp.IsSmoothConvexDomain.exists_limit_bounds, PolyInterp.IsSmoothConvexDomain.bermanBoucksomWittNystrom, Pluripotential.tendsto_bergman, PolyInterp.IsSmoothConvexDomain.exists_isEquilibriumMeasure, PolyInterp.IsSmoothConvexDomain.isEquilibriumMeasure_unique, PolyInterp.isEquilibriumMeasure_ballEquilibrium, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from PolyInterpSolution
 Running Lean default kernel on solution
 Lean default kernel accepts the solution
 Your solution is okay!
