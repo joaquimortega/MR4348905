@@ -10,8 +10,11 @@ public import Pluripotential.Hessian
 /-!
 # Smoothing
 
-Convolution of functions with the sub-mean value property on the circles of the complex lines.
-The kernel is a function of `‖z‖²`, so it is invariant under `z ↦ e^{iθ} z`.
+A uniformly continuous function `P` with the sub-mean value property on the circles of the complex
+lines is the uniform limit of a decreasing sequence of smooth plurisubharmonic functions
+(`IsSubmean.exists_antitone`). The approximants are convolutions of `P` with a smooth kernel which
+is a function of `‖z‖²`, hence invariant under `z ↦ e^{iθ} z`. The convolution keeps the sub-mean
+value property, is smooth, and lies above `P` by the invariance of the kernel.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -53,6 +56,74 @@ private theorem integrable_kernel_mul {P : Cn n → ℝ} (hP : Continuous P) {k 
     rw [image_eq_zero_of_notMem_tsupport this, zero_mul]
   rwa [IntegrableOn, ← Measure.prod_restrict, Measure.restrict_univ] at h'
 
+/-- The convolution of a continuous function with a smooth, compactly supported kernel invariant
+under the sign change is smooth. -/
+private theorem contDiff_integral_kernel_mul {P : Cn n → ℝ} (hP : Continuous P) {k : Cn n → ℝ}
+    (hk : ContDiff ℝ ∞ k) (hks : HasCompactSupport k) (hneg : ∀ ζ, k (-ζ) = k ζ) :
+    ContDiff ℝ ∞ fun z ↦ ∫ ζ, k ζ * P (z + ζ) := by
+  have h : (fun z ↦ ∫ ζ, k ζ * P (z + ζ)) =
+      convolution k P (ContinuousLinearMap.lsmul ℝ ℝ) volume := by
+    funext z
+    rw [convolution_def, ← integral_neg_eq_self (fun t ↦ (ContinuousLinearMap.lsmul ℝ ℝ (k t))
+      (P (z - t)))]
+    refine integral_congr_ae (Eventually.of_forall fun ζ ↦ ?_)
+    simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul, hneg, sub_neg_eq_add]
+  rw [h]
+  exact hks.contDiff_convolution_left _ hk hP.locallyIntegrable
+
+/-- The convolution with a nonnegative kernel keeps the sub-mean value property. -/
+private theorem isSubmean_integral_kernel_mul {P : Cn n → ℝ} (hP : IsSubmean P)
+    (hPc : Continuous P) {k : Cn n → ℝ} (hkc : Continuous k) (hks : HasCompactSupport k)
+    (hk0 : ∀ ζ, 0 ≤ k ζ) : IsSubmean fun z ↦ ∫ ζ, k ζ * P (z + ζ) := by
+  intro z v
+  set F : Cn n → ℝ → ℝ := fun ζ θ ↦ k ζ * P (z + Complex.exp (θ * Complex.I) • v + ζ) with hF
+  have hFi : Integrable (Function.uncurry F)
+      (volume.prod (volume.restrict (Ioc 0 (2 * Real.pi)))) :=
+    integrable_kernel_mul hPc hkc hks
+      (g := fun q ↦ z + Complex.exp (q.2 * Complex.I) • v + q.1) (by fun_prop)
+  have hint : Integrable fun ζ ↦ k ζ * P (z + ζ) :=
+    (hkc.mul (hPc.comp (continuous_const_add z))).integrable_of_hasCompactSupport hks.mul_right
+  have h2 : ∫ ζ, k ζ * P (z + ζ) ≤
+      ∫ ζ, (2 * Real.pi)⁻¹ * ∫ θ in Ioc 0 (2 * Real.pi), F ζ θ := by
+    refine integral_mono hint (hFi.integral_prod_left.const_mul _) fun ζ ↦ ?_
+    have h3 := mul_le_mul_of_nonneg_left (hP (z + ζ) v) (hk0 ζ)
+    rw [intervalIntegral.integral_of_le Real.two_pi_pos.le] at h3
+    refine h3.trans_eq ?_
+    simp only [hF, integral_const_mul, add_right_comm z ζ]
+    ring
+  rw [integral_const_mul, integral_integral_swap hFi] at h2
+  rwa [intervalIntegral.integral_of_le Real.two_pi_pos.le]
+
+/-- The convolution of a function with the sub-mean value property with a nonnegative kernel
+invariant under `z ↦ cz`, `‖c‖ = 1`, is at least the function times the mass of the kernel. -/
+private theorem integral_kernel_mul_le {P : Cn n → ℝ} (hP : IsSubmean P) (hPc : Continuous P)
+    {k : Cn n → ℝ} (hkc : Continuous k) (hks : HasCompactSupport k) (hk0 : ∀ ζ, 0 ≤ k ζ)
+    (hcirc : ∀ c : ℂ, ‖c‖ = 1 → ∀ ζ, k (c • ζ) = k ζ) (z : Cn n) :
+    (∫ ζ, k ζ) * P z ≤ ∫ ζ, k ζ * P (z + ζ) := by
+  set F : Cn n → ℝ → ℝ := fun ζ θ ↦ k ζ * P (z + Complex.exp (θ * Complex.I) • ζ) with hF
+  have hFi : Integrable (Function.uncurry F)
+      (volume.prod (volume.restrict (Ioc 0 (2 * Real.pi)))) :=
+    integrable_kernel_mul hPc hkc hks
+      (g := fun q ↦ z + Complex.exp (q.2 * Complex.I) • q.1) (by fun_prop)
+  have hki : Integrable k := hkc.integrable_of_hasCompactSupport hks
+  have h2 : ∫ ζ, k ζ * P z ≤
+      ∫ ζ, (2 * Real.pi)⁻¹ * ∫ θ in Ioc 0 (2 * Real.pi), F ζ θ := by
+    refine integral_mono (hki.mul_const _) (hFi.integral_prod_left.const_mul _) fun ζ ↦ ?_
+    have h3 := mul_le_mul_of_nonneg_left (hP z ζ) (hk0 ζ)
+    rw [intervalIntegral.integral_of_le Real.two_pi_pos.le] at h3
+    refine h3.trans_eq ?_
+    simp only [hF, integral_const_mul]
+    ring
+  rw [integral_const_mul, integral_integral_swap hFi, integral_mul_const] at h2
+  have h3 : ∀ θ : ℝ, ∫ ζ, F ζ θ = ∫ ζ, k ζ * P (z + ζ) := by
+    intro θ
+    have hc := Complex.norm_exp_ofReal_mul_I θ
+    rw [← integral_comp_smul_of_norm_eq_one hc fun ζ ↦ k ζ * P (z + ζ)]
+    refine integral_congr_ae (Eventually.of_forall fun ζ ↦ ?_)
+    simp only [hF, hcirc _ hc]
+  simpa only [h3, setIntegral_const, Real.volume_real_Ioc_of_le Real.two_pi_pos.le, sub_zero,
+    smul_eq_mul, inv_mul_cancel_left₀ Real.two_pi_pos.ne'] using h2
+
 /-- A uniformly continuous function with the sub-mean value property is within `ε` of a smooth
 plurisubharmonic function which lies above it. The proof follows `IsLelong.exists_smoothing` of
 MR3805019, `RealSampling/Extremal/LeviForm.lean`. -/
@@ -85,67 +156,19 @@ theorem IsSubmean.exists_isSmoothPsh_near {P : Cn n → ℝ} (hP : IsSubmean P)
   have hki : Integrable k := hkc.integrable_of_hasCompactSupport hks
   have hint : ∀ z : Cn n, Integrable fun ζ ↦ k ζ * P (z + ζ) := fun z ↦
     (hkc.mul (hPc.comp (continuous_const_add z))).integrable_of_hasCompactSupport hks.mul_right
+  have hneg : ∀ ζ, k (-ζ) = k ζ := fun ζ ↦ by
+    rw [← neg_one_smul ℂ ζ]
+    exact hcirc _ (by rw [norm_neg, norm_one]) ζ
   set w : Cn n → ℝ := fun z ↦ (∫ ζ, k ζ)⁻¹ * ∫ ζ, k ζ * P (z + ζ) with hw
-  have hwc : ContDiff ℝ ∞ w := by
-    have h1 : ContDiff ℝ ∞ (convolution k P (ContinuousLinearMap.lsmul ℝ ℝ) volume) :=
-      hks.contDiff_convolution_left _ hks' hPc.locallyIntegrable
-    have h2 : w = fun z ↦
-        (∫ ζ, k ζ)⁻¹ * convolution k P (ContinuousLinearMap.lsmul ℝ ℝ) volume z := by
-      funext z
-      have h3 : ∫ ζ, k ζ * P (z + ζ) = ∫ t, k t * P (z - t) := by
-        rw [← integral_neg_eq_self (fun t ↦ k t * P (z - t))]
-        refine integral_congr_ae (Eventually.of_forall fun ζ ↦ ?_)
-        have := hcirc (-1) (by rw [norm_neg, norm_one]) ζ
-        rw [neg_one_smul] at this
-        simp only [this, sub_neg_eq_add]
-      simp only [hw, convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul, h3]
-    rw [h2]
-    exact contDiff_const.mul h1
+  have hwc : ContDiff ℝ ∞ w :=
+    contDiff_const.mul (contDiff_integral_kernel_mul hPc hks' hks hneg)
   have hwsub : IsSubmean w := by
     intro z v
     simp only [hw]
     rw [intervalIntegral.integral_const_mul, mul_left_comm]
-    refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 hkI.le)
-    set F : Cn n → ℝ → ℝ := fun ζ θ ↦ k ζ * P (z + Complex.exp (θ * Complex.I) • v + ζ)
-      with hF
-    have hFi : Integrable (Function.uncurry F)
-        (volume.prod (volume.restrict (Ioc 0 (2 * Real.pi)))) :=
-      integrable_kernel_mul hPc hkc hks
-        (g := fun q ↦ z + Complex.exp (q.2 * Complex.I) • v + q.1) (by fun_prop)
-    have h2 : ∫ ζ, k ζ * P (z + ζ) ≤
-        ∫ ζ, (2 * Real.pi)⁻¹ * ∫ θ in Ioc 0 (2 * Real.pi), F ζ θ := by
-      refine integral_mono (hint z) (hFi.integral_prod_left.const_mul _) fun ζ ↦ ?_
-      have h3 := mul_le_mul_of_nonneg_left (hP (z + ζ) v) (hk0 ζ)
-      rw [intervalIntegral.integral_of_le Real.two_pi_pos.le] at h3
-      refine h3.trans_eq ?_
-      simp only [hF, integral_const_mul, add_right_comm z ζ]
-      ring
-    rw [integral_const_mul, integral_integral_swap hFi] at h2
-    rwa [intervalIntegral.integral_of_le Real.two_pi_pos.le]
-  have hlow : ∀ z, (∫ ζ, k ζ) * P z ≤ ∫ ζ, k ζ * P (z + ζ) := by
-    intro z
-    set F : Cn n → ℝ → ℝ := fun ζ θ ↦ k ζ * P (z + Complex.exp (θ * Complex.I) • ζ) with hF
-    have hFi : Integrable (Function.uncurry F)
-        (volume.prod (volume.restrict (Ioc 0 (2 * Real.pi)))) :=
-      integrable_kernel_mul hPc hkc hks
-        (g := fun q ↦ z + Complex.exp (q.2 * Complex.I) • q.1) (by fun_prop)
-    have h2 : ∫ ζ, k ζ * P z ≤
-        ∫ ζ, (2 * Real.pi)⁻¹ * ∫ θ in Ioc 0 (2 * Real.pi), F ζ θ := by
-      refine integral_mono (hki.mul_const _) (hFi.integral_prod_left.const_mul _) fun ζ ↦ ?_
-      have h3 := mul_le_mul_of_nonneg_left (hP z ζ) (hk0 ζ)
-      rw [intervalIntegral.integral_of_le Real.two_pi_pos.le] at h3
-      refine h3.trans_eq ?_
-      simp only [hF, integral_const_mul]
-      ring
-    rw [integral_const_mul, integral_integral_swap hFi, integral_mul_const] at h2
-    have h3 : ∀ θ : ℝ, ∫ ζ, F ζ θ = ∫ ζ, k ζ * P (z + ζ) := by
-      intro θ
-      have hc := Complex.norm_exp_ofReal_mul_I θ
-      rw [← integral_comp_smul_of_norm_eq_one hc fun ζ ↦ k ζ * P (z + ζ)]
-      refine integral_congr_ae (Eventually.of_forall fun ζ ↦ ?_)
-      simp only [hF, hcirc _ hc]
-    simpa only [h3, setIntegral_const, Real.volume_real_Ioc_of_le Real.two_pi_pos.le, sub_zero,
-      smul_eq_mul, inv_mul_cancel_left₀ Real.two_pi_pos.ne'] using h2
+    exact mul_le_mul_of_nonneg_left (isSubmean_integral_kernel_mul hP hPc hkc hks hk0 z v)
+      (inv_nonneg.2 hkI.le)
+  have hlow := integral_kernel_mul_le hP hPc hkc hks hk0 hcirc
   refine ⟨w, hwsub.isSmoothPsh hwc, fun z ↦
     ⟨(le_inv_mul_iff₀ hkI).2 (hlow z), (inv_mul_le_iff₀ hkI).2 ?_⟩⟩
   rw [← integral_mul_const]

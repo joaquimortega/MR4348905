@@ -7,6 +7,7 @@ module
 
 public import Pluripotential.Hessian
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Complex.Wirtinger.LeviForm
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -14,8 +15,15 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 /-!
 # Integration by parts for the Monge–Ampère density
 
-The rows of the adjugate matrix of the complex Hessian of a smooth function have divergence zero.
-This gives the integration by parts of `g ↦ tr (adj H(w) H(g))`.
+The rows of the adjugate matrix of the complex Hessian of a smooth function have divergence zero
+(Piola identity, `sum_wirt_adjugate`). Hence the operator `g ↦ tr (adj H(w) H(g))` is symmetric
+(`integral_mul_trace_adjugate`): both sides equal `-∑ᵢⱼ ∫ adj H(w)ⱼᵢ ∂ᵢf ∂̄ⱼg`. With Jacobi's
+formula on the segment from `v` to `u` this expresses `∫ f (det H(u) - det H(v))`
+(`integral_mul_det_sub`), and Monge–Ampère densities that differ on a compact set have the same
+integral (`integral_det_sub_eq_zero`).
+
+The coordinate derivatives `wirt`, `wirtBar` are Tau Ceti's `TauCeti.wirtingerDeriv` and
+`TauCeti.conjWirtingerDeriv` on the basis vectors.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -39,158 +47,104 @@ variable {n : ℕ}
 
 /-! ### Calculus of the Wirtinger derivatives -/
 
+/-- `wirt` is Tau Ceti's Wirtinger derivative on a basis vector. -/
+private theorem wirt_eq_wirtingerDeriv (i : Fin n) (f : Cn n → ℂ) :
+    wirt i f = fun z ↦ TauCeti.wirtingerDeriv f z (EuclideanSpace.single i 1) := by
+  funext z
+  simp only [wirt, TauCeti.wirtingerDeriv_apply, smul_eq_mul]
+  ring
+
+/-- `wirtBar` is Tau Ceti's conjugate Wirtinger derivative on a basis vector. -/
+private theorem wirtBar_eq_conjWirtingerDeriv (i : Fin n) (f : Cn n → ℂ) :
+    wirtBar i f = fun z ↦ TauCeti.conjWirtingerDeriv f z (EuclideanSpace.single i 1) := by
+  funext z
+  simp only [wirtBar, TauCeti.conjWirtingerDeriv_apply, smul_eq_mul]
+  ring
+
+/-- The directional derivative of a smooth function in a fixed direction is smooth. -/
 private theorem contDiff_fderiv_apply_const {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (v : Cn n) :
     ContDiff ℝ ∞ fun z ↦ fderiv ℝ f z v :=
   (hf.fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const
 
+/-- `wirt` preserves smoothness. -/
 private theorem contDiff_wirt {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (i : Fin n) :
-    ContDiff ℝ ∞ (wirt i f) :=
-  ((contDiff_fderiv_apply_const hf _).sub
-    (contDiff_const.mul (contDiff_fderiv_apply_const hf _))).div_const 2
+    ContDiff ℝ ∞ (wirt i f) := by
+  rw [wirt_eq_wirtingerDeriv]
+  exact contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.wirtingerDeriv_apply le_rfl _
 
+/-- `wirtBar` preserves smoothness. -/
 private theorem contDiff_wirtBar {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (i : Fin n) :
-    ContDiff ℝ ∞ (wirtBar i f) :=
-  ((contDiff_fderiv_apply_const hf _).add
-    (contDiff_const.mul (contDiff_fderiv_apply_const hf _))).div_const 2
+    ContDiff ℝ ∞ (wirtBar i f) := by
+  rw [wirtBar_eq_conjWirtingerDeriv]
+  exact contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.conjWirtingerDeriv_apply le_rfl _
 
+/-- `wirt` preserves compact support. -/
 private theorem hasCompactSupport_wirt {g : Cn n → ℂ} (hc : HasCompactSupport g) (i : Fin n) :
     HasCompactSupport (wirt i g) :=
   (hc.fderiv ℝ).comp_left (g := fun L : Cn n →L[ℝ] ℂ ↦
     (L (EuclideanSpace.single i 1) -
       Complex.I * L (Complex.I • EuclideanSpace.single i 1)) / 2) (by simp)
 
+/-- `wirtBar` preserves compact support. -/
 private theorem hasCompactSupport_wirtBar {g : Cn n → ℂ} (hc : HasCompactSupport g) (i : Fin n) :
     HasCompactSupport (wirtBar i g) :=
   (hc.fderiv ℝ).comp_left (g := fun L : Cn n →L[ℝ] ℂ ↦
     (L (EuclideanSpace.single i 1) +
       Complex.I * L (Complex.I • EuclideanSpace.single i 1)) / 2) (by simp)
 
-private theorem fderiv_fderiv_apply_const {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (z v w : Cn n) :
-    fderiv ℝ (fun y ↦ fderiv ℝ f y w) z v = fderiv ℝ (fderiv ℝ f) z v w := by
-  have h : DifferentiableAt ℝ (fderiv ℝ f) z :=
-    ((hf.fderiv_right (m := ∞) le_rfl).differentiable (by simp)).differentiableAt
-  rw [fderiv_clm_apply h (differentiableAt_const w)]
-  simp
-
-private theorem fderiv_fderiv_symm {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (z v w : Cn n) :
-    fderiv ℝ (fderiv ℝ f) z v w = fderiv ℝ (fderiv ℝ f) z w v :=
-  (hf.contDiffAt.isSymmSndFDerivAt (by
-    rw [minSmoothness_of_isRCLikeNormedField]; exact WithTop.coe_le_coe.2 le_top)).eq v w
-
-private theorem fderiv_wirt {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (i : Fin n) (z v : Cn n) :
-    fderiv ℝ (wirt i f) z v =
-      (fderiv ℝ (fderiv ℝ f) z v (EuclideanSpace.single i 1) -
-        Complex.I * fderiv ℝ (fderiv ℝ f) z v (Complex.I • EuclideanSpace.single i 1)) / 2 := by
-  have h (w : Cn n) : DifferentiableAt ℝ (fun y ↦ fderiv ℝ f y w) z :=
-    ((contDiff_fderiv_apply_const hf w).differentiable (by simp)).differentiableAt
-  have := (((h (EuclideanSpace.single i 1)).hasFDerivAt.sub
-    ((h (Complex.I • EuclideanSpace.single i 1)).hasFDerivAt.const_mul Complex.I)).mul_const
-      (2 : ℂ)⁻¹).fderiv
-  rw [show wirt i f = fun y ↦ (fderiv ℝ f y (EuclideanSpace.single i 1) -
-    Complex.I * fderiv ℝ f y (Complex.I • EuclideanSpace.single i 1)) * (2 : ℂ)⁻¹ from rfl]
-  erw [this]
-  simp only [smul_apply, sub_apply,
-    fderiv_fderiv_apply_const hf, smul_eq_mul]
-  ring
-
-private theorem fderiv_wirtBar {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (i : Fin n) (z v : Cn n) :
-    fderiv ℝ (wirtBar i f) z v =
-      (fderiv ℝ (fderiv ℝ f) z v (EuclideanSpace.single i 1) +
-        Complex.I * fderiv ℝ (fderiv ℝ f) z v (Complex.I • EuclideanSpace.single i 1)) / 2 := by
-  have h (w : Cn n) : DifferentiableAt ℝ (fun y ↦ fderiv ℝ f y w) z :=
-    ((contDiff_fderiv_apply_const hf w).differentiable (by simp)).differentiableAt
-  have := (((h (EuclideanSpace.single i 1)).hasFDerivAt.add
-    ((h (Complex.I • EuclideanSpace.single i 1)).hasFDerivAt.const_mul Complex.I)).mul_const
-      (2 : ℂ)⁻¹).fderiv
-  rw [show wirtBar i f = fun y ↦ (fderiv ℝ f y (EuclideanSpace.single i 1) +
-    Complex.I * fderiv ℝ f y (Complex.I • EuclideanSpace.single i 1)) * (2 : ℂ)⁻¹ from rfl]
-  erw [this]
-  simp only [smul_apply, add_apply,
-    fderiv_fderiv_apply_const hf, smul_eq_mul]
-  ring
-
+/-- The derivatives `∂/∂zᵢ` and `∂/∂zₖ` commute. -/
 private theorem wirt_comm {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (i k : Fin n) (z : Cn n) :
     wirt i (wirt k f) z = wirt k (wirt i f) z := by
-  change (fderiv ℝ (wirt k f) z _ - Complex.I * fderiv ℝ (wirt k f) z _) / 2 =
-    (fderiv ℝ (wirt i f) z _ - Complex.I * fderiv ℝ (wirt i f) z _) / 2
-  simp only [fderiv_wirt hf]
-  rw [fderiv_fderiv_symm hf z (EuclideanSpace.single i 1) (EuclideanSpace.single k 1),
-    fderiv_fderiv_symm hf z (EuclideanSpace.single i 1) (Complex.I • EuclideanSpace.single k 1),
-    fderiv_fderiv_symm hf z (Complex.I • EuclideanSpace.single i 1) (EuclideanSpace.single k 1),
-    fderiv_fderiv_symm hf z (Complex.I • EuclideanSpace.single i 1)
-      (Complex.I • EuclideanSpace.single k 1)]
-  ring
+  simp only [wirt_eq_wirtingerDeriv]
+  exact TauCeti.wirtingerDeriv_wirtingerDeriv_comm
+    (hf.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)) _ _
 
+/-- The derivatives `∂/∂zᵢ` and `∂/∂z̄ⱼ` commute. -/
 private theorem wirt_wirtBar_comm {f : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (i j : Fin n) (z : Cn n) :
     wirt i (wirtBar j f) z = wirtBar j (wirt i f) z := by
-  change (fderiv ℝ (wirtBar j f) z _ - Complex.I * fderiv ℝ (wirtBar j f) z _) / 2 =
-    (fderiv ℝ (wirt i f) z _ + Complex.I * fderiv ℝ (wirt i f) z _) / 2
-  simp only [fderiv_wirt hf, fderiv_wirtBar hf]
-  rw [fderiv_fderiv_symm hf z (EuclideanSpace.single i 1) (EuclideanSpace.single j 1),
-    fderiv_fderiv_symm hf z (EuclideanSpace.single i 1) (Complex.I • EuclideanSpace.single j 1),
-    fderiv_fderiv_symm hf z (Complex.I • EuclideanSpace.single i 1) (EuclideanSpace.single j 1),
-    fderiv_fderiv_symm hf z (Complex.I • EuclideanSpace.single i 1)
-      (Complex.I • EuclideanSpace.single j 1)]
-  ring
+  simp only [wirt_eq_wirtingerDeriv, wirtBar_eq_conjWirtingerDeriv]
+  exact TauCeti.wirtingerDeriv_conjWirtingerDeriv_comm
+    (hf.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)) _ _
 
+/-- The product rule for `wirt`. -/
 private theorem wirt_mul {f g : Cn n → ℂ} {z : Cn n} (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) (i : Fin n) :
     wirt i (fun w ↦ f w * g w) z = wirt i f z * g z + f z * wirt i g z := by
-  simp only [wirt, fderiv_fun_mul hf hg, add_apply,
-    smul_apply, smul_eq_mul]
+  simp only [wirt_eq_wirtingerDeriv, ← smul_eq_mul (a := f _),
+    TauCeti.wirtingerDeriv_smul_apply hf hg]
+  simp only [smul_eq_mul]
   ring
 
+/-- The product rule for `wirtBar`. -/
 private theorem wirtBar_mul {f g : Cn n → ℂ} {z : Cn n} (hf : DifferentiableAt ℝ f z)
     (hg : DifferentiableAt ℝ g z) (i : Fin n) :
     wirtBar i (fun w ↦ f w * g w) z = wirtBar i f z * g z + f z * wirtBar i g z := by
-  simp only [wirtBar, fderiv_fun_mul hf hg, add_apply,
+  simp only [wirtBar_eq_conjWirtingerDeriv, TauCeti.conjWirtingerDeriv_fun_mul hf hg, add_apply,
     smul_apply, smul_eq_mul]
   ring
 
+/-- `∂̄ (conj f) = conj (∂ f)`. -/
 private theorem wirtBar_conj (f : Cn n → ℂ) (i : Fin n) (z : Cn n) :
     wirtBar i (fun w ↦ starRingEnd ℂ (f w)) z = starRingEnd ℂ (wirt i f z) := by
-  have h (v : Cn n) : fderiv ℝ (fun w ↦ starRingEnd ℂ (f w)) z v =
-      starRingEnd ℂ (fderiv ℝ f z v) := by
-    change fderiv ℝ (Complex.conjCLE ∘ f) z v = _
-    rw [Complex.conjCLE.comp_fderiv]
-    rfl
-  simp only [wirtBar, wirt, h, map_div₀, map_sub, map_mul, Complex.conj_I, map_ofNat]
-  ring
+  simp only [wirt_eq_wirtingerDeriv, wirtBar_eq_conjWirtingerDeriv,
+    TauCeti.conjWirtingerDeriv_conj_comp_apply]
 
 /-! ### The Piola identity -/
 
+/-- A smooth real function is smooth as a complex valued function. -/
 private theorem contDiff_ofReal_comp {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) :
     ContDiff ℝ ∞ fun w ↦ (u w : ℂ) :=
   Complex.ofRealCLM.contDiff.comp hu
 
-private theorem fderiv_fderiv_ofReal {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z v w : Cn n) :
-    fderiv ℝ (fderiv ℝ fun y ↦ (u y : ℂ)) z v w = (fderiv ℝ (fderiv ℝ u) z v w : ℝ) := by
-  have h1 (y : Cn n) : fderiv ℝ (fun y ↦ (u y : ℂ)) y w = (fderiv ℝ u y w : ℝ) := by
-    change fderiv ℝ (Complex.ofRealCLM ∘ u) y w = _
-    rw [fderiv_comp y Complex.ofRealCLM.differentiableAt
-      ((hu.differentiable (by simp)).differentiableAt), ContinuousLinearMap.fderiv]
-    rfl
-  have h2 : DifferentiableAt ℝ (fderiv ℝ u) z :=
-    ((hu.fderiv_right (m := ∞) le_rfl).differentiable (by simp)).differentiableAt
-  have h3 : DifferentiableAt ℝ (fun y ↦ fderiv ℝ u y w) z :=
-    h2.clm_apply (differentiableAt_const w)
-  rw [← fderiv_fderiv_apply_const (contDiff_ofReal_comp hu)]
-  simp only [h1]
-  change fderiv ℝ (Complex.ofRealCLM ∘ fun y ↦ fderiv ℝ u y w) z v = _
-  rw [fderiv_comp z Complex.ofRealCLM.differentiableAt h3, ContinuousLinearMap.fderiv,
-    ContinuousLinearMap.comp_apply, fderiv_clm_apply h2 (differentiableAt_const w)]
-  simp
-
+/-- The complex Hessian is `∂ᵢ ∂̄ⱼ u`. -/
 theorem complexHessian_eq_wirt {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n) (i j : Fin n) :
     complexHessian u z i j = wirt i (wirtBar j fun w ↦ (u w : ℂ)) z := by
-  have hf := contDiff_ofReal_comp hu
-  change _ = (fderiv ℝ (wirtBar j fun w ↦ (u w : ℂ)) z _ -
-    Complex.I * fderiv ℝ (wirtBar j fun w ↦ (u w : ℂ)) z _) / 2
-  simp only [fderiv_wirtBar hf, fderiv_fderiv_ofReal hu, complexHessian]
-  ring_nf
-  rw [Complex.I_sq]
-  ring
+  have h2 : ContDiffAt ℝ 2 u z := hu.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)
+  simp only [wirt_eq_wirtingerDeriv, wirtBar_eq_conjWirtingerDeriv]
+  rw [TauCeti.wirtingerDeriv_conjWirtingerDeriv_eq_leviForm h2,
+    complexHessian_apply_leviForm h2]
 
+/-- The complex Hessian is `∂̄ⱼ ∂ᵢ u`. -/
 theorem complexHessian_eq_wirtBar {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n) (i j : Fin n) :
     complexHessian u z i j = wirtBar j (wirt i fun w ↦ (u w : ℂ)) z := by
   rw [complexHessian_eq_wirt hu, wirt_wirtBar_comm (contDiff_ofReal_comp hu)]
@@ -232,7 +186,7 @@ private theorem wirt_det (A : Cn n → Matrix (Fin n) (Fin n) ℂ) (z : Cn n) (i
   rw [hlin]
   congr 2
   ext l
-  simp
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
   ring
 
 /-- The derivative of `det` along a segment of matrices. -/
@@ -248,8 +202,7 @@ private theorem hasDerivAt_det_segment {ι : Type*} [Fintype ι] [DecidableEq ι
     (B + (s : ℂ) • D)).hasFDerivAt.restrictScalars ℝ).comp_hasDerivAt s h1
   have h3 : HasDerivAt (fun t : ℝ ↦ (B + (t : ℂ) • D).det)
       (fderiv ℂ Matrix.det (B + (s : ℂ) • D) D) s := h2
-  rw [Matrix.fderiv_det_eq_sum_updateRow] at h3
-  rwa [← Matrix.sum_det_updateRow_eq_trace_adjugate_mul]
+  rwa [Matrix.fderiv_det_apply_adjugate] at h3
 
 end Det
 
@@ -311,6 +264,7 @@ theorem sum_wirt_adjugate {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n
   rw [h k, h i]
   exact wirt_comm (contDiff_wirtBar hf l) i k z
 
+/-- The Piola identity for the columns, with the derivatives `∂/∂z̄ⱼ`. -/
 theorem sum_wirtBar_adjugate {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : Cn n) (i : Fin n) :
     ∑ j, wirtBar j (fun w ↦ (complexHessian u w).adjugate j i) z = 0 := by
   have h (j : Fin n) : (fun w ↦ (complexHessian u w).adjugate j i) =
@@ -322,77 +276,56 @@ theorem sum_wirtBar_adjugate {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (z : C
   simp only [h, wirtBar_conj]
   rw [← map_sum, sum_wirt_adjugate hu, map_zero]
 
+/-- Integration by parts for the derivative `D_v + c D_w`. -/
+private theorem integral_mul_fderiv_add {f g : Cn n → ℂ} (hf : ContDiff ℝ ∞ f)
+    (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) (v w : Cn n) (c : ℂ) :
+    ∫ z, f z * (fderiv ℝ g z v + c * fderiv ℝ g z w) =
+      -∫ z, (fderiv ℝ f z v + c * fderiv ℝ f z w) * g z := by
+  have h1 (v : Cn n) : Integrable fun z ↦ fderiv ℝ f z v * g z :=
+    ((contDiff_fderiv_apply_const hf v).continuous.mul
+      hg.continuous).integrable_of_hasCompactSupport hc.mul_left
+  have h2 (v : Cn n) : Integrable fun z ↦ f z * fderiv ℝ g z v :=
+    (hf.continuous.mul
+      (contDiff_fderiv_apply_const hg v).continuous).integrable_of_hasCompactSupport
+        (hc.fderiv_apply ℝ v).mul_left
+  have h3 : Integrable fun z ↦ f z * g z :=
+    (hf.continuous.mul hg.continuous).integrable_of_hasCompactSupport hc.mul_left
+  have key (v : Cn n) : ∫ z, f z * fderiv ℝ g z v = -∫ z, fderiv ℝ f z v * g z :=
+    integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (h1 v) (h2 v) h3
+      (fun x _ ↦ (hf.differentiable (by simp)).differentiableAt)
+      (fun x _ ↦ (hg.differentiable (by simp)).differentiableAt)
+  have hl : (fun z ↦ f z * (fderiv ℝ g z v + c * fderiv ℝ g z w)) = fun z ↦
+      f z * fderiv ℝ g z v + c * (f z * fderiv ℝ g z w) := by
+    funext z
+    ring
+  have hr : (fun z ↦ (fderiv ℝ f z v + c * fderiv ℝ f z w) * g z) = fun z ↦
+      fderiv ℝ f z v * g z + c * (fderiv ℝ f z w * g z) := by
+    funext z
+    ring
+  rw [hl, hr, integral_add (h2 v) ((h2 w).const_mul _), integral_add (h1 v) ((h1 w).const_mul _)]
+  simp only [integral_const_mul, key]
+  ring
+
 /-- Integration by parts of a Wirtinger derivative. -/
 theorem integral_mul_wirt {f g : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
     (hc : HasCompactSupport g) (i : Fin n) :
     ∫ z, f z * wirt i g z = -∫ z, wirt i f z * g z := by
-  have h1 (v : Cn n) : Integrable fun z ↦ fderiv ℝ f z v * g z :=
-    ((contDiff_fderiv_apply_const hf v).continuous.mul
-      hg.continuous).integrable_of_hasCompactSupport hc.mul_left
-  have h2 (v : Cn n) : Integrable fun z ↦ f z * fderiv ℝ g z v :=
-    (hf.continuous.mul
-      (contDiff_fderiv_apply_const hg v).continuous).integrable_of_hasCompactSupport
-        (hc.fderiv_apply ℝ v).mul_left
-  have h3 : Integrable fun z ↦ f z * g z :=
-    (hf.continuous.mul hg.continuous).integrable_of_hasCompactSupport hc.mul_left
-  have key (v : Cn n) : ∫ z, f z * fderiv ℝ g z v = -∫ z, fderiv ℝ f z v * g z :=
-    integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (h1 v) (h2 v) h3
-      (fun x _ ↦ (hf.differentiable (by simp)).differentiableAt)
-      (fun x _ ↦ (hg.differentiable (by simp)).differentiableAt)
-  set e : Cn n := EuclideanSpace.single i 1
-  set e' : Cn n := Complex.I • EuclideanSpace.single i 1
-  have hl : (fun z ↦ f z * wirt i g z) = fun z ↦
-      (2 : ℂ)⁻¹ * (f z * fderiv ℝ g z e) -
-        (2 : ℂ)⁻¹ * Complex.I * (f z * fderiv ℝ g z e') := by
-    funext z
-    simp only [wirt, e, e']
+  have h (φ : Cn n → ℂ) (z : Cn n) : wirt i φ z =
+      (fderiv ℝ φ z (EuclideanSpace.single i 1) +
+        -Complex.I * fderiv ℝ φ z (Complex.I • EuclideanSpace.single i 1)) / 2 := by
+    rw [wirt]
     ring
-  have hr : (fun z ↦ wirt i f z * g z) = fun z ↦
-      (2 : ℂ)⁻¹ * (fderiv ℝ f z e * g z) -
-        (2 : ℂ)⁻¹ * Complex.I * (fderiv ℝ f z e' * g z) := by
-    funext z
-    simp only [wirt, e, e']
-    ring
-  rw [hl, hr, integral_sub ((h2 e).const_mul _) ((h2 e').const_mul _),
-    integral_sub ((h1 e).const_mul _) ((h1 e').const_mul _)]
-  simp only [integral_const_mul, key]
-  ring
+  simp only [h, mul_div_assoc', div_mul_eq_mul_div, integral_div,
+    integral_mul_fderiv_add hf hg hc, neg_div]
 
+/-- Integration by parts of a conjugate Wirtinger derivative. -/
 theorem integral_mul_wirtBar {f g : Cn n → ℂ} (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g)
     (hc : HasCompactSupport g) (i : Fin n) :
     ∫ z, f z * wirtBar i g z = -∫ z, wirtBar i f z * g z := by
-  have h1 (v : Cn n) : Integrable fun z ↦ fderiv ℝ f z v * g z :=
-    ((contDiff_fderiv_apply_const hf v).continuous.mul
-      hg.continuous).integrable_of_hasCompactSupport hc.mul_left
-  have h2 (v : Cn n) : Integrable fun z ↦ f z * fderiv ℝ g z v :=
-    (hf.continuous.mul
-      (contDiff_fderiv_apply_const hg v).continuous).integrable_of_hasCompactSupport
-        (hc.fderiv_apply ℝ v).mul_left
-  have h3 : Integrable fun z ↦ f z * g z :=
-    (hf.continuous.mul hg.continuous).integrable_of_hasCompactSupport hc.mul_left
-  have key (v : Cn n) : ∫ z, f z * fderiv ℝ g z v = -∫ z, fderiv ℝ f z v * g z :=
-    integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (h1 v) (h2 v) h3
-      (fun x _ ↦ (hf.differentiable (by simp)).differentiableAt)
-      (fun x _ ↦ (hg.differentiable (by simp)).differentiableAt)
-  set e : Cn n := EuclideanSpace.single i 1
-  set e' : Cn n := Complex.I • EuclideanSpace.single i 1
-  have hl : (fun z ↦ f z * wirtBar i g z) = fun z ↦
-      (2 : ℂ)⁻¹ * (f z * fderiv ℝ g z e) +
-        (2 : ℂ)⁻¹ * Complex.I * (f z * fderiv ℝ g z e') := by
-    funext z
-    simp only [wirtBar, e, e']
-    ring
-  have hr : (fun z ↦ wirtBar i f z * g z) = fun z ↦
-      (2 : ℂ)⁻¹ * (fderiv ℝ f z e * g z) +
-        (2 : ℂ)⁻¹ * Complex.I * (fderiv ℝ f z e' * g z) := by
-    funext z
-    simp only [wirtBar, e, e']
-    ring
-  rw [hl, hr, integral_add ((h2 e).const_mul _) ((h2 e').const_mul _),
-    integral_add ((h1 e).const_mul _) ((h1 e').const_mul _)]
-  simp only [integral_const_mul, key]
-  ring
+  simp only [wirtBar, mul_div_assoc', div_mul_eq_mul_div, integral_div,
+    integral_mul_fderiv_add hf hg hc, neg_div]
 
+/-- The entries of the adjugate of the complex Hessian of a smooth function are smooth. -/
 private theorem contDiff_adjugate_complexHessian {w : Cn n → ℝ} (hw : ContDiff ℝ ∞ w)
     (a b : Fin n) : ContDiff ℝ ∞ fun z ↦ (complexHessian w z).adjugate a b := by
   simp only [Matrix.adjugate_apply, Matrix.det_apply]
@@ -403,11 +336,19 @@ private theorem contDiff_adjugate_complexHessian {w : Cn n → ℝ} (hw : ContDi
   · simp only [Matrix.updateRow_ne h]
     exact contDiff_complexHessian_apply hw _ _
 
-/-- The operator `g ↦ tr (adj H(w) H(g))` is symmetric. -/
-theorem integral_mul_trace_adjugate {w f g : Cn n → ℝ} (hw : ContDiff ℝ ∞ w)
+/-- The trace of `adj H(w) H(h)`, written as a sum over the entries. -/
+private theorem trace_adjugate_mul_complexHessian (w h : Cn n → ℝ) (z : Cn n) :
+    ((complexHessian w z).adjugate * complexHessian h z).trace =
+      ∑ j, ∑ i, (complexHessian w z).adjugate j i * complexHessian h z i j := by
+  simp [Matrix.trace, Matrix.mul_apply]
+
+/-- `∫ f tr (adj H(w) H(g)) = -∑ᵢⱼ ∫ adj H(w)ⱼᵢ ∂ᵢf ∂̄ⱼg`: integrate by parts in `zᵢ` and use the
+Piola identity. -/
+private theorem integral_mul_trace_adjugate_eq_left {w f g : Cn n → ℝ} (hw : ContDiff ℝ ∞ w)
     (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) :
     ∫ z, (f z : ℂ) * ((complexHessian w z).adjugate * complexHessian g z).trace =
-      ∫ z, (g z : ℂ) * ((complexHessian w z).adjugate * complexHessian f z).trace := by
+      -∑ j, ∑ i, ∫ z, (complexHessian w z).adjugate j i * wirt i (fun y ↦ (f y : ℂ)) z *
+        wirtBar j (fun y ↦ (g y : ℂ)) z := by
   set A : Fin n → Fin n → Cn n → ℂ := fun a b z ↦ (complexHessian w z).adjugate a b with hAdef
   set F : Cn n → ℂ := fun z ↦ (f z : ℂ)
   set G : Cn n → ℂ := fun z ↦ (g z : ℂ)
@@ -415,15 +356,6 @@ theorem integral_mul_trace_adjugate {w f g : Cn n → ℝ} (hw : ContDiff ℝ �
   have hF : ContDiff ℝ ∞ F := contDiff_ofReal_comp hf
   have hG : ContDiff ℝ ∞ G := contDiff_ofReal_comp hg
   have hGc : HasCompactSupport G := hc.comp_left Complex.ofReal_zero
-  have dA (a b : Fin n) (z : Cn n) : DifferentiableAt ℝ (A a b) z :=
-    ((hA a b).differentiable (by simp)).differentiableAt
-  have dF (z : Cn n) : DifferentiableAt ℝ F z := (hF.differentiable (by simp)).differentiableAt
-  have dG (z : Cn n) : DifferentiableAt ℝ G z := (hG.differentiable (by simp)).differentiableAt
-  have htr (h : Cn n → ℝ) (z : Cn n) :
-      ((complexHessian w z).adjugate * complexHessian h z).trace =
-        ∑ j, ∑ i, A j i z * complexHessian h z i j := by
-    simp [Matrix.trace, Matrix.mul_apply, hAdef]
-  -- integrability
   have hint {a b : Cn n → ℂ} (ha : Continuous a) (hb : Continuous b)
       (hbc : HasCompactSupport b) : Integrable fun z ↦ a z * b z :=
     (ha.mul hb).integrable_of_hasCompactSupport hbc.mul_left
@@ -431,21 +363,12 @@ theorem integral_mul_trace_adjugate {w f g : Cn n → ℝ} (hw : ContDiff ℝ �
     hint (hF.continuous.mul (hA j i).continuous)
       (contDiff_wirt (contDiff_wirtBar hG j) i).continuous
       (hasCompactSupport_wirt (hasCompactSupport_wirtBar hGc j) i)
-  have i2 (i j : Fin n) : Integrable fun z ↦ (G z * A j i z) * wirtBar j (wirt i F) z := by
-    refine (hint ((contDiff_wirtBar (contDiff_wirt hF i) j).continuous.mul (hA j i).continuous)
-      hG.continuous hGc).congr (.of_forall fun z ↦ ?_)
-    simp only [Pi.mul_apply]
-    ring
   have i3 (i j : Fin n) : Integrable fun z ↦ A j i z * wirt i F z * wirtBar j G z :=
     hint ((hA j i).continuous.mul (contDiff_wirt hF i).continuous)
       (contDiff_wirtBar hG j).continuous (hasCompactSupport_wirtBar hGc j)
   have i4 (i j : Fin n) : Integrable fun z ↦ F z * wirt i (A j i) z * wirtBar j G z :=
     hint (hF.continuous.mul (contDiff_wirt (hA j i) i).continuous)
       (contDiff_wirtBar hG j).continuous (hasCompactSupport_wirtBar hGc j)
-  have i5 (i j : Fin n) : Integrable fun z ↦ wirt i F z * wirtBar j (A j i) z * G z :=
-    hint ((contDiff_wirt hF i).continuous.mul (contDiff_wirtBar (hA j i) j).continuous)
-      hG.continuous hGc
-  -- first integration by parts
   have e1 (i j : Fin n) : ∫ z, (F z * A j i z) * wirt i (wirtBar j G) z =
       -(∫ z, A j i z * wirt i F z * wirtBar j G z) -
         ∫ z, F z * wirt i (A j i) z * wirtBar j G z := by
@@ -454,10 +377,58 @@ theorem integral_mul_trace_adjugate {w f g : Cn n → ℝ} (hw : ContDiff ℝ �
     have : (fun z ↦ wirt i (fun z ↦ F z * A j i z) z * wirtBar j G z) = fun z ↦
         A j i z * wirt i F z * wirtBar j G z + F z * wirt i (A j i) z * wirtBar j G z := by
       funext z
-      rw [wirt_mul (dF z) (dA j i z)]
+      rw [wirt_mul ((hF.differentiable (by simp)).differentiableAt)
+        (((hA j i).differentiable (by simp)).differentiableAt)]
       ring
     rw [this, integral_add (i3 i j) (i4 i j)]
     ring
+  have z1 (j : Fin n) : ∑ i, ∫ z, F z * wirt i (A j i) z * wirtBar j G z = 0 := by
+    rw [← integral_finsetSum _ fun i _ ↦ i4 i j]
+    refine integral_eq_zero_of_ae (.of_forall fun z ↦ ?_)
+    simp only [← Finset.sum_mul, ← Finset.mul_sum, hAdef, sum_wirt_adjugate hw, mul_zero,
+      zero_mul, Pi.zero_apply]
+  have L : ∫ z, F z * ((complexHessian w z).adjugate * complexHessian g z).trace =
+      ∑ j, ∑ i, ∫ z, (F z * A j i z) * wirt i (wirtBar j G) z := by
+    have : (fun z ↦ F z * ((complexHessian w z).adjugate * complexHessian g z).trace) =
+        fun z ↦ ∑ j, ∑ i, (F z * A j i z) * wirt i (wirtBar j G) z := by
+      funext z
+      simp only [trace_adjugate_mul_complexHessian, Finset.mul_sum, complexHessian_eq_wirt hg,
+        mul_assoc, A, G]
+    rw [this, integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun i _ ↦ i1 i j]
+    exact Finset.sum_congr rfl fun j _ ↦ integral_finsetSum _ fun i _ ↦ i1 i j
+  change ∫ z, F z * _ = _
+  rw [L]
+  simp only [e1, Finset.sum_sub_distrib, z1, Finset.sum_neg_distrib,
+    sub_zero, A]
+
+/-- `∫ g tr (adj H(w) H(f))` equals the same expression `-∑ᵢⱼ ∫ adj H(w)ⱼᵢ ∂ᵢf ∂̄ⱼg`: integrate
+by parts in `z̄ⱼ`. -/
+private theorem integral_mul_trace_adjugate_eq_right {w f g : Cn n → ℝ} (hw : ContDiff ℝ ∞ w)
+    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) :
+    ∫ z, (g z : ℂ) * ((complexHessian w z).adjugate * complexHessian f z).trace =
+      -∑ j, ∑ i, ∫ z, (complexHessian w z).adjugate j i * wirt i (fun y ↦ (f y : ℂ)) z *
+        wirtBar j (fun y ↦ (g y : ℂ)) z := by
+  set A : Fin n → Fin n → Cn n → ℂ := fun a b z ↦ (complexHessian w z).adjugate a b with hAdef
+  set F : Cn n → ℂ := fun z ↦ (f z : ℂ)
+  set G : Cn n → ℂ := fun z ↦ (g z : ℂ)
+  have hA (a b : Fin n) : ContDiff ℝ ∞ (A a b) := contDiff_adjugate_complexHessian hw a b
+  have hF : ContDiff ℝ ∞ F := contDiff_ofReal_comp hf
+  have hG : ContDiff ℝ ∞ G := contDiff_ofReal_comp hg
+  have hGc : HasCompactSupport G := hc.comp_left Complex.ofReal_zero
+  have hint {a b : Cn n → ℂ} (ha : Continuous a) (hb : Continuous b)
+      (hbc : HasCompactSupport b) : Integrable fun z ↦ a z * b z :=
+    (ha.mul hb).integrable_of_hasCompactSupport hbc.mul_left
+  have i2 (i j : Fin n) : Integrable fun z ↦ (G z * A j i z) * wirtBar j (wirt i F) z := by
+    refine (hint ((contDiff_wirtBar (contDiff_wirt hF i) j).continuous.mul (hA j i).continuous)
+      hG.continuous hGc).congr (.of_forall fun z ↦ ?_)
+    simp only [Pi.mul_apply]
+    ring
+  have i3 (i j : Fin n) : Integrable fun z ↦ A j i z * wirt i F z * wirtBar j G z :=
+    hint ((hA j i).continuous.mul (contDiff_wirt hF i).continuous)
+      (contDiff_wirtBar hG j).continuous (hasCompactSupport_wirtBar hGc j)
+  have i5 (i j : Fin n) : Integrable fun z ↦ wirt i F z * wirtBar j (A j i) z * G z :=
+    hint ((contDiff_wirt hF i).continuous.mul (contDiff_wirtBar (hA j i) j).continuous)
+      hG.continuous hGc
   have e2 (i j : Fin n) : ∫ z, (G z * A j i z) * wirtBar j (wirt i F) z =
       -(∫ z, A j i z * wirt i F z * wirtBar j G z) -
         ∫ z, wirt i F z * wirtBar j (A j i) z * G z := by
@@ -470,42 +441,39 @@ theorem integral_mul_trace_adjugate {w f g : Cn n → ℝ} (hw : ContDiff ℝ �
     have hr : (fun z ↦ wirt i F z * wirtBar j (fun z ↦ G z * A j i z) z) = fun z ↦
         A j i z * wirt i F z * wirtBar j G z + wirt i F z * wirtBar j (A j i) z * G z := by
       funext z
-      rw [wirtBar_mul (dG z) (dA j i z)]
+      rw [wirtBar_mul ((hG.differentiable (by simp)).differentiableAt)
+        (((hA j i).differentiable (by simp)).differentiableAt)]
       ring
     rw [hr, integral_add (i3 i j) (i5 i j)] at h
     rw [hl]
     linear_combination h
-  have z1 (j : Fin n) : ∑ i, ∫ z, F z * wirt i (A j i) z * wirtBar j G z = 0 := by
-    rw [← integral_finsetSum _ fun i _ ↦ i4 i j]
-    refine integral_eq_zero_of_ae (.of_forall fun z ↦ ?_)
-    simp only [← Finset.sum_mul, ← Finset.mul_sum, hAdef, sum_wirt_adjugate hw, mul_zero,
-      zero_mul, Pi.zero_apply]
   have z2 (i : Fin n) : ∑ j, ∫ z, wirt i F z * wirtBar j (A j i) z * G z = 0 := by
     rw [← integral_finsetSum _ fun j _ ↦ i5 i j]
     refine integral_eq_zero_of_ae (.of_forall fun z ↦ ?_)
     simp only [← Finset.sum_mul, ← Finset.mul_sum, hAdef, sum_wirtBar_adjugate hw, mul_zero,
       zero_mul, Pi.zero_apply]
-  have L : ∫ z, F z * ((complexHessian w z).adjugate * complexHessian g z).trace =
-      ∑ j, ∑ i, ∫ z, (F z * A j i z) * wirt i (wirtBar j G) z := by
-    have : (fun z ↦ F z * ((complexHessian w z).adjugate * complexHessian g z).trace) =
-        fun z ↦ ∑ j, ∑ i, (F z * A j i z) * wirt i (wirtBar j G) z := by
-      funext z
-      simp only [htr, Finset.mul_sum, complexHessian_eq_wirt hg, mul_assoc, G]
-    rw [this, integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun i _ ↦ i1 i j]
-    exact Finset.sum_congr rfl fun j _ ↦ integral_finsetSum _ fun i _ ↦ i1 i j
   have R : ∫ z, G z * ((complexHessian w z).adjugate * complexHessian f z).trace =
       ∑ j, ∑ i, ∫ z, (G z * A j i z) * wirtBar j (wirt i F) z := by
     have : (fun z ↦ G z * ((complexHessian w z).adjugate * complexHessian f z).trace) =
         fun z ↦ ∑ j, ∑ i, (G z * A j i z) * wirtBar j (wirt i F) z := by
       funext z
-      simp only [htr, Finset.mul_sum, complexHessian_eq_wirtBar hf, mul_assoc, F]
+      simp only [trace_adjugate_mul_complexHessian, Finset.mul_sum, complexHessian_eq_wirtBar hf,
+        mul_assoc, A, F]
     rw [this, integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun i _ ↦ i2 i j]
     exact Finset.sum_congr rfl fun j _ ↦ integral_finsetSum _ fun i _ ↦ i2 i j
-  change ∫ z, F z * _ = ∫ z, G z * _
-  rw [L, R]
-  simp only [e1, e2, Finset.sum_sub_distrib, z1]
+  change ∫ z, G z * _ = _
+  rw [R]
+  simp only [e2, Finset.sum_sub_distrib, Finset.sum_neg_distrib]
   rw [Finset.sum_comm (f := fun j i ↦ ∫ z, wirt i F z * wirtBar j (A j i) z * G z)]
-  simp only [z2]
+  simp only [z2, Finset.sum_const_zero, sub_zero, A]
+
+/-- The operator `g ↦ tr (adj H(w) H(g))` is symmetric. -/
+theorem integral_mul_trace_adjugate {w f g : Cn n → ℝ} (hw : ContDiff ℝ ∞ w)
+    (hf : ContDiff ℝ ∞ f) (hg : ContDiff ℝ ∞ g) (hc : HasCompactSupport g) :
+    ∫ z, (f z : ℂ) * ((complexHessian w z).adjugate * complexHessian g z).trace =
+      ∫ z, (g z : ℂ) * ((complexHessian w z).adjugate * complexHessian f z).trace := by
+  rw [integral_mul_trace_adjugate_eq_left hw hf hg hc,
+    integral_mul_trace_adjugate_eq_right hw hf hg hc]
 
 /-- Jacobi's formula, integrated on a segment of matrices. -/
 theorem det_sub_det_eq_integral {ι : Type*} [Fintype ι] [DecidableEq ι] (A B : Matrix ι ι ℂ) :

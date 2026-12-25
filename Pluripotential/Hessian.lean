@@ -6,6 +6,8 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Pluripotential.Defs
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Complex.QuadraticLeviForm
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
@@ -13,8 +15,15 @@ import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 /-!
 # The complex Hessian
 
-Algebra of `complexHessian`, its sign for functions with the sub-mean value property, the model
-weight `logWeight` and the regularized maximum.
+* The complex Hessian is the matrix of Tau Ceti's Levi form `TauCeti.leviForm` in the standard
+  basis (`complexHessian_apply_leviForm`); sum, scalar multiple, germ invariance and positivity
+  follow from it.
+* A smooth function with the sub-mean value property is plurisubharmonic (`IsSubmean.isSmoothPsh`):
+  the circle means `r ↦ ∫ u (z + r e^{iθ} w) dθ` have a minimum at `r = 0`, so their second
+  derivative there, which is `π` times the Levi form of `u` at `w`, is nonnegative.
+* The model weight `logWeight z = log (1 + ‖z‖²)` is smooth plurisubharmonic, its Hessian is
+  positive definite uniformly on bounded sets, and its Monge–Ampère density has integral `1`.
+* The regularized maximum of two smooth plurisubharmonic functions is plurisubharmonic.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -32,16 +41,21 @@ private theorem complexHessian_apply_conj (u : Cn n → ℝ) (z : Cn n) (i j : F
       (EuclideanSpace.single j 1)) := by
   apply Complex.ext
   · simp [complexHessian]
-  · simp [complexHessian]
+  · simp only [complexHessian, Complex.conj_im, TauCeti.im_leviForm_apply,
+      Complex.div_ofNat_im, Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.I_re,
+      Complex.sub_im, Complex.I_im, Complex.sub_re, Complex.ofReal_re]
     ring
 
-private theorem complexHessian_apply_leviForm {u : Cn n → ℝ} {z : Cn n}
+/-- The entries of the complex Hessian of a `C²` function are those of Tau Ceti's Levi form:
+`∂²u/∂zᵢ∂z̄ⱼ = L(eⱼ, eᵢ)`. -/
+theorem complexHessian_apply_leviForm {u : Cn n → ℝ} {z : Cn n}
     (hu : ContDiffAt ℝ 2 u z) (i j : Fin n) :
     complexHessian u z i j = TauCeti.leviForm u z (EuclideanSpace.single j 1)
       (EuclideanSpace.single i 1) := by
   rw [complexHessian_apply_conj]
   exact (LinearMap.isSymm_def.1 (TauCeti.isSymm_leviForm hu)) _ _
 
+/-- The Hermitian form of the complex Hessian is the diagonal of the Levi form. -/
 private theorem sum_mul_complexHessian_eq_leviForm {u : Cn n → ℝ} {z : Cn n}
     (hu : ContDiffAt ℝ 2 u z) (v : Cn n) :
     ∑ i, ∑ j, v i * conj (v j) * complexHessian u z i j = TauCeti.leviForm u z v v := by
@@ -53,6 +67,18 @@ private theorem sum_mul_complexHessian_eq_leviForm {u : Cn n → ℝ} {z : Cn n}
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   ring
 
+/-- The quadratic form `x* H x` of the complex Hessian `H` is the Levi form on the conjugate
+vector of `x`. -/
+private theorem dotProduct_complexHessian_mulVec {u : Cn n → ℝ} {z : Cn n}
+    (hu : ContDiffAt ℝ 2 u z) (x : Fin n → ℂ) :
+    star x ⬝ᵥ (complexHessian u z).mulVec x =
+      TauCeti.leviForm u z (WithLp.toLp 2 (star x)) (WithLp.toLp 2 (star x)) := by
+  rw [← sum_mul_complexHessian_eq_leviForm hu]
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, Pi.star_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [RCLike.star_def, Complex.conj_conj]
+  ring
+
 /-- The Levi form: `∑ vᵢ v̄ⱼ ∂²u/∂zᵢ∂z̄ⱼ = ¼ (D²u(v, v) + D²u(iv, iv))`. -/
 theorem sum_mul_complexHessian {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z) (v : Cn n) :
     ∑ i, ∑ j, v i * starRingEnd ℂ (v j) * complexHessian u z i j =
@@ -61,25 +87,24 @@ theorem sum_mul_complexHessian {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt �
   rw [sum_mul_complexHessian_eq_leviForm hu, TauCeti.leviForm_apply_self hu]
   simp
 
+/-- The complex Hessian of a `C²` function is Hermitian. -/
 theorem isHermitian_complexHessian {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z) :
     (complexHessian u z).IsHermitian := by
   refine Matrix.IsHermitian.ext fun i j ↦ ?_
   rw [complexHessian_apply_leviForm hu j i, complexHessian_apply_conj u z i j]
   rfl
 
+/-- The complex Hessian is positive semidefinite if and only if
+`D²u(v, v) + D²u(iv, iv) ≥ 0` for every `v`. -/
 theorem posSemidef_complexHessian_iff {u : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z) :
     (complexHessian u z).PosSemidef ↔ ∀ v : Cn n, 0 ≤ fderiv ℝ (fderiv ℝ u) z v v +
       fderiv ℝ (fderiv ℝ u) z (Complex.I • v) (Complex.I • v) := by
   have key : ∀ x : Fin n → ℂ, star x ⬝ᵥ (complexHessian u z).mulVec x =
       (((fderiv ℝ (fderiv ℝ u) z (WithLp.toLp 2 (star x)) (WithLp.toLp 2 (star x)) +
         fderiv ℝ (fderiv ℝ u) z (Complex.I • WithLp.toLp 2 (star x))
-          (Complex.I • WithLp.toLp 2 (star x))) / 4 : ℝ) : ℂ) := by
-    intro x
-    rw [← sum_mul_complexHessian hu]
-    simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, Pi.star_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [RCLike.star_def, Complex.conj_conj]
-    ring
+          (Complex.I • WithLp.toLp 2 (star x))) / 4 : ℝ) : ℂ) := fun x ↦ by
+    rw [dotProduct_complexHessian_mulVec hu, ← sum_mul_complexHessian_eq_leviForm hu,
+      sum_mul_complexHessian hu]
   rw [Matrix.posSemidef_iff_dotProduct_mulVec]
   refine ⟨fun h v ↦ ?_, fun h ↦ ⟨isHermitian_complexHessian hu, fun x ↦ ?_⟩⟩
   · have h1 := h.2 (star v.ofLp)
@@ -88,6 +113,7 @@ theorem posSemidef_complexHessian_iff {u : Cn n → ℝ} {z : Cn n} (hu : ContDi
   · rw [key, Complex.zero_le_real]
     exact div_nonneg (h _) (by norm_num)
 
+/-- The complex Hessian of a sum of `C²` functions. -/
 theorem complexHessian_add {u v : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 2 u z)
     (hv : ContDiffAt ℝ 2 v z) :
     complexHessian (fun w ↦ u w + v w) z = complexHessian u z + complexHessian v z := by
@@ -96,6 +122,7 @@ theorem complexHessian_add {u v : Cn n → ℝ} {z : Cn n} (hu : ContDiffAt ℝ 
   simp only [Matrix.add_apply, complexHessian_apply_conj, h, TauCeti.leviForm_add hu hv,
     LinearMap.add_apply, map_add]
 
+/-- The complex Hessian commutes with real scalar factors. -/
 theorem complexHessian_const_mul (a : ℝ) {u : Cn n → ℝ} {z : Cn n} :
     complexHessian (fun w ↦ a * u w) z = (a : ℂ) • complexHessian u z := by
   ext i j
@@ -103,17 +130,20 @@ theorem complexHessian_const_mul (a : ℝ) {u : Cn n → ℝ} {z : Cn n} :
   simp only [Matrix.smul_apply, complexHessian_apply_conj, h, TauCeti.leviForm_smul]
   simp
 
+/-- Adding a constant does not change the complex Hessian. -/
 theorem complexHessian_add_const (u : Cn n → ℝ) (a : ℝ) (z : Cn n) :
     complexHessian (fun w ↦ u w + a) z = complexHessian u z := by
   have h : fderiv ℝ (fun w ↦ u w + a) = fderiv ℝ u := funext fun _ ↦ fderiv_add_const a
   ext i j
   simp only [complexHessian, h]
 
+/-- The complex Hessian at a point depends only on the germ of the function there. -/
 theorem complexHessian_congr {u v : Cn n → ℝ} {z : Cn n} (h : u =ᶠ[𝓝 z] v) :
     complexHessian u z = complexHessian v z := by
   ext i j
   simp only [complexHessian_apply_conj, TauCeti.leviForm_congr_of_eventuallyEq h]
 
+/-- The entries of the complex Hessian of a smooth function are smooth. -/
 theorem contDiff_complexHessian_apply {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) (i j : Fin n) :
     ContDiff ℝ ∞ fun z ↦ complexHessian u z i j := by
   have h2 : ContDiff ℝ ∞ (fderiv ℝ (fderiv ℝ u)) :=
@@ -123,6 +153,7 @@ theorem contDiff_complexHessian_apply {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ 
       ((h2.clm_apply contDiff_const).clm_apply contDiff_const)
   exact (((h _ _).add (h _ _)).add (contDiff_const.mul ((h _ _).sub (h _ _)))).div_const 4
 
+/-- The determinant of the complex Hessian of a smooth function is smooth. -/
 theorem contDiff_det_complexHessian {u : Cn n → ℝ} (hu : ContDiff ℝ ∞ u) :
     ContDiff ℝ ∞ fun z ↦ (complexHessian u z).det := by
   simp only [Matrix.det_apply]
@@ -136,16 +167,19 @@ theorem complexHessian_eq_zero_of_notMem_tsupport {u : Cn n → ℝ} {z : Cn n} 
   ext i j
   simp [complexHessian, show fderiv ℝ (0 : Cn n → ℝ) = 0 from fderiv_zero]
 
+/-- The Monge–Ampère density of a smooth plurisubharmonic function is nonnegative. -/
 theorem IsSmoothPsh.maDensity_nonneg {u : Cn n → ℝ} (hu : IsSmoothPsh u) (z : Cn n) :
     0 ≤ maDensity u z := by
   have h := (Complex.le_def.1 (hu.posSemidef z).det_nonneg).1
   exact mul_nonneg (by positivity) (by simpa using h)
 
+/-- The Monge–Ampère density of a smooth plurisubharmonic function is continuous. -/
 theorem IsSmoothPsh.continuous_maDensity {u : Cn n → ℝ} (hu : IsSmoothPsh u) :
     Continuous (maDensity u) := by
   exact continuous_const.mul
     (Complex.continuous_re.comp (contDiff_det_complexHessian hu.contDiff).continuous)
 
+/-- Adding a constant preserves smooth plurisubharmonicity. -/
 theorem IsSmoothPsh.add_const {u : Cn n → ℝ} (hu : IsSmoothPsh u) (a : ℝ) :
     IsSmoothPsh fun z ↦ u z + a := by
   refine ⟨hu.contDiff.add contDiff_const, fun z ↦ ?_⟩
@@ -163,6 +197,8 @@ theorem IsSmoothPsh.combo {u v : Cn n → ℝ} (hu : IsSmoothPsh u) (hv : IsSmoo
   exact ((hu.posSemidef z).smul (by exact_mod_cast ha : (0 : ℂ) ≤ a)).add
     ((hv.posSemidef z).smul (by exact_mod_cast hb : (0 : ℂ) ≤ b))
 
+/-- Differentiation under an interval integral when the integrand and its derivative in the
+parameter are jointly continuous. -/
 private theorem hasDerivAt_intervalIntegral_of_continuous {F F' : ℝ → ℝ → ℝ}
     (hF : Continuous (Function.uncurry F)) (hF' : Continuous (Function.uncurry F'))
     (h : ∀ r θ, HasDerivAt (fun s ↦ F s θ) (F' r θ) r) {a b : ℝ} (r : ℝ) :
@@ -178,6 +214,35 @@ private theorem hasDerivAt_intervalIntegral_of_continuous {F F' : ℝ → ℝ �
     (Eventually.of_forall fun θ hθ s hs ↦
       hC (s, θ) ⟨ball_subset_closedBall hs, uIoc_subset_uIcc hθ⟩)
     intervalIntegrable_const (Eventually.of_forall fun θ _ s _ ↦ h s θ)).2
+
+/-- A point of the circle of radius one through `w` in the complex line of `w`. -/
+private theorem exp_ofReal_mul_I_smul (θ : ℝ) (w : Cn n) :
+    Complex.exp (θ * Complex.I) • w = Real.cos θ • w + Real.sin θ • (Complex.I • w) := by
+  simp only [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, add_smul, mul_smul,
+    Complex.coe_smul]
+
+/-- The integral of a bilinear form `B` over the circle `e^{iθ} w` is
+`π (B(w, w) + B(iw, iw))`. -/
+private theorem integral_circle_apply_apply (B : Cn n →L[ℝ] Cn n →L[ℝ] ℝ) (w : Cn n) :
+    ∫ θ in (0 : ℝ)..2 * Real.pi,
+        B (Complex.exp (θ * Complex.I) • w) (Complex.exp (θ * Complex.I) • w) =
+      Real.pi * (B w w + B (Complex.I • w) (Complex.I • w)) := by
+  have h1 : ∀ θ : ℝ, B (Complex.exp (θ * Complex.I) • w) (Complex.exp (θ * Complex.I) • w) =
+      Real.cos θ ^ 2 * B w w +
+        Real.sin θ * Real.cos θ * (B w (Complex.I • w) + B (Complex.I • w) w) +
+        Real.sin θ ^ 2 * B (Complex.I • w) (Complex.I • w) := by
+    intro θ
+    rw [exp_ofReal_mul_I_smul]
+    simp only [map_add, map_smul, add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+    ring
+  simp only [h1]
+  rw [intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
+    ((by fun_prop : Continuous _).intervalIntegrable _ _),
+    intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
+    ((by fun_prop : Continuous _).intervalIntegrable _ _)]
+  simp only [intervalIntegral.integral_mul_const, integral_cos_sq, integral_sin_sq,
+    integral_sin_mul_cos₁, Real.cos_two_pi, Real.sin_two_pi, Real.cos_zero, Real.sin_zero]
+  ring
 
 /-- A smooth function with the sub-mean value property is plurisubharmonic. -/
 theorem IsSubmean.isSmoothPsh {u : Cn n → ℝ} (h : IsSubmean u) (hu : ContDiff ℝ ∞ u) :
@@ -213,46 +278,10 @@ theorem IsSubmean.isSmoothPsh {u : Cn n → ℝ} (h : IsSubmean u) (hu : ContDif
   set φ2 : ℝ → ℝ := fun r ↦ ∫ θ in (0 : ℝ)..2 * Real.pi, F2 r θ
   have D0 : ∀ r, HasDerivAt φ0 (φ1 r) r := hasDerivAt_intervalIntegral_of_continuous h0c h1c d0
   have D1 : ∀ r, HasDerivAt φ1 (φ2 r) r := hasDerivAt_intervalIntegral_of_continuous h1c h2c d1
-  have hφ2c : Continuous φ2 :=
-    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' h2c _ _
-  have hexp : ∀ θ : ℝ, e θ = Real.cos θ • w + Real.sin θ • (Complex.I • w) := by
-    intro θ
-    simp only [he, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, add_smul,
-      mul_smul, Complex.coe_smul]
-  have hφ10 : φ1 0 = 0 := by
-    have h1 : ∀ θ, F1 0 θ = Real.cos θ * fderiv ℝ u z w +
-        Real.sin θ * fderiv ℝ u z (Complex.I • w) := by
-      intro θ
-      simp only [F1, zero_smul, add_zero]
-      rw [hexp]
-      simp only [map_add, map_smul, smul_eq_mul]
-    simp only [φ1, h1]
-    rw [intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
-      ((by fun_prop : Continuous _).intervalIntegrable _ _)]
-    simp
   have hφ20 : φ2 0 = Real.pi * (fderiv ℝ (fderiv ℝ u) z w w +
       fderiv ℝ (fderiv ℝ u) z (Complex.I • w) (Complex.I • w)) := by
-    set A := fderiv ℝ (fderiv ℝ u) z w w
-    set B := fderiv ℝ (fderiv ℝ u) z w (Complex.I • w) +
-      fderiv ℝ (fderiv ℝ u) z (Complex.I • w) w
-    set C := fderiv ℝ (fderiv ℝ u) z (Complex.I • w) (Complex.I • w)
-    have h1 : ∀ θ, F2 0 θ = Real.cos θ ^ 2 * A + Real.sin θ * Real.cos θ * B +
-        Real.sin θ ^ 2 * C := by
-      intro θ
-      simp only [F2, zero_smul, add_zero]
-      rw [hexp]
-      simp only [map_add, map_smul, add_apply, FunLike.coe_smul,
-        Pi.smul_apply, smul_eq_mul, A, B, C]
-      ring
-    simp only [φ2, h1]
-    rw [intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
-      ((by fun_prop : Continuous _).intervalIntegrable _ _),
-      intervalIntegral.integral_add ((by fun_prop : Continuous _).intervalIntegrable _ _)
-      ((by fun_prop : Continuous _).intervalIntegrable _ _)]
-    simp only [intervalIntegral.integral_mul_const, integral_cos_sq, integral_sin_sq,
-      integral_sin_mul_cos₁]
-    simp
-    ring
+    simp only [φ2, F2, zero_smul, add_zero]
+    exact integral_circle_apply_apply _ w
   have hmin : ∀ r : ℝ, φ0 0 ≤ φ0 r := by
     intro r
     have h1 : φ0 0 = 2 * Real.pi * u z := by simp [φ0, F0]
@@ -263,28 +292,10 @@ theorem IsSubmean.isSmoothPsh {u : Cn n → ℝ} (h : IsSubmean u) (hu : ContDif
       rw [smul_comm]
     have h3 := mul_le_mul_of_nonneg_left (h z ((r : ℂ) • w)) Real.two_pi_pos.le
     rwa [mul_inv_cancel_left₀ Real.two_pi_pos.ne', ← h1, ← h2] at h3
-  suffices 0 ≤ φ2 0 by
-    rw [hφ20] at this
-    exact nonneg_of_mul_nonneg_right this Real.pi_pos
-  by_contra! hneg
-  obtain ⟨δ, hδ, hδs⟩ := Metric.eventually_nhds_iff.1 (hφ2c.continuousAt.eventually_lt_const hneg)
-  have hI : ∀ r ∈ Icc (0 : ℝ) (δ / 2), φ2 r < 0 := by
-    intro r hr
-    refine hδs ?_
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg hr.1]
-    linarith [hr.2]
-  have a1 : StrictAntiOn φ1 (Icc 0 (δ / 2)) :=
-    strictAntiOn_of_hasDerivWithinAt_neg (convex_Icc _ _)
-      (fun r _ ↦ (D1 r).continuousAt.continuousWithinAt) (fun r _ ↦ (D1 r).hasDerivWithinAt)
-      (fun r hr ↦ hI r (interior_subset hr))
-  have a0 : StrictAntiOn φ0 (Icc 0 (δ / 2)) := by
-    refine strictAntiOn_of_hasDerivWithinAt_neg (convex_Icc _ _)
-      (fun r _ ↦ (D0 r).continuousAt.continuousWithinAt) (fun r _ ↦ (D0 r).hasDerivWithinAt)
-      (fun r hr ↦ ?_)
-    rw [interior_Icc] at hr
-    exact hφ10 ▸ a1 (left_mem_Icc.2 (half_pos hδ).le) (Ioo_subset_Icc_self hr) hr.1
-  exact (hmin (δ / 2)).not_gt
-    (a0 (left_mem_Icc.2 (half_pos hδ).le) (right_mem_Icc.2 (half_pos hδ).le) (half_pos hδ))
+  have h := TauCeti.deriv_deriv_nonneg_of_isLocalMin (D0 0).continuousAt
+    (Eventually.of_forall hmin)
+  rw [show deriv φ0 = φ1 from funext fun r ↦ (D0 r).deriv, (D1 0).deriv, hφ20] at h
+  exact nonneg_of_mul_nonneg_right h Real.pi_pos
 
 /-- The regularized maximum: if `θ` is smooth and convex with `0 ≤ θ' ≤ 1`, then `v + θ (w - v)` is
 plurisubharmonic. -/
@@ -319,10 +330,12 @@ theorem IsSmoothPsh.regularizedMax {v w : Cn n → ℝ} (hv : IsSmoothPsh v) (hw
   nlinarith [mul_nonneg (sub_nonneg.2 (h1 s)) hV, mul_nonneg (h0 s) hW,
     mul_nonneg (add_nonneg (mul_self_nonneg a) (mul_self_nonneg b)) (h2 s)]
 
+/-- The weight `log (1 + ‖z‖²)` is smooth. -/
 private theorem contDiff_logWeight : ContDiff ℝ ∞ (logWeight : Cn n → ℝ) :=
   (contDiff_const.add (contDiff_norm_sq ℂ)).log fun z ↦
     (by positivity : (0 : ℝ) < 1 + ‖z‖ ^ 2).ne'
 
+/-- The Levi form of `log (1 + ‖z‖²)`, that of the Fubini–Study metric. -/
 private theorem leviForm_logWeight (z v w : Cn n) :
     TauCeti.leviForm logWeight z v w = inner ℂ v w / (1 + ‖z‖ ^ 2 : ℂ) -
       inner ℂ v z * inner ℂ z w / (1 + ‖z‖ ^ 2 : ℂ) ^ 2 := by
@@ -342,7 +355,8 @@ private theorem leviForm_logWeight (z v w : Cn n) :
     (fun t ↦ Real.log (1 + t)) ∘ (fun z : Cn n ↦ ‖z‖ ^ 2) from rfl, h, hd2, hd1,
     TauCeti.leviForm_norm_sq, TauCeti.extendRCLike_fderiv_norm_sq,
     TauCeti.extendRCLike_fderiv_norm_sq]
-  simp [inner_conj_symm, map_ofNat]
+  simp only [Complex.ofReal_inv, Complex.ofReal_add, Complex.ofReal_one, Complex.ofReal_pow,
+    innerₛₗ_apply_apply, Complex.ofReal_neg, map_mul, map_ofNat, inner_conj_symm, neg_mul]
   ring
 
 /-- The Levi form of `logWeight` is bounded below by `(1 + ‖z‖²)⁻²`. -/
@@ -367,6 +381,8 @@ private theorem sq_norm_le_re_leviForm_logWeight (z v : Cn n) :
     nlinarith [mul_le_mul_of_nonneg_left h3 hpos.le]
   nlinarith [mul_le_mul_of_nonneg_right h4 (sq_nonneg (1 + ‖z‖ ^ 2))]
 
+/-- The Hessian of `logWeight` at `z` is at least `a` times the identity if
+`a ≤ (1 + ‖z‖²)⁻²`. -/
 private theorem posSemidef_complexHessian_logWeight_sub {a : ℝ} {z : Cn n}
     (ha : a ≤ ((1 + ‖z‖ ^ 2) ^ 2)⁻¹) :
     (complexHessian logWeight z - (a : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ)).PosSemidef := by
@@ -377,12 +393,7 @@ private theorem posSemidef_complexHessian_logWeight_sub {a : ℝ} {z : Cn n}
       (Matrix.isHermitian_one.smul (Complex.conj_ofReal a))
   set v : Cn n := WithLp.toLp 2 (star x) with hv
   have h1 : star x ⬝ᵥ (complexHessian logWeight z).mulVec x =
-      TauCeti.leviForm logWeight z v v := by
-    rw [← sum_mul_complexHessian_eq_leviForm hu]
-    simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, Pi.star_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [hv, Pi.star_apply, RCLike.star_def, Complex.conj_conj]
-    ring
+      TauCeti.leviForm logWeight z v v := dotProduct_complexHessian_mulVec hu x
   have h2 : star x ⬝ᵥ x = ((‖v‖ ^ 2 : ℝ) : ℂ) := by
     rw [EuclideanSpace.norm_sq_eq, Complex.ofReal_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -397,6 +408,7 @@ private theorem posSemidef_complexHessian_logWeight_sub {a : ℝ} {z : Cn n}
   exact (mul_le_mul_of_nonneg_right ha (sq_nonneg _)).trans
     (sq_norm_le_re_leviForm_logWeight z v)
 
+/-- The weight `log (1 + ‖z‖²)` is smooth plurisubharmonic. -/
 theorem isSmoothPsh_logWeight : IsSmoothPsh (logWeight : Cn n → ℝ) := by
   refine ⟨contDiff_logWeight, fun z ↦ ?_⟩
   simpa using posSemidef_complexHessian_logWeight_sub (a := 0) (z := z) (by positivity)
@@ -409,6 +421,7 @@ theorem exists_smul_one_le_complexHessian_logWeight (R : ℝ) :
     posSemidef_complexHessian_logWeight_sub ?_⟩
   gcongr
 
+/-- The determinant of the Hessian of `log (1 + ‖z‖²)` is `(1 + ‖z‖²)^{-(n+1)}`. -/
 theorem det_complexHessian_logWeight (z : Cn n) :
     (complexHessian logWeight z).det = (((1 + ‖z‖ ^ 2) ^ (n + 1))⁻¹ : ℝ) := by
   have hpos : (0 : ℝ) < 1 + ‖z‖ ^ 2 := by positivity
@@ -441,10 +454,12 @@ theorem det_complexHessian_logWeight (z : Cn n) :
   push_cast
   rw [inv_pow]
 
+/-- The Monge–Ampère density of `logWeight` in closed form. -/
 private theorem maDensity_logWeight (z : Cn n) :
     maDensity logWeight z = n.factorial / Real.pi ^ n * ((1 + ‖z‖ ^ 2) ^ (n + 1))⁻¹ := by
   rw [maDensity, det_complexHessian_logWeight, Complex.ofReal_re]
 
+/-- The Monge–Ampère density of `logWeight` is integrable. -/
 theorem integrable_maDensity_logWeight : Integrable (maDensity (logWeight : Cn n → ℝ)) := by
   have h : (Module.finrank ℝ (Cn n) : ℝ) < 2 * n + 2 := by
     rw [← Module.finrank_mul_finrank ℝ ℂ (Cn n)]
@@ -457,6 +472,7 @@ theorem integrable_maDensity_logWeight : Integrable (maDensity (logWeight : Cn n
   simp only [maDensity_logWeight, h2]
   rw [Real.rpow_neg (by positivity), Real.rpow_natCast]
 
+/-- The Monge–Ampère density of `logWeight` has total mass `1`. -/
 theorem integral_maDensity_logWeight : ∫ z : Cn n, maDensity logWeight z = 1 := by
   rcases eq_or_ne n 0 with rfl | hn
   · have h := (stdOrthonormalBasis ℝ (Cn 0)).volume_parallelepiped
