@@ -15,6 +15,12 @@ import PolyInterp.Domain.Geometry
 
 The general theorem of `Pluripotential.Equilibrium` applied to Lebesgue measure on a smooth bounded
 convex domain of `ℝⁿ`, in terms of the definitions of the paper.
+
+The envelope of the weight `0` is twice the extremal function of Siciak, so the equilibrium measure
+of the paper satisfies `Pluripotential.IsMongeAmpereLimit`. The image of Lebesgue measure in `ℂⁿ`
+is admissible and has the Bernstein–Markov property, as one sees on the real and imaginary parts of
+the complex polynomials, and its Bergman function is the reproducing kernel of the paper on the
+diagonal.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -92,6 +98,7 @@ private noncomputable def coeffPart (f : ℂ →+ ℝ) (p : MvPolynomial (Fin n)
     MvPolynomial (Fin n) ℝ :=
   ∑ d ∈ p.support, MvPolynomial.monomial d (f (p.coeff d))
 
+/-- The coefficients of `coeffPart f p` are the images of those of `p`. -/
 private lemma coeff_coeffPart (f : ℂ →+ ℝ) (p : MvPolynomial (Fin n) ℂ) (d : Fin n →₀ ℕ) :
     (coeffPart f p).coeff d = f (p.coeff d) := by
   classical
@@ -101,11 +108,13 @@ private lemma coeff_coeffPart (f : ℂ →+ ℝ) (p : MvPolynomial (Fin n) ℂ) 
   · rfl
   · rw [not_not.1 h, map_zero]
 
+/-- Applying `f` to the coefficients does not increase the degree. -/
 private lemma totalDegree_coeffPart_le (f : ℂ →+ ℝ) (p : MvPolynomial (Fin n) ℂ) :
     (coeffPart f p).totalDegree ≤ p.totalDegree := by
   refine MvPolynomial.totalDegree_finsetSum_le fun d hd ↦ ?_
   exact (MvPolynomial.totalDegree_monomial_le _ _).trans (MvPolynomial.le_totalDegree hd)
 
+/-- A complex polynomial is its real part plus `i` times its imaginary part, coefficientwise. -/
 private lemma eq_map_coeffPart (p : MvPolynomial (Fin n) ℂ) :
     p = MvPolynomial.map (algebraMap ℝ ℂ) (coeffPart Complex.reAddGroupHom p) +
       MvPolynomial.C Complex.I *
@@ -123,6 +132,7 @@ private lemma polyEval_map_toCn (q : MvPolynomial (Fin n) ℝ) (x : Rn n) :
   rw [polyFun_apply]
   exact (MvPolynomial.map_eval (algebraMap ℝ ℂ) (fun i ↦ x i) q).symm
 
+/-- At a real point, `|p|²` is the sum of the squares of the real and imaginary parts of `p`. -/
 private lemma sq_norm_polyEval_toCn (p : MvPolynomial (Fin n) ℂ) (x : Rn n) :
     ‖Pluripotential.polyEval p (toCn x)‖ ^ 2 =
       polyFun n (coeffPart Complex.reAddGroupHom p) x ^ 2 +
@@ -136,16 +146,24 @@ private lemma sq_norm_polyEval_toCn (p : MvPolynomial (Fin n) ℂ) (x : Rn n) :
     rw [mul_comm Complex.I]
   rw [h, Complex.sq_norm, Complex.normSq_add_mul_I]
 
-private lemma continuous_toCn : Continuous (toCn : Rn n → Cn n) := by
-  unfold toCn; fun_prop
+/-- The inclusion of `ℝⁿ` in `ℂⁿ` is measurable. -/
+private lemma measurable_toCn : Measurable (toCn : Rn n → Cn n) :=
+  Pluripotential.continuous_toCn.measurable
 
+/-- The real and imaginary parts of a polynomial of degree at most `k` are in `polySpace n k`. -/
 private lemma mem_polySpace_coeffPart {k : ℕ} {p : MvPolynomial (Fin n) ℂ} (hp : p.totalDegree ≤ k)
     (f : ℂ →+ ℝ) : polyFun n (coeffPart f p) ∈ polySpace n k :=
   mem_polySpace_iff.2 ⟨_, (totalDegree_coeffPart_le f p).trans hp, rfl⟩
 
+/-- `|p|²` is continuous on `ℂⁿ`. -/
 private lemma continuous_sq_norm (p : MvPolynomial (Fin n) ℂ) :
     Continuous fun z : Cn n ↦ ‖Pluripotential.polyEval p z‖ ^ 2 :=
   (Pluripotential.continuous_polyEval p).norm.pow 2
+
+/-- The density of the weight `0` is `|p|²`. -/
+private lemma sq_norm_mul_exp_zero (p : MvPolynomial (Fin n) ℂ) (k : ℕ) (z : Cn n) :
+    ‖Pluripotential.polyEval p z‖ ^ 2 * Real.exp (-(k * (0 : ℝ))) =
+      ‖Pluripotential.polyEval p z‖ ^ 2 := by simp
 
 /-- The integral of `|p|²` for the image of `μ` in `ℂⁿ`. -/
 private lemma integral_sq_norm_map {μ : Measure (Rn n)} (hμ : IsAdmissible μ)
@@ -154,7 +172,7 @@ private lemma integral_sq_norm_map {μ : Measure (Rn n)} (hμ : IsAdmissible μ)
       (∫ x, polyFun n (coeffPart Complex.reAddGroupHom p) x ^ 2 ∂μ) +
         ∫ x, polyFun n (coeffPart Complex.imAddGroupHom p) x ^ 2 ∂μ := by
   have hL := hμ.isL2Space p.totalDegree
-  rw [integral_map continuous_toCn.measurable.aemeasurable
+  rw [integral_map measurable_toCn.aemeasurable
     (continuous_sq_norm p).aestronglyMeasurable]
   simp only [sq_norm_polyEval_toCn]
   exact integral_add (hL.memLp _ (mem_polySpace_coeffPart le_rfl _)).integrable_sq
@@ -163,20 +181,17 @@ private lemma integral_sq_norm_map {μ : Measure (Rn n)} (hμ : IsAdmissible μ)
 /-- The image in `ℂⁿ` of an admissible measure is admissible for the weight `0`. -/
 private lemma isAdmissible_map {μ : Measure (Rn n)} (hμ : IsAdmissible μ) (k : ℕ) :
     Pluripotential.IsAdmissible (μ.map toCn) (fun _ ↦ 0) k := by
-  have hw : ∀ (p : MvPolynomial (Fin n) ℂ) (z : Cn n),
-      ‖Pluripotential.polyEval p z‖ ^ 2 * Real.exp (-(k * (0 : ℝ))) =
-        ‖Pluripotential.polyEval p z‖ ^ 2 := by simp
   refine ⟨fun p _ ↦ ?_, fun p hp h0 ↦ ?_⟩
-  · simp only [hw]
+  · simp only [sq_norm_mul_exp_zero]
     have hL := hμ.isL2Space p.totalDegree
     rw [integrable_map_measure
       (continuous_sq_norm p).aestronglyMeasurable
-      continuous_toCn.measurable.aemeasurable]
+      measurable_toCn.aemeasurable]
     refine ((hL.memLp _ (mem_polySpace_coeffPart le_rfl
       Complex.reAddGroupHom)).integrable_sq.add (hL.memLp _ (mem_polySpace_coeffPart le_rfl
       Complex.imAddGroupHom)).integrable_sq).congr (Eventually.of_forall fun x ↦ ?_)
     exact (sq_norm_polyEval_toCn p x).symm
-  · simp only [hw]
+  · simp only [sq_norm_mul_exp_zero]
     rw [integral_sq_norm_map hμ]
     have hL := hμ.isL2Space k
     have hinj : ∀ q : MvPolynomial (Fin n) ℝ, polyFun n q = 0 → q = 0 := fun q hq ↦
@@ -204,18 +219,15 @@ theorem IsPolyKernel.diag_eq_bergmanFun {Ω : Set (Rn n)} (hΩ : IsSmoothConvexD
   have hμ := hΩ.isAdmissible
   have hL := hμ.isL2Space k
   have hadm := isAdmissible_map hμ k
-  have hw : ∀ (p : MvPolynomial (Fin n) ℂ) (z : Cn n),
-      ‖Pluripotential.polyEval p z‖ ^ 2 * Real.exp (-(k * (0 : ℝ))) =
-        ‖Pluripotential.polyEval p z‖ ^ 2 := by simp
   refine le_antisymm ?_ (he.bergmanFun_le hadm ((hK k).diag_nonneg x) fun p hp ↦ ?_)
   · obtain ⟨q, hq, hqK⟩ := mem_polySpace_iff.1 ((hK k).mem x)
     have hdeg : (MvPolynomial.map (algebraMap ℝ ℂ) q).totalDegree ≤ k :=
       (Finset.sup_mono (MvPolynomial.support_map_subset _ _)).trans hq
     have h := he.sq_norm_le hadm hdeg (toCn x)
-    simp only [hw] at h
+    simp only [sq_norm_mul_exp_zero] at h
     have hint : ∫ z, ‖Pluripotential.polyEval (MvPolynomial.map (algebraMap ℝ ℂ) q) z‖ ^ 2
         ∂(volume.restrict Ω).map toCn = K k x x := by
-      rw [integral_map continuous_toCn.measurable.aemeasurable
+      rw [integral_map measurable_toCn.aemeasurable
         (continuous_sq_norm _).aestronglyMeasurable,
         (hK k).diag_eq x]
       simp only [polyEval_map_toCn, hqK, Complex.norm_real, Real.norm_eq_abs, sq_abs]
@@ -225,7 +237,7 @@ theorem IsPolyKernel.diag_eq_bergmanFun {Ω : Set (Rn n)} (hΩ : IsSmoothConvexD
       exact Pluripotential.bergmanFun_nonneg _ _ _ _
     · rw [sq] at h
       exact le_of_mul_le_mul_right h h0
-  · simp only [hw]
+  · simp only [sq_norm_mul_exp_zero]
     rw [integral_sq_norm_map hμ, sq_norm_polyEval_toCn, mul_add]
     exact add_le_add ((hK k).sq_le hL (mem_polySpace_coeffPart hp _) x)
       ((hK k).sq_le hL (mem_polySpace_coeffPart hp _) x)
@@ -255,7 +267,7 @@ private lemma exists_isMongeAmpereLimit {L : Set (Rn n)} (hi : (interior L).None
       have h3 : pluriGreen L z = siciak L z := (hsc.tendsto z).limsup_eq
       rw [h3, hs]
       exact (hlim z).const_mul _) f hf hfc (subset_univ _)
-  rw [integral_map continuous_toCn.measurable.aemeasurable hf.aestronglyMeasurable]
+  rw [integral_map measurable_toCn.aemeasurable hf.aestronglyMeasurable]
   refine h1.congr fun j ↦ ?_
   rw [mul_assoc]
   refine congrArg (c * ·) ?_
@@ -268,25 +280,21 @@ private lemma exists_isMongeAmpereLimit {L : Set (Rn n)} (hi : (interior L).None
 /-- A function of `C_c(ℝⁿ)` is the restriction of a function of `C_c(ℂⁿ)`. -/
 private lemma exists_extension_toCn {f : Rn n → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f) :
     ∃ F : Cn n → ℝ, Continuous F ∧ HasCompactSupport F ∧ ∀ x, F (toCn x) = f x := by
-  let re : Cn n → Rn n := fun z ↦ WithLp.toLp 2 fun i ↦ (z i).re
-  let im : Cn n → Rn n := fun z ↦ WithLp.toLp 2 fun i ↦ (z i).im
-  have hre : Continuous re := by unfold re; fun_prop
-  have him : Continuous im := by unfold im; fun_prop
-  refine ⟨fun z ↦ f (re z) * max 0 (1 - ‖im z‖), by fun_prop, ?_, fun x ↦ ?_⟩
+  refine ⟨fun z ↦ f (Pluripotential.reCn z) * max 0 (1 - ‖Pluripotential.imCn z‖), by fun_prop, ?_,
+    fun x ↦ ?_⟩
   · refine HasCompactSupport.intro ((hfc.isCompact.prod (isCompact_closedBall (0 : Rn n) 1)).image
       (f := fun q : Rn n × Rn n ↦ toCn q.1 + Complex.I • toCn q.2)
-      ((continuous_toCn.comp continuous_fst).add
-        ((continuous_toCn.comp continuous_snd).const_smul Complex.I))) fun z hz ↦ ?_
+      ((Pluripotential.continuous_toCn.comp continuous_fst).add
+        ((Pluripotential.continuous_toCn.comp continuous_snd).const_smul Complex.I))) fun z hz ↦ ?_
     by_contra h
     obtain ⟨h1, h2⟩ := mul_ne_zero_iff.1 h
-    refine hz ⟨(re z, im z), ⟨subset_tsupport _ h1, ?_⟩, ?_⟩
-    · rw [mem_closedBall_zero_iff]
-      by_contra h3
-      exact h2 (max_eq_left (by linarith [not_le.1 h3]))
-    · ext i
-      simp [toCn, re, im, mul_comm Complex.I, Complex.re_add_im]
-  · have h1 : re (toCn x) = x := by ext i; simp [re, toCn]
-    have h2 : im (toCn x) = 0 := by ext; simp [im, toCn]
+    refine hz ⟨(Pluripotential.reCn z, Pluripotential.imCn z), ⟨subset_tsupport _ h1, ?_⟩,
+      Pluripotential.toCn_reCn_add_I_smul z⟩
+    rw [mem_closedBall_zero_iff]
+    by_contra h3
+    exact h2 (max_eq_left (by linarith [not_le.1 h3]))
+  · have h1 : Pluripotential.reCn (toCn x) = x := Pluripotential.reCn_toCn x
+    have h2 : Pluripotential.imCn (toCn x) = 0 := Pluripotential.imCn_toCn x
     simp [h1, h2]
 
 /-- The Bernstein–Markov property of the paper gives that of the image of the measure in `ℂⁿ`. -/
@@ -300,9 +308,7 @@ private lemma hasBernsteinMarkov_map {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDoma
   set m := ⌈N⌉₊ with hm
   refine ⟨max C 0 * (m.factorial / ε ^ m), fun k hk p hp ↦ ?_⟩
   rintro _ ⟨x, hx, rfl⟩
-  have hw : ∀ z : Cn n, ‖Pluripotential.polyEval p z‖ ^ 2 * Real.exp (-(k * (0 : ℝ))) =
-      ‖Pluripotential.polyEval p z‖ ^ 2 := by simp
-  simp only [hw]
+  simp only [sq_norm_mul_exp_zero]
   rw [integral_sq_norm_map hΩ.isAdmissible]
   set I := (∫ x in Ω, polyFun n (coeffPart Complex.reAddGroupHom p) x ^ 2) +
     ∫ x in Ω, polyFun n (coeffPart Complex.imAddGroupHom p) x ^ 2 with hI
@@ -315,7 +321,7 @@ private lemma hasBernsteinMarkov_map {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDoma
       (h k hk _ (mem_polySpace_coeffPart hp _) y hy)
   have h2 : ‖Pluripotential.polyEval p (toCn x)‖ ^ 2 ≤ C * (k : ℝ) ^ N * I :=
     le_on_closure h1 (((Pluripotential.continuous_polyEval p).comp
-      continuous_toCn).norm.pow 2).continuousOn continuousOn_const hx
+      Pluripotential.continuous_toCn).norm.pow 2).continuousOn continuousOn_const hx
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have h3 : (k : ℝ) ^ N ≤ m.factorial / ε ^ m * Real.exp (ε * k) := by
     have h4 : (k : ℝ) ^ N ≤ (k : ℝ) ^ m := by
@@ -338,7 +344,7 @@ theorem IsSmoothConvexDomain.bermanBoucksomWittNystrom {Ω : Set (Rn n)}
   rintro K μeq hBM hK hμeq f hf hfc
   have hi : (interior (closure Ω)).Nonempty :=
     hΩ.nonempty.mono (interior_maximal subset_closure hΩ.isOpen)
-  have hto : Continuous (toCn : Rn n → Cn n) := continuous_toCn
+  have hto : Continuous (toCn : Rn n → Cn n) := Pluripotential.continuous_toCn
   have hLc : IsCompact (closure Ω) := hΩ.isBounded.isCompact_closure
   have hV : Continuous (Pluripotential.polyEnvelope (toCn '' closure Ω) fun _ ↦ 0) :=
     Pluripotential.continuous_polyEnvelope_convex hΩ.convex.closure hi
@@ -356,15 +362,12 @@ theorem IsSmoothConvexDomain.bermanBoucksomWittNystrom {Ω : Set (Rn n)}
     refine measure_mono_null (t := ∅) (fun x hx ↦ ?_) measure_empty
     exact hx.1 (mem_image_of_mem _ (subset_closure hx.2))
   have hr : MeasurableSet (range (toCn : Rn n → Cn n)) := by
-    have h1 : range (toCn : Rn n → Cn n) = ⋂ i, {z | (z i).im = 0} := by
-      ext z
-      simp only [mem_range, mem_iInter, mem_ofPred_eq]
-      refine ⟨fun ⟨x, hx⟩ i ↦ by rw [← hx]; simp [toCn], fun h ↦
-        ⟨WithLp.toLp 2 fun i ↦ (z i).re, ?_⟩⟩
-      ext i
-      exact Complex.ext (by simp [toCn]) (by simp [toCn, h i])
+    have h1 : range (toCn : Rn n → Cn n) = {z | toCn (Pluripotential.reCn z) = z} := by
+      refine Subset.antisymm ?_ fun z hz ↦ ⟨_, hz⟩
+      rintro _ ⟨x, rfl⟩
+      exact congrArg toCn (Pluripotential.reCn_toCn x)
     rw [h1]
-    exact (isClosed_iInter fun _ ↦ isClosed_eq (by fun_prop) continuous_const).measurableSet
+    exact (isClosed_eq (hto.comp Pluripotential.reCn.continuous) continuous_id).measurableSet
   have hμr : (μeq.map toCn) (range toCn)ᶜ = 0 := by
     rw [Measure.map_apply hto.measurable hr.compl]; simp
   have h := Pluripotential.tendsto_bergman (hLc.image hto) (image_subset_range _ _) h0
@@ -373,10 +376,8 @@ theorem IsSmoothConvexDomain.bermanBoucksomWittNystrom {Ω : Set (Rn n)}
   rw [integral_map hto.measurable.aemeasurable hF.aestronglyMeasurable] at h
   simp only [hFf] at h
   refine h.congr fun k ↦ ?_
-  have hB : Continuous (Pluripotential.bergmanFun (fun _ ↦ 0) k (e k)) := by
-    unfold Pluripotential.bergmanFun
-    exact (continuous_finsetSum _ fun i _ ↦
-      ((Pluripotential.continuous_polyEval _).norm.pow 2)).mul (by fun_prop)
+  have hB : Continuous (Pluripotential.bergmanFun (fun _ ↦ 0) k (e k)) :=
+    Pluripotential.continuous_bergmanFun continuous_const k (e k)
   have hm := integral_map (μ := volume.restrict Ω) hto.measurable.aemeasurable
     (f := fun z ↦ F z * Pluripotential.bergmanFun (fun _ ↦ 0) k (e k) z)
     (hF.mul hB).aestronglyMeasurable

@@ -12,10 +12,27 @@ public import Pluripotential.Smoothing
 /-!
 # Comparison with the Bergman measures of good weights
 
-A finite measure `μ` on a compact set `K ⊆ ℂⁿ` with a continuous weight `φ`, such that the envelope
-of `φ` on `K` is continuous and the Bernstein–Markov property holds. The integrals of a smooth
-plurisubharmonic function against the Bergman measures of `(μ, φ)` are bounded from below, by
-comparison of the Gram determinants with those of the weights `v + ε log (1 + ‖z‖²) + t h`.
+Let `μ` be a finite measure on a compact set `K ⊆ ℂⁿ` and `φ` a continuous weight, such that the
+envelope `V` of `φ` on `K` is continuous and the Bernstein–Markov property holds. The integrals of a
+smooth plurisubharmonic function `h ≥ -M` of logarithmic growth against the Bergman measures of
+`(μ, φ)` are bounded from below (`exists_forall_le_integral_bergman`), by comparison of the Gram
+determinants of `μ` with those of Lebesgue measure `dV`.
+
+Let `ε, t > 0`, and let `φ'` be a good weight with `V + ε log (1 + |z|²) ≤ φ'` on `ℂⁿ` and
+`φ' ≤ φ + ε (1 + κ)` on `K`, where `κ` is an upper bound of `log (1 + |z|²)` on `K`. Put
+`ψ = φ' + t h`, and let `J_μ` and `J_ψ` be the integrals of `h` against the Bergman measures of
+`(μ, φ)` and of `(dV, ψ)`. Write `L_ν(w)` for `logGram ν w k`. Then, up to terms that tend to `0`
+as `k → ∞`:
+
+* S1 (concavity for `μ`): `L_μ(φ + t h) - L_μ(φ) ≤ t J_μ`;
+* S2 (bound of the Bergman function for `dV` on `K`): `L_dV(ψ) ≤ L_μ(φ + t h) + ε (1 + κ)`;
+* S3 (Bernstein–Markov property and the envelope): `L_μ(φ) ≤ L_dV(φ') + ε`;
+* S4 (concavity for `dV`): `t J_ψ ≤ L_dV(ψ) - L_dV(φ')`.
+
+Adding them gives `J_ψ - ε (2 + κ) / t ≤ J_μ + o(1)`. The integrals `J_ψ` are bounded from below by
+`IsGoodWeight.eventually_le_integral_bergman`. Finally `ε = t²` with `t` small, `φ'` is a smoothing
+of `V + ε log (1 + |z|²)`, and the Monge–Ampère density of `ψ` is compared with that of the
+approximations of `V`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -35,6 +52,7 @@ variable {K : Set (Cn n)} {φ : Cn n → ℝ}
     ∀ z ∈ K, ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)) ≤
       C * Real.exp (ε * k) * ∫ w, ‖polyEval p w‖ ^ 2 * Real.exp (-(k * φ w)) ∂μ
 
+/-- The density `|p|² e^{-kw}` is continuous if the weight `w` is. -/
 private theorem continuous_weighted (p : MvPolynomial (Fin n) ℂ) {w : Cn n → ℝ}
     (hw : Continuous w) (k : ℕ) :
     Continuous fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * w z)) :=
@@ -42,11 +60,13 @@ private theorem continuous_weighted (p : MvPolynomial (Fin n) ℂ) {w : Cn n →
     (Real.continuous_exp.comp (continuous_const.mul hw).neg)
 
 /-- A continuous function is integrable for a finite measure carried by a compact set. -/
-private theorem integrable_of_compl_null {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
+theorem integrable_of_compl_null {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
     (hμ : μ Kᶜ = 0) {g : Cn n → ℝ} (hg : Continuous g) : Integrable g μ := by
   have h := hg.continuousOn.integrableOn_compact (μ := μ) hK
   rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμ)] at h
 
+/-- If `v` is a smooth plurisubharmonic function with `V ≤ v ≤ V + ε`, and `V` differs from
+`log (1 + |z|²)` by a bounded function, then `v + ε log (1 + |z|²)` is a good weight. -/
 private theorem isGoodWeight_add_logWeight {V v : Cn n → ℝ} (hv : IsSmoothPsh v) {ε C₁ C₂ : ℝ}
     (hε : 0 ≤ ε) (hε1 : ε ≤ 1) (hVv : ∀ z, V z ≤ v z) (hvV : ∀ z, v z ≤ V z + ε)
     (h1 : ∀ z, logWeight z - C₁ ≤ V z) (h2 : ∀ z, V z ≤ logWeight z + C₂) :
@@ -56,6 +76,26 @@ private theorem isGoodWeight_add_logWeight {V v : Cn n → ℝ} (hv : IsSmoothPs
   · linarith [hVv z, h1 z]
   · linarith [hvV z, h2 z]
 
+/-- The smoothing of `V + ε log (1 + |z|²)`: a good weight between `V + ε log (1 + |z|²)` and
+`V + ε + ε log (1 + |z|²)`. -/
+private theorem exists_isGoodWeight_near {V : Cn n → ℝ} (hVs : IsSubmean V)
+    (hVu : UniformContinuous V) {ε C₁ C₂ : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+    (h1 : ∀ z, logWeight z - C₁ ≤ V z) (h2 : ∀ z, V z ≤ logWeight z + C₂) :
+    ∃ φ' : Cn n → ℝ, IsGoodWeight φ' ε (1 + ε) ∧ (∀ z, V z + ε * logWeight z ≤ φ' z) ∧
+      ∀ z, φ' z ≤ V z + ε + ε * logWeight z := by
+  obtain ⟨w, hw, -, hwV, hwlim⟩ := hVs.exists_antitone hVu
+  obtain ⟨j, hj⟩ := (Metric.tendstoUniformly_iff.1 hwlim ε hε).exists
+  have hVv : ∀ z, V z ≤ w j z := fun z ↦ (hwV j z).1
+  have hvV : ∀ z, w j z ≤ V z + ε := fun z ↦ by
+    have := hj z
+    rw [dist_comm, Real.dist_eq] at this
+    linarith [(abs_lt.1 this).2]
+  exact ⟨fun z ↦ w j z + ε * logWeight z,
+    isGoodWeight_add_logWeight (hw j) hε.le hε1 hVv hvV h1 h2,
+    fun z ↦ by linarith [hVv z], fun z ↦ by linarith [hvV z]⟩
+
+/-- Adding `t h`, with `h` smooth plurisubharmonic, bounded below and of logarithmic growth, to a
+good weight gives a good weight. -/
 private theorem isGoodWeight_add_mul {φ' h : Cn n → ℝ} {ε L B M t : ℝ}
     (hφ' : IsGoodWeight φ' ε L) (hh : IsSmoothPsh h) (hhB : HasLogGrowth B h)
     (hM : ∀ z, -M ≤ h z) (ht : 0 ≤ t) :
@@ -120,19 +160,6 @@ private theorem logGram_volume_le {μ : Measure (Cn n)} [IsFiniteMeasure μ] (h�
     inv_mul_cancel_left₀ hk0.ne'] at key
   linarith
 
-private theorem integrable_one_add_norm_sq_pow (n : ℕ) :
-    Integrable fun z : Cn n ↦ Real.exp (-((n + 1) * logWeight z)) := by
-  have hfr : Module.finrank ℝ (Cn n) = 2 * n := by
-    rw [finrank_real_of_complex, finrank_euclideanSpace_fin]
-  have h := integrable_rpow_neg_one_add_norm_sq (E := Cn n) (μ := volume) (r := 2 * n + 2)
-    (by rw [hfr]; push_cast; linarith)
-  refine h.congr (.of_forall fun z ↦ ?_)
-  have h0 : (0 : ℝ) < 1 + ‖z‖ ^ 2 := by positivity
-  simp only [logWeight]
-  rw [Real.rpow_def_of_pos h0]
-  congr 1
-  ring
-
 /-- Step S3: Bernstein–Markov property and the envelope. -/
 private theorem logGram_le_volume {μ : Measure (Cn n)} (hgr : HasGrowthBound K φ)
     {φ' : Cn n → ℝ} {ε C : ℝ} {k : ℕ} (hk : 1 ≤ k) (hkε : (n + 1 : ℝ) ≤ k * ε)
@@ -143,6 +170,9 @@ private theorem logGram_le_volume {μ : Measure (Cn n)} (hgr : HasGrowthBound K 
     (hφ' : ∀ z, polyEnvelope K φ z + ε * logWeight z ≤ φ' z) :
     logGram μ φ k ≤ logGram volume φ' k + ε + (k : ℝ)⁻¹ *
       Real.log ((max C 0 + 1) * ((∫ z : Cn n, Real.exp (-((n + 1) * logWeight z))) + 1)) := by
+  have hAi : Integrable fun z : Cn n ↦ Real.exp (-((n + 1) * logWeight z)) := by
+    simpa only [zero_sub] using integrable_exp_sub_mul_logWeight (n := n) 0 (b := n + 1)
+      (by linarith)
   set A := ∫ z : Cn n, Real.exp (-((n + 1) * logWeight z)) with hA
   have : 0 ≤ A := integral_nonneg fun z ↦ (Real.exp_pos _).le
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
@@ -172,7 +202,7 @@ private theorem logGram_le_volume {μ : Measure (Cn n)} (hgr : HasGrowthBound K 
               have h3 := mul_le_mul_of_nonneg_right hkε (logWeight_nonneg z)
               linarith
       refine (integral_mono (hadm'.integrable p hp)
-        ((integrable_one_add_norm_sq_pow n).const_mul S) hpt).trans ?_
+        (hAi.const_mul S) hpt).trans ?_
       rw [integral_const_mul, ← hA]
       calc S * A ≤ S * (A + 1) := by gcongr; linarith
         _ = _ := by rw [hS]; ring
@@ -229,6 +259,7 @@ private theorem mul_integral_le_logGram_sub {φ' h : Cn n → ℝ} {t M : ℝ} {
   simp only [h1, integral_const_mul] at key
   linear_combination key
 
+/-- The error terms of the steps S2 and S3 tend to `0`. -/
 private theorem tendsto_inv_mul_log_mul_pow {a : ℝ} (ha : 0 < a) (b : ℝ) (n : ℕ) :
     Tendsto (fun k : ℕ ↦ (k : ℝ)⁻¹ * Real.log (a * (k : ℝ) ^ n) + (k : ℝ)⁻¹ * Real.log b)
       atTop (𝓝 0) := by
@@ -265,9 +296,8 @@ private theorem exists_forall_integral_sub_le {μ : Measure (Cn n)} [IsFiniteMea
   have : 0 ≤ A := integral_nonneg fun z ↦ (Real.exp_pos _).le
   have hlim := tendsto_inv_mul_log_mul_pow (a := (μ.real univ + 1) * C₂)
     (by positivity) ((max C₃ 0 + 1) * (A + 1)) n
-  have hkε : ∀ᶠ k : ℕ in atTop, (n + 1 : ℝ) ≤ k * ε :=
-    (tendsto_natCast_atTop_atTop.atTop_mul_const hε).eventually_ge_atTop _
-  filter_upwards [hkε, hlim.eventually_lt_const (mul_pos ht hη), eventually_ge_atTop 1]
+  filter_upwards [eventually_add_one_le_mul n hε, hlim.eventually_lt_const (mul_pos ht hη),
+    eventually_ge_atTop 1]
     with k hk hsmall hk1 e' he'
   have hφ'c := hφ'.isSmoothPsh.contDiff.continuous
   have hadmμ : IsAdmissible μ φ k := .of_isPolyONB
@@ -301,10 +331,8 @@ private theorem eventually_le_integral_bergman_of_le {ψ h f φ' : Cn n → ℝ}
     ∀ᶠ k : ℕ in atTop, ∀ e, IsPolyONB volume ψ k e →
       (∫ z, f z * maDensity ψ z) - F * (L ^ n - 1) - η - M ≤
         (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, h z * bergmanFun ψ k e z := by
-  have hkε : ∀ᶠ k : ℕ in atTop, (n + 1 : ℝ) ≤ k * ε :=
-    (tendsto_natCast_atTop_atTop.atTop_mul_const hε).eventually_ge_atTop _
-  filter_upwards [hψ.eventually_le_integral_bergman hε hL hf h0 hF hη, hkε, eventually_ge_atTop 1]
-    with k hk hkε hk1 e he
+  filter_upwards [hψ.eventually_le_integral_bergman hε hL hf h0 hF hη,
+    eventually_add_one_le_mul n hε, eventually_ge_atTop 1] with k hk hkε hk1 e he
   have hadm := hψ.isAdmissible hkε
   have hadm' := hφ'.isAdmissible hkε
   have hψc := hψ.isSmoothPsh.contDiff.continuous
@@ -320,9 +348,7 @@ private theorem eventually_le_integral_bergman_of_le {ψ h f φ' : Cn n → ℝ}
     exact integrable_mul_weighted ht hk1 hφ'.isSmoothPsh.contDiff.continuous hh hM hadm hadm'
       (he.totalDegree_le i)
   have hfB : Integrable fun z ↦ f z * bergmanFun ψ k e z := by
-    refine Continuous.integrable_of_hasCompactSupport (hf.mul ?_) hfc.mul_right
-    exact (continuous_finsetSum _ fun i _ ↦ (continuous_polyEval (e i)).norm.pow 2).mul
-      (Real.continuous_exp.comp (continuous_const.mul hψc).neg)
+    exact (hf.mul (continuous_bergmanFun hψc k e)).integrable_of_hasCompactSupport hfc.mul_right
   have hmono : (∫ z, f z * bergmanFun ψ k e z) - M * Fintype.card (Idx n k) ≤
       ∫ z, h z * bergmanFun ψ k e z := by
     rw [← hBval, ← integral_const_mul, ← integral_sub hfB (hBint.const_mul M)]
@@ -335,6 +361,55 @@ private theorem eventually_le_integral_bergman_of_le {ψ h f φ' : Cn n → ℝ}
   have h2 := mul_le_mul_of_nonneg_left hmono (inv_pos.2 hN).le
   rw [mul_sub, mul_comm M, inv_mul_cancel_left₀ hN.ne'] at h2
   linarith [hk e he]
+
+/-- The choice of the parameter `t` (with `ε = t²`): all the errors are smaller than `η`. -/
+private theorem exists_small_param (n : ℕ) (F B Cw κ κ' H : ℝ) {η : ℝ} (hη : 0 < η) :
+    ∃ t : ℝ, 0 < t ∧ t < 1 ∧ F * ((1 + t ^ 2 + t * B) ^ n - 1) < η ∧
+      Cw * (t ^ 2 * (1 + κ') + t * H) < η ∧ t * (2 + κ) < η := by
+  have small : ∀ g : ℝ → ℝ, Continuous g → g 0 = 0 → ∀ᶠ t in 𝓝[>] (0 : ℝ), g t < η :=
+    fun g hg h0 ↦ ((h0 ▸ hg.tendsto 0).eventually_lt_const hη).filter_mono
+      nhdsWithin_le_nhds
+  have h01 : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT zero_lt_one
+  obtain ⟨t, ht, hsA, hsB, hsC⟩ := (h01.and
+    ((small (fun t ↦ F * ((1 + t ^ 2 + t * B) ^ n - 1)) (by fun_prop) (by simp)).and
+    ((small (fun t ↦ Cw * (t ^ 2 * (1 + κ') + t * H)) (by fun_prop) (by simp)).and
+    (small (fun t ↦ t * (2 + κ)) (by fun_prop) (by simp))))).exists
+  exact ⟨t, ht.1, ht.2, hsA, hsB, hsC⟩
+
+/-- The comparison together with the lower bound for the Bergman measures of `ψ = φ' + t h`: a
+lower bound of the integrals against the Bergman measures of `μ` by the Monge–Ampère density of
+`ψ`. -/
+private theorem eventually_maDensity_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ]
+    (hK : IsCompact K) (hμ : μ Kᶜ = 0) (hφ : Continuous φ) (hgr : HasGrowthBound K φ)
+    (hBM : HasBernsteinMarkov μ K φ) {e : (k : ℕ) → Idx n k → MvPolynomial (Fin n) ℂ}
+    (he : ∀ k, 1 ≤ k → IsPolyONB μ φ k (e k)) {h φ' f : Cn n → ℝ} {t M ε L' κ F : ℝ}
+    (hh : Continuous h) (hM : ∀ z, -M ≤ h z) (ht : 0 < t) (hε : 0 < ε) (hL' : 0 ≤ L')
+    (hφ' : IsGoodWeight φ' ε (1 + ε)) (hψ : IsGoodWeight (fun z ↦ φ' z + t * h z) ε L')
+    (hVφ' : ∀ z, polyEnvelope K φ z + ε * logWeight z ≤ φ' z)
+    (hKφ' : ∀ z ∈ K, φ' z ≤ φ z + ε * (1 + κ)) (hf : Continuous f) (hfc : HasCompactSupport f)
+    (h0 : ∀ z, 0 ≤ f z) (hF : ∀ z, f z ≤ F) (hfh : ∀ z, f z - M ≤ h z) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ k : ℕ in atTop,
+      (∫ z, f z * maDensity (fun z ↦ φ' z + t * h z) z) - F * (L' ^ n - 1) - M -
+          ε * (2 + κ) / t - 2 * η ≤
+        (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, h z * bergmanFun φ k (e k) z ∂μ := by
+  filter_upwards [exists_forall_integral_sub_le hK hμ hφ hgr hBM he hh hM ht hε hφ' hψ hVφ' hKφ' hη,
+    eventually_le_integral_bergman_of_le hψ rfl hε hL' ht hφ' hh hM hf hfc h0 hF hfh hη,
+    eventually_add_one_le_mul n hε] with k h1 h2 h3
+  obtain ⟨e', he'⟩ := (hψ.isAdmissible h3).exists_isPolyONB
+  linarith [h1 e' he', h2 e' he']
+
+/-- The distance between the weight `φ' + t h` and an approximation `u` of the envelope `V`, at a
+point. -/
+private theorem abs_add_mul_sub_le {V φ' h u : Cn n → ℝ} {z : Cn n} {ε t κ H η : ℝ} (hε : 0 ≤ ε)
+    (ht : 0 ≤ t) (hκ : logWeight z ≤ κ) (hH : |h z| ≤ H) (hu : |V z - u z| ≤ η)
+    (h1 : V z + ε * logWeight z ≤ φ' z) (h2 : φ' z ≤ V z + ε + ε * logWeight z) :
+    |φ' z + t * h z - u z| ≤ ε * (1 + κ) + t * H + η := by
+  rw [abs_le] at hu hH ⊢
+  have a2 := mul_le_mul_of_nonneg_left hκ hε
+  have a4 := mul_le_mul_of_nonneg_left hH.1 ht
+  have a5 := mul_le_mul_of_nonneg_left hH.2 ht
+  have a6 := mul_nonneg hε (logWeight_nonneg z)
+  constructor <;> linarith [hu.1, hu.2]
 
 /-- **The lower bound.** `h` is smooth, plurisubharmonic, of logarithmic growth, and at least `-M`;
 `χ` is a cut-off; `u i` are smooth plurisubharmonic functions that converge to the envelope. -/
@@ -382,33 +457,13 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
   have hH0 : 0 ≤ H := (norm_nonneg _).trans (hH _ (mem_insert 0 (tsupport f)))
   -- the choice of `t`, and `ε = t²`
   have hδ6 : 0 < δ / 6 := by positivity
-  have small : ∀ g : ℝ → ℝ, Continuous g → g 0 = 0 → ∀ᶠ t in 𝓝[>] (0 : ℝ), g t < δ / 6 :=
-    fun g hg h0 ↦ ((h0 ▸ hg.tendsto 0).eventually_lt_const hδ6).filter_mono
-      nhdsWithin_le_nhds
-  have hev := ((eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0)).and
-    ((show ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ Ioo (0 : ℝ) 1 from Ioo_mem_nhdsGT zero_lt_one).and
-    ((small (fun t ↦ F * ((1 + t ^ 2 + t * B) ^ n - 1)) (by fun_prop) (by simp)).and
-    ((small (fun t ↦ Cw * (t ^ 2 * (1 + κ') + t * H)) (by fun_prop) (by simp)).and
-    (small (fun t ↦ t * (2 + κ)) (by fun_prop) (by simp))))))
-  obtain ⟨t, ht, ⟨-, ht1⟩, hsA, hsB, hsC⟩ := hev.exists
-  replace ht : 0 < t := ht
+  obtain ⟨t, ht, ht1, hsA, hsB, hsC⟩ := exists_small_param n F B Cw κ κ' H hδ6
   set ε := t ^ 2 with hεdef
   have hε : 0 < ε := by positivity
   have hε1 : ε ≤ 1 := pow_le_one₀ ht.le ht1.le
-  -- the smooth weights
-  obtain ⟨w, hw, -, hwV, hwlim⟩ := hVs.exists_antitone hVu
-  obtain ⟨j, hj⟩ := (Metric.tendstoUniformly_iff.1 hwlim ε hε).exists
-  set v := w j
-  have hv : IsSmoothPsh v := hw j
-  have hVv : ∀ z, V z ≤ v z := fun z ↦ (hwV j z).1
-  have hvV : ∀ z, v z ≤ V z + ε := fun z ↦ by
-    have := hj z
-    rw [dist_comm, Real.dist_eq] at this
-    linarith [(abs_lt.1 this).2]
-  set φ' : Cn n → ℝ := fun z ↦ v z + ε * logWeight z with hφ'def
-  have hφ' : IsGoodWeight φ' ε (1 + ε) :=
-    isGoodWeight_add_logWeight hv hε.le hε1 hVv hvV hC₁ hC₂
-  set ψ : Cn n → ℝ := fun z ↦ φ' z + t * h z with hψdef
+  -- the smooth weight
+  obtain ⟨φ', hφ', hVφ', hφ'V⟩ := exists_isGoodWeight_near hVs hVu hε hε1 hC₁ hC₂
+  set ψ : Cn n → ℝ := fun z ↦ φ' z + t * h z
   have hψ : IsGoodWeight ψ ε (1 + ε + t * B) := isGoodWeight_add_mul hφ' hh hhB hM ht.le
   have htB : t * B ≤ B := mul_le_of_le_one_left hB ht1.le
   have hψg : HasLogGrowth (2 + B) ψ := hψ.upper.mono (by linarith)
@@ -419,38 +474,21 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
   have hη : 0 < δ / 6 / (Cw + 1) := by positivity
   obtain ⟨i₀, hi₀⟩ := eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hunif _ hη)
   -- the choice of `k₀`
-  have hcomp := exists_forall_integral_sub_le hK hμ hφ hgr hBM he hh.contDiff.continuous hM ht
-    hε hφ' hψ (κ := κ)
-    (fun z ↦ by simp only [hφ'def, ← hVdef]; linarith [hVv z])
-    (fun z hz ↦ by
+  obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 (eventually_maDensity_le_integral_bergman hK hμ hφ hgr hBM
+    he hh.contDiff.continuous hM ht hε (by positivity : (0 : ℝ) ≤ 1 + ε + t * B) hφ' hψ hVφ'
+    (κ := κ) (fun z hz ↦ by
       have h1 : V z ≤ φ z := polyEnvelope_le_of_mem hbdd hz
       have h2 := mul_le_mul_of_nonneg_left (hκ (mem_image_of_mem _ hz)) hε.le
-      simp only [hφ'def]
-      linarith [hvV z]) hδ6
-  have hleb := eventually_le_integral_bergman_of_le (f := f) (F := F) hψ rfl hε
-    (by positivity) ht hφ' hh.contDiff.continuous hM hf.continuous hfc hf0 hfF hfh hδ6
-  have hkε : ∀ᶠ k : ℕ in atTop, (n + 1 : ℝ) ≤ k * ε :=
-    (tendsto_natCast_atTop_atTop.atTop_mul_const hε).eventually_ge_atTop _
-  obtain ⟨k₀, hk₀⟩ := eventually_atTop.1 (hcomp.and (hleb.and hkε))
+      linarith [hφ'V z]) hf.continuous hfc hf0 hfF hfh hδ6)
   refine ⟨k₀, i₀, fun k hk i hi ↦ ?_⟩
-  obtain ⟨h1, h2, h3⟩ := hk₀ k hk
-  obtain ⟨e', he'⟩ := (hψ.isAdmissible h3).exists_isPolyONB
-  specialize h1 e' he'
-  specialize h2 e' he'
+  have h1 := hk₀ k hk
   -- weak continuity of the Monge-Ampère densities
   have hclose : ∀ z ∈ tsupport f, |ψ z - u i z| ≤
-      ε * (1 + κ') + t * H + δ / 6 / (Cw + 1) := fun z hz ↦ by
-    have a1 := hi₀ i hi z hz
-    rw [Real.dist_eq, abs_lt] at a1
-    have a2 := mul_le_mul_of_nonneg_left (hκ' (mem_image_of_mem _ (mem_insert_of_mem 0 hz))) hε.le
-    have a3 := hH z (mem_insert_of_mem 0 hz)
-    rw [Real.norm_eq_abs, abs_le] at a3
-    have a4 := mul_le_mul_of_nonneg_left a3.1 ht.le
-    have a5 := mul_le_mul_of_nonneg_left a3.2 ht.le
-    have a6 := mul_nonneg hε.le (logWeight_nonneg z)
-    simp only [hψdef, hφ'def]
-    rw [abs_le]
-    constructor <;> linarith [hVv z, hvV z, a1.1, a1.2]
+      ε * (1 + κ') + t * H + δ / 6 / (Cw + 1) := fun z hz ↦
+    abs_add_mul_sub_le hε.le ht.le
+      (hκ' (mem_image_of_mem _ (mem_insert_of_mem 0 hz)))
+      ((Real.norm_eq_abs _) ▸ hH z (mem_insert_of_mem 0 hz))
+      (le_of_lt ((Real.dist_eq _ _) ▸ hi₀ i hi z hz)) (hVφ' z) (hφ'V z)
   have h0 : 0 ≤ ε * (1 + κ') + t * H + δ / 6 / (Cw + 1) := by
     have := mul_nonneg hε.le (show 0 ≤ 1 + κ' by linarith)
     have := mul_nonneg ht.le hH0

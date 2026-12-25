@@ -12,9 +12,17 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 /-!
 # The limit is the equilibrium measure
 
-A probability measure which is, up to a constant, the limit of the Monge–Ampère measures of the
-decreasing sequences of smooth plurisubharmonic functions with limit the envelope, is the limit of
-the Bergman measures.
+Let `K ⊆ ℝⁿ ⊆ ℂⁿ` be compact and `φ` a continuous weight on `K` with continuous envelope `V`, and
+let `μeq` be a probability measure on `ℝⁿ` which is, up to a constant `c`, the limit of the
+Monge–Ampère measures of the decreasing sequences of smooth plurisubharmonic functions with limit
+`V` (`IsMongeAmpereLimit`). Under the Bernstein–Markov property the Bergman measures of `(μ, φ)`
+converge to `μeq` (`tendsto_bergman`).
+
+The constant `a = n! / (πⁿ c)`, for which the densities `maDensity (u i)` tend to `a μeq`, is at
+least `1` by the lower bound of the mass. Every smooth `g` with compact support in `ℝⁿ` is extended
+to a smooth plurisubharmonic function of logarithmic growth (`exists_isSmoothPsh_extension`), to
+which the lower bound of `Pluripotential.Comparison` applies; applying it to `g` and `-g` gives the
+limit, and continuous functions are then approximated uniformly by smooth ones.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -37,46 +45,60 @@ plurisubharmonic functions with limit `V` on `ℂⁿ`. -/
       Tendsto (fun i ↦ c * ∫ z, f z * (complexHessian (u i) z).det.re) atTop (𝓝 (∫ z, f z ∂μeq))
 
 /-- The real part, as a map from `ℂⁿ` to `ℝⁿ`. -/
-private noncomputable def reCn : Cn n →L[ℝ] Rn n :=
+noncomputable def reCn : Cn n →L[ℝ] Rn n :=
   LinearMap.toContinuousLinearMap
     { toFun := fun z ↦ WithLp.toLp 2 fun i ↦ (z i).re
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
 
 /-- The imaginary part, as a map from `ℂⁿ` to `ℝⁿ`. -/
-private noncomputable def imCn : Cn n →L[ℝ] Rn n :=
+noncomputable def imCn : Cn n →L[ℝ] Rn n :=
   LinearMap.toContinuousLinearMap
     { toFun := fun z ↦ WithLp.toLp 2 fun i ↦ (z i).im
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
 
-private lemma reCn_toCn (x : Rn n) : reCn (toCn x) = x := by
+/-- The real part of a real point is the point. -/
+@[simp]
+theorem reCn_toCn (x : Rn n) : reCn (toCn x) = x := by
   ext i
   simp [reCn, toCn]
 
-private lemma imCn_toCn (x : Rn n) : imCn (toCn x) = 0 := by
+/-- The imaginary part of a real point is `0`. -/
+@[simp]
+theorem imCn_toCn (x : Rn n) : imCn (toCn x) = 0 := by
   ext
   simp [imCn, toCn]
 
+/-- A point of `ℂⁿ` is the sum of its real part and `i` times its imaginary part. -/
+theorem toCn_reCn_add_I_smul (z : Cn n) : toCn (reCn z) + Complex.I • toCn (imCn z) = z := by
+  ext i
+  simp [toCn, reCn, imCn, mul_comm Complex.I, Complex.re_add_im]
+
+/-- The inclusion of `ℝⁿ` in `ℂⁿ` is continuous. -/
+theorem continuous_toCn : Continuous (toCn : Rn n → Cn n) := by
+  unfold toCn
+  fun_prop
+
+/-- The real part of `i v` is minus the imaginary part of `v`. -/
 private lemma reCn_I_smul (v : Cn n) : reCn (Complex.I • v) = -imCn v := by
   ext i
   simp [reCn, imCn]
 
+/-- The imaginary part of `i v` is the real part of `v`. -/
 private lemma imCn_I_smul (v : Cn n) : imCn (Complex.I • v) = reCn v := by
   ext i
   simp [reCn, imCn]
 
+/-- The inclusion of `ℝⁿ` in `ℂⁿ` preserves the norm. -/
 private lemma norm_toCn (x : Rn n) : ‖toCn x‖ = ‖x‖ := by
   simp [EuclideanSpace.norm_eq, toCn]
 
+/-- The imaginary part does not increase the norm. -/
 private lemma norm_imCn_le (z : Cn n) : ‖imCn z‖ ≤ ‖z‖ := by
   rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
   refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ ↦ ?_)
   exact pow_le_pow_left₀ (norm_nonneg _) (by simpa [imCn] using Complex.abs_im_le_norm (z i)) 2
-
-private lemma continuous_toCn : Continuous (toCn : Rn n → Cn n) := by
-  unfold toCn
-  fun_prop
 
 /-- The second derivative of a smooth function with compact support is bounded. -/
 private lemma exists_norm_fderiv_fderiv_le {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g)
@@ -121,7 +143,8 @@ private lemma isSmoothPsh_comp_reCn_add {g : Rn n → ℝ} (hg : ContDiff ℝ �
       have h := ((imCn (n := n)).hasFDerivAt (x := y)).norm_sq.const_mul Λ
       rw [h.fderiv]
       ext b
-      simp
+      change Λ * (2 • inner ℝ (imCn y) (imCn b)) = 2 * Λ * inner ℝ (imCn y) (imCn b)
+      rw [nsmul_eq_mul, Nat.cast_ofNat]
       ring
     have hd' : HasFDerivAt (fun z : Cn n ↦ (2 * Λ) • ((innerSL ℝ).bilinearComp imCn imCn z))
         ((2 * Λ) • (innerSL ℝ).bilinearComp imCn imCn) z :=
@@ -232,13 +255,6 @@ theorem exists_isSmoothPsh_extension {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g
     · rw [hout _ hz]
       linarith [hvout _ hz, (abs_le.1 (hM x)).2]
 
-/-- A measure on a compact set integrates the continuous functions. -/
-private lemma integrable_of_compl_eq_zero {μ : Measure (Cn n)} [IsFiniteMeasure μ]
-    (hK : IsCompact K) (hμ : μ Kᶜ = 0) {f : Cn n → ℝ} (hf : Continuous f) : Integrable f μ := by
-  have h : μ.restrict K = μ := Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμ)
-  rw [← h]
-  exact hf.continuousOn.integrableOn_compact hK
-
 /-- The limit in the hypothesis, written with `maDensity`. -/
 private lemma tendsto_integral_mul_maDensity {V : Cn n → ℝ} {c : ℝ} (hc : c ≠ 0)
     {μeq : Measure (Cn n)} (hμeq : IsMongeAmpereLimit V c μeq) {u : ℕ → Cn n → ℝ}
@@ -337,6 +353,125 @@ private lemma exists_cutoff_le_integral {μ : Measure (Cn n)} [IsFiniteMeasure �
   exact ⟨χ m, (χ m).contDiff, (χ m).hasCompactSupport,
     fun z ↦ ⟨(χ m).nonneg, (χ m).le_one⟩, hm.le⟩
 
+/-- The lower bound for a smooth function `g` with compact support in `ℝⁿ`: the integrals of
+`g ∘ Re` against the Bergman measures are asymptotically at least `∫ g ∘ Re dμeq`. -/
+private lemma eventually_integral_reCn_le {μ : Measure (Cn n)} [IsFiniteMeasure μ]
+    (hK : IsCompact K) (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
+    (hgr : HasGrowthBound K φ) (hV : Continuous (polyEnvelope K φ)) (hBM : HasBernsteinMarkov μ K φ)
+    {e : (k : ℕ) → Idx n k → MvPolynomial (Fin n) ℂ} (he : ∀ k, 1 ≤ k → IsPolyONB μ φ k (e k))
+    {μeq : Measure (Cn n)} [IsProbabilityMeasure μeq] (hμr : μeq (range toCn)ᶜ = 0)
+    {u : ℕ → Cn n → ℝ} (hu : ∀ i, IsSmoothPsh (u i)) (hug : ∀ i, HasLogGrowth 1 (u i))
+    (hlim : TendstoLocallyUniformly u (polyEnvelope K φ) atTop) {a : ℝ} (ha : 1 ≤ a)
+    (hMA : ∀ f : Cn n → ℝ, Continuous f → HasCompactSupport f →
+      Tendsto (fun i ↦ ∫ z, f z * maDensity (u i) z) atTop (𝓝 (a * ∫ z, f z ∂μeq)))
+    {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) {η : ℝ} (hη : 0 < η) :
+    ∀ᶠ k : ℕ in atTop, ∫ z, g (reCn z) ∂μeq - η ≤
+      (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, g (reCn z) * bergmanFun φ k (e k) z ∂μ := by
+  have haeK : ∀ᵐ z ∂μ, z ∈ K := mem_ae_iff.2 hμ
+  have haeR : ∀ᵐ z ∂μeq, z ∈ range (toCn : Rn n → Cn n) := mem_ae_iff.2 hμr
+  obtain ⟨M, hM⟩ := hg.continuous.bounded_above_of_compact_support hgc
+  obtain ⟨r, hr⟩ := hK.isBounded.subset_closedBall (0 : Cn n)
+  obtain ⟨h, B, hhs, hB0, hhB, hhM, hheq, hhge⟩ :=
+    exists_isSmoothPsh_extension hg hgc (M := M) (fun x ↦ (Real.norm_eq_abs _) ▸ hM x) r
+  have hgre : Integrable (fun z : Cn n ↦ g (reCn z)) μeq :=
+    Integrable.of_bound (hg.continuous.comp reCn.continuous).aestronglyMeasurable M
+      (Eventually.of_forall fun z ↦ hM _)
+  have hgM : ∫ z, (g (reCn z) + M) ∂μeq = ∫ z, g (reCn z) ∂μeq + M := by
+    rw [integral_add hgre (integrable_const _)]
+    simp
+  obtain ⟨χ, hχ, hχc, hχ01, hχle⟩ :=
+    exists_cutoff_le_integral (hgre.add (integrable_const M)) (half_pos hη)
+  simp only [Pi.add_apply] at hχle
+  set F : Cn n → ℝ := fun z ↦ χ z * (h z + M)
+  have hFc : Continuous F := hχ.continuous.mul (hhs.contDiff.continuous.add continuous_const)
+  have hFs : HasCompactSupport F := hχc.mul_right
+  have hFle : ∫ z, χ z * (g (reCn z) + M) ∂μeq ≤ a * ∫ z, F z ∂μeq := by
+    have hF0 : 0 ≤ ∫ z, F z ∂μeq :=
+      integral_nonneg fun z ↦ mul_nonneg (hχ01 z).1 (by linarith [hhM z])
+    refine le_trans ?_ (le_mul_of_one_le_left hF0 ha)
+    refine integral_mono_ae ?_ (hFc.integrable_of_hasCompactSupport hFs) ?_
+    · refine (hgre.add (integrable_const M)).bdd_mul (c := 1)
+        hχ.continuous.aestronglyMeasurable (Eventually.of_forall fun z ↦ ?_)
+      rw [Real.norm_of_nonneg (hχ01 z).1]
+      exact (hχ01 z).2
+    · filter_upwards [haeR] with z hz
+      obtain ⟨x, rfl⟩ := hz
+      rw [reCn_toCn]
+      exact mul_le_mul_of_nonneg_left (by linarith [hhge x]) (hχ01 _).1
+  obtain ⟨k₀, i₀, hk⟩ := exists_forall_le_integral_bergman hK hμ hφ hgr hV hBM he hu hug
+    hlim hhs hB0 hhB hhM hχ hχc hχ01 (half_pos hη)
+  filter_upwards [eventually_ge_atTop k₀] with k hk₀
+  have hle : a * ∫ z, F z ∂μeq - M - η / 2 ≤
+      (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, h z * bergmanFun φ k (e k) z ∂μ := by
+    refine le_of_tendsto (((hMA F hFc hFs).sub_const M).sub_const (η / 2)) ?_
+    filter_upwards [eventually_ge_atTop i₀] with i hi
+    exact hk k hk₀ i hi
+  have heq : ∫ z, h z * bergmanFun φ k (e k) z ∂μ =
+      ∫ z, g (reCn z) * bergmanFun φ k (e k) z ∂μ := by
+    refine integral_congr_ae ?_
+    filter_upwards [haeK] with z hz
+    obtain ⟨x, rfl⟩ := hKr hz
+    rw [reCn_toCn, hheq x (by simpa [norm_toCn] using hr hz)]
+  rw [heq] at hle
+  linarith
+
+/-- Weak convergence of the measures `N_k⁻¹ B_k μ` of mass one, supported in `ℝⁿ`, to a probability
+measure on `ℝⁿ` follows from the convergence on the smooth functions with compact support of
+`ℝⁿ`. -/
+private lemma tendsto_of_tendsto_comp_reCn {μ ν : Measure (Cn n)} [IsProbabilityMeasure ν]
+    (hμ : ∀ᵐ z ∂μ, z ∈ range (toCn : Rn n → Cn n))
+    (hν : ∀ᵐ z ∂ν, z ∈ range (toCn : Rn n → Cn n)) {B : ℕ → Cn n → ℝ} {N : ℕ → ℝ}
+    (hN : ∀ k, 0 < N k) (hB0 : ∀ k z, 0 ≤ B k z)
+    (hB : ∀ k, 1 ≤ k → Integrable (B k) μ ∧ ∫ z, B k z ∂μ = N k)
+    (hsm : ∀ g : Rn n → ℝ, ContDiff ℝ ∞ g → HasCompactSupport g →
+      Tendsto (fun k ↦ (N k)⁻¹ * ∫ z, g (reCn z) * B k z ∂μ) atTop (𝓝 (∫ z, g (reCn z) ∂ν)))
+    {f : Cn n → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f) :
+    Tendsto (fun k ↦ (N k)⁻¹ * ∫ z, f z * B k z ∂μ) atTop (𝓝 (∫ z, f z ∂ν)) := by
+  rw [Metric.tendsto_nhds]
+  intro η hη
+  have hfr : HasCompactSupport (f ∘ toCn : Rn n → ℝ) := by
+    obtain ⟨r, hr⟩ := hfc.isCompact.isBounded.subset_closedBall (0 : Cn n)
+    refine HasCompactSupport.intro (isCompact_closedBall (0 : Rn n) r) fun x hx ↦ ?_
+    refine image_eq_zero_of_notMem_tsupport fun h ↦ hx ?_
+    have h' := hr (tsupport_comp_subset_preimage f continuous_toCn h)
+    simpa [norm_toCn] using h'
+  obtain ⟨g, hg, hgf, hgs⟩ := (hf.comp continuous_toCn).exists_contDiff_approx ⊤
+    (ε := fun _ ↦ η / 4) continuous_const fun _ ↦ by positivity
+  have hgc : HasCompactSupport g := hfr.mono hgs
+  have hclose (z : Cn n) (hz : z ∈ range (toCn : Rn n → Cn n)) :
+      ‖f z - g (reCn z)‖ ≤ η / 4 := by
+    obtain ⟨x, rfl⟩ := hz
+    rw [reCn_toCn, ← dist_eq_norm, dist_comm]
+    exact (hgf x).le
+  obtain ⟨M, hM⟩ := hg.continuous.bounded_above_of_compact_support hgc
+  have hgre : Continuous fun z : Cn n ↦ g (reCn z) := hg.continuous.comp reCn.continuous
+  have h2 : ‖∫ z, f z ∂ν - ∫ z, g (reCn z) ∂ν‖ ≤ η / 4 := by
+    rw [← integral_sub (hf.integrable_of_hasCompactSupport hfc)
+      (Integrable.of_bound hgre.aestronglyMeasurable M (Eventually.of_forall fun z ↦ hM _))]
+    refine (norm_integral_le_of_norm_le_const (C := η / 4) ?_).trans (by simp)
+    filter_upwards [hν] with z hz
+    exact hclose z hz
+  filter_upwards [Metric.tendsto_nhds.1 (hsm g hg hgc) (η / 4) (by positivity),
+    eventually_ge_atTop 1] with k h1 hk
+  have h3 : ‖∫ z, f z * B k z ∂μ - ∫ z, g (reCn z) * B k z ∂μ‖ ≤ η / 4 * N k := by
+    have hi (F : Cn n → ℝ) (hF : Continuous F) (C : ℝ) (hC : ∀ z, ‖F z‖ ≤ C) :
+        Integrable (fun z ↦ F z * B k z) μ :=
+      (hB k hk).1.bdd_mul hF.aestronglyMeasurable (Eventually.of_forall hC)
+    obtain ⟨Mf, hMf⟩ := hf.bounded_above_of_compact_support hfc
+    rw [← integral_sub (hi f hf Mf hMf) (hi _ hgre M fun z ↦ hM _), ← (hB k hk).2,
+      ← integral_const_mul]
+    refine norm_integral_le_of_norm_le ((hB k hk).1.const_mul _) ?_
+    filter_upwards [hμ] with z hz
+    rw [← sub_mul, norm_mul, Real.norm_of_nonneg (hB0 k z)]
+    exact mul_le_mul_of_nonneg_right (hclose z hz) (hB0 k z)
+  have h4 : ‖(N k)⁻¹ * ∫ z, f z * B k z ∂μ - (N k)⁻¹ * ∫ z, g (reCn z) * B k z ∂μ‖ ≤ η / 4 := by
+    rw [← mul_sub, norm_mul, norm_inv, Real.norm_of_nonneg (hN k).le, inv_mul_le_iff₀ (hN k),
+      mul_comm (N k)]
+    exact h3
+  rw [Real.dist_eq, abs_lt] at h1 ⊢
+  rw [Real.norm_eq_abs, abs_le] at h2 h4
+  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h4.1, h4.2]
+
 /-- **Theorem of Berman, Boucksom and Witt Nyström** for a compact set `K ⊆ ℝⁿ ⊆ ℂⁿ` with
 continuous envelope: under the Bernstein–Markov property the Bergman measures `N_k⁻¹ B_k μ` converge
 weakly to the equilibrium measure. -/
@@ -377,121 +512,25 @@ theorem tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompa
     have : Nonempty (Idx n k) := ⟨⟨0, by simp⟩⟩
     exact_mod_cast Fintype.card_pos
   have hB (k : ℕ) (hk : 1 ≤ k) : Integrable (bergmanFun φ k (e k)) μ ∧
-      ∫ z, bergmanFun φ k (e k) z ∂μ = Fintype.card (Idx n k) := by
-    refine (he k hk).integral_bergmanFun (IsAdmissible.of_isPolyONB (fun p _ ↦ ?_) (he k hk))
-    refine integrable_of_compl_eq_zero hK hμ ?_
-    have : Continuous fun z : Cn n ↦ polyEval p z :=
-      (MvPolynomial.continuous_eval p).comp
-        (continuous_pi fun i ↦ PiLp.continuous_apply 2 _ i)
-    fun_prop
-  have haeK : ∀ᵐ z ∂μ, z ∈ K := mem_ae_iff.2 hμ
-  have haeR : ∀ᵐ z ∂μeq, z ∈ range (toCn : Rn n → Cn n) := mem_ae_iff.2 hμr
-  -- the lower bound for smooth functions on `ℝⁿ`
+      ∫ z, bergmanFun φ k (e k) z ∂μ = Fintype.card (Idx n k) :=
+    (he k hk).integral_bergmanFun (IsAdmissible.of_isPolyONB (fun p _ ↦
+      integrable_of_compl_null hK hμ (by
+        have := continuous_polyEval p
+        fun_prop)) (he k hk))
+  have haeμ : ∀ᵐ z ∂μ, z ∈ range (toCn : Rn n → Cn n) :=
+    Eventually.mono (mem_ae_iff.2 hμ : ∀ᵐ z ∂μ, z ∈ K) fun z hz ↦ hKr hz
+  refine tendsto_of_tendsto_comp_reCn haeμ (mem_ae_iff.2 hμr) hN
+    (fun k z ↦ bergmanFun_nonneg φ k (e k) z) hB (fun g hg hgc ↦ ?_) hf hfc
+  -- the limit for smooth functions on `ℝⁿ`, from the lower bound for `g` and `-g`
   have hlow (g : Rn n → ℝ) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) (η : ℝ)
-      (hη : 0 < η) : ∀ᶠ k : ℕ in atTop, ∫ z, g (reCn z) ∂μeq - η ≤
-        (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, g (reCn z) * bergmanFun φ k (e k) z ∂μ := by
-    obtain ⟨M, hM⟩ := hg.continuous.bounded_above_of_compact_support hgc
-    obtain ⟨r, hr⟩ := hK.isBounded.subset_closedBall (0 : Cn n)
-    obtain ⟨h, B, hhs, hB0, hhB, hhM, hheq, hhge⟩ :=
-      exists_isSmoothPsh_extension hg hgc (M := M) (fun x ↦ (Real.norm_eq_abs _) ▸ hM x) r
-    have hgre : Integrable (fun z : Cn n ↦ g (reCn z)) μeq :=
-      Integrable.of_bound (hg.continuous.comp reCn.continuous).aestronglyMeasurable M
-        (Eventually.of_forall fun z ↦ hM _)
-    have hgM : ∫ z, (g (reCn z) + M) ∂μeq = ∫ z, g (reCn z) ∂μeq + M := by
-      rw [integral_add hgre (integrable_const _)]
-      simp
-    obtain ⟨χ, hχ, hχc, hχ01, hχle⟩ :=
-      exists_cutoff_le_integral (hgre.add (integrable_const M)) (half_pos hη)
-    simp only [Pi.add_apply] at hχle
-    set F : Cn n → ℝ := fun z ↦ χ z * (h z + M)
-    have hFc : Continuous F := hχ.continuous.mul (hhs.contDiff.continuous.add continuous_const)
-    have hFs : HasCompactSupport F := hχc.mul_right
-    have hFle : ∫ z, χ z * (g (reCn z) + M) ∂μeq ≤ a * ∫ z, F z ∂μeq := by
-      have hF0 : 0 ≤ ∫ z, F z ∂μeq :=
-        integral_nonneg fun z ↦ mul_nonneg (hχ01 z).1 (by linarith [hhM z])
-      refine le_trans ?_ (le_mul_of_one_le_left hF0 ha)
-      refine integral_mono_ae ?_ (hFc.integrable_of_hasCompactSupport hFs) ?_
-      · refine (hgre.add (integrable_const M)).bdd_mul (c := 1)
-          hχ.continuous.aestronglyMeasurable (Eventually.of_forall fun z ↦ ?_)
-        rw [Real.norm_of_nonneg (hχ01 z).1]
-        exact (hχ01 z).2
-      · filter_upwards [haeR] with z hz
-        obtain ⟨x, rfl⟩ := hz
-        rw [reCn_toCn]
-        exact mul_le_mul_of_nonneg_left (by linarith [hhge x]) (hχ01 _).1
-    obtain ⟨k₀, i₀, hk⟩ := exists_forall_le_integral_bergman hK hμ hφ hgr hV hBM he hu hug
-      huu.tendstoLocallyUniformly hhs hB0 hhB hhM hχ hχc hχ01 (half_pos hη)
-    filter_upwards [eventually_ge_atTop k₀] with k hk₀
-    have hlim : a * ∫ z, F z ∂μeq - M - η / 2 ≤
-        (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, h z * bergmanFun φ k (e k) z ∂μ := by
-      refine le_of_tendsto (((hMA F hFc hFs).sub_const M).sub_const (η / 2)) ?_
-      filter_upwards [eventually_ge_atTop i₀] with i hi
-      exact hk k hk₀ i hi
-    have heq : ∫ z, h z * bergmanFun φ k (e k) z ∂μ =
-        ∫ z, g (reCn z) * bergmanFun φ k (e k) z ∂μ := by
-      refine integral_congr_ae ?_
-      filter_upwards [haeK] with z hz
-      obtain ⟨x, rfl⟩ := hKr hz
-      rw [reCn_toCn, hheq x (by simpa [norm_toCn] using hr hz)]
-    rw [heq] at hlim
-    linarith
-  -- the limit for smooth functions on `ℝⁿ`
-  have hsm (g : Rn n → ℝ) (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) :
-      Tendsto (fun k : ℕ ↦ (Fintype.card (Idx n k) : ℝ)⁻¹ *
-        ∫ z, g (reCn z) * bergmanFun φ k (e k) z ∂μ) atTop (𝓝 (∫ z, g (reCn z) ∂μeq)) := by
-    rw [Metric.tendsto_nhds]
-    intro η hη
-    have hneg := hlow (-g) hg.neg (hgc.comp_left neg_zero) (η / 2) (half_pos hη)
-    filter_upwards [hlow g hg hgc (η / 2) (half_pos hη), hneg] with k h1 h2
-    simp only [Pi.neg_apply, neg_mul, integral_neg, mul_neg] at h2
-    rw [Real.dist_eq, abs_lt]
-    constructor <;> linarith
-  -- continuous functions, by uniform approximation
+      (hη : 0 < η) := eventually_integral_reCn_le hK hKr hμ hφ hgr hV hBM he hμr hu hug
+    huu.tendstoLocallyUniformly ha hMA hg hgc hη
   rw [Metric.tendsto_nhds]
   intro η hη
-  have hfr : HasCompactSupport (f ∘ toCn : Rn n → ℝ) := by
-    obtain ⟨r, hr⟩ := hfc.isCompact.isBounded.subset_closedBall (0 : Cn n)
-    refine HasCompactSupport.intro (isCompact_closedBall (0 : Rn n) r) fun x hx ↦ ?_
-    refine image_eq_zero_of_notMem_tsupport fun h ↦ hx ?_
-    have h' := hr (tsupport_comp_subset_preimage f continuous_toCn h)
-    simpa [norm_toCn] using h'
-  obtain ⟨g, hg, hgf, hgs⟩ := (hf.comp continuous_toCn).exists_contDiff_approx ⊤
-    (ε := fun _ ↦ η / 4) continuous_const fun _ ↦ by positivity
-  have hgc : HasCompactSupport g := hfr.mono hgs
-  have hclose (z : Cn n) (hz : z ∈ range (toCn : Rn n → Cn n)) :
-      ‖f z - g (reCn z)‖ ≤ η / 4 := by
-    obtain ⟨x, rfl⟩ := hz
-    rw [reCn_toCn, ← dist_eq_norm, dist_comm]
-    exact (hgf x).le
-  obtain ⟨M, hM⟩ := hg.continuous.bounded_above_of_compact_support hgc
-  have hgre : Continuous fun z : Cn n ↦ g (reCn z) := hg.continuous.comp reCn.continuous
-  have h2 : ‖∫ z, f z ∂μeq - ∫ z, g (reCn z) ∂μeq‖ ≤ η / 4 := by
-    rw [← integral_sub (hf.integrable_of_hasCompactSupport hfc)
-      (Integrable.of_bound hgre.aestronglyMeasurable M (Eventually.of_forall fun z ↦ hM _))]
-    refine (norm_integral_le_of_norm_le_const (C := η / 4) ?_).trans (by simp)
-    filter_upwards [haeR] with z hz
-    exact hclose z hz
-  filter_upwards [Metric.tendsto_nhds.1 (hsm g hg hgc) (η / 4) (by positivity),
-    eventually_ge_atTop 1] with k h1 hk
-  have h3 : ‖∫ z, f z * bergmanFun φ k (e k) z ∂μ -
-      ∫ z, g (reCn z) * bergmanFun φ k (e k) z ∂μ‖ ≤ η / 4 * Fintype.card (Idx n k) := by
-    have hi (F : Cn n → ℝ) (hF : Continuous F) (C : ℝ) (hC : ∀ z, ‖F z‖ ≤ C) :
-        Integrable (fun z ↦ F z * bergmanFun φ k (e k) z) μ :=
-      (hB k hk).1.bdd_mul hF.aestronglyMeasurable (Eventually.of_forall hC)
-    obtain ⟨Mf, hMf⟩ := hf.bounded_above_of_compact_support hfc
-    rw [← integral_sub (hi f hf Mf hMf) (hi _ hgre M fun z ↦ hM _), ← (hB k hk).2,
-      ← integral_const_mul]
-    refine norm_integral_le_of_norm_le ((hB k hk).1.const_mul _) ?_
-    filter_upwards [haeK] with z hz
-    rw [← sub_mul, norm_mul, Real.norm_of_nonneg (bergmanFun_nonneg φ k (e k) z)]
-    exact mul_le_mul_of_nonneg_right (hclose z (hKr hz)) (bergmanFun_nonneg φ k (e k) z)
-  have h4 : ‖(Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, f z * bergmanFun φ k (e k) z ∂μ -
-      (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, g (reCn z) * bergmanFun φ k (e k) z ∂μ‖ ≤ η / 4 := by
-    rw [← mul_sub, norm_mul, norm_inv, Real.norm_of_nonneg (hN k).le, inv_mul_le_iff₀ (hN k),
-      mul_comm (Fintype.card (Idx n k) : ℝ)]
-    exact h3
-  rw [Real.dist_eq, abs_lt] at h1 ⊢
-  rw [Real.norm_eq_abs, abs_le] at h2 h4
-  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h4.1, h4.2]
+  have hneg := hlow (-g) hg.neg (hgc.comp_left neg_zero) (η / 2) (half_pos hη)
+  filter_upwards [hlow g hg hgc (η / 2) (half_pos hη), hneg] with k h1 h2
+  simp only [Pi.neg_apply, neg_mul, integral_neg, mul_neg] at h2
+  rw [Real.dist_eq, abs_lt]
+  constructor <;> linarith
 
 end Pluripotential
