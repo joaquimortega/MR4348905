@@ -60,28 +60,25 @@ structure IsSmoothPsh (u : Cn n → ℝ) : Prop where
   contDiff : ContDiff ℝ ∞ u
   posSemidef : ∀ z, (complexHessian u z).PosSemidef
 
-/-- The growth at infinity of the Lelong class. -/
-def HasLogGrowth (u : Cn n → ℝ) : Prop := ∃ C : ℝ, ∀ z, u z ≤ logWeight z + C
+/-- The growth at infinity `u ≤ L log (1 + ‖z‖²) + C`; for `L = 1` it is that of the Lelong
+class. -/
+def HasLogGrowth (L : ℝ) (u : Cn n → ℝ) : Prop := ∃ C : ℝ, ∀ z, u z ≤ L * logWeight z + C
 
 /-- The density `(n! / πⁿ) det (∂²u / ∂zᵢ∂z̄ⱼ)` of the Monge–Ampère measure of a smooth function. -/
 def maDensity (u : Cn n → ℝ) (z : Cn n) : ℝ :=
   n.factorial / Real.pi ^ n * (complexHessian u z).det.re
-
-/-- The second differences of `φ` are at most `C ‖h‖²`. -/
-def SndDiffLE (φ : Cn n → ℝ) (C : ℝ) : Prop :=
-  ∀ z h, φ (z + h) + φ (z - h) - 2 * φ z ≤ C * ‖h‖ ^ 2
 
 /-- The sub-mean value property on the circles of the complex lines. -/
 def IsSubmean (u : Cn n → ℝ) : Prop :=
   ∀ z w : Cn n,
     u z ≤ (2 * Real.pi)⁻¹ * ∫ θ in (0 : ℝ)..2 * Real.pi, u (z + Complex.exp (θ * Complex.I) • w)
 
-/-- The class of weights on `ℂⁿ` for which the Bergman measures are computed directly: continuous,
-with second differences at most `C ‖h‖²`, and at least `2 log (1 + ‖z‖²) - A`. -/
-structure IsGoodWeight (φ : Cn n → ℝ) (C : ℝ) : Prop where
-  continuous : Continuous φ
-  sndDiffLE : SndDiffLE φ C
-  growth : ∃ A : ℝ, ∀ z, 2 * logWeight z - A ≤ φ z
+/-- The class of weights on `ℂⁿ` for which the Bergman measures are computed directly: smooth
+plurisubharmonic functions with `(1 + ε) log (1 + ‖z‖²) - C ≤ φ ≤ L log (1 + ‖z‖²) + C`. -/
+structure IsGoodWeight (φ : Cn n → ℝ) (ε L : ℝ) : Prop where
+  isSmoothPsh : IsSmoothPsh φ
+  lower : ∃ C : ℝ, ∀ z, (1 + ε) * logWeight z - C ≤ φ z
+  upper : HasLogGrowth L φ
 
 /-- `(m, p)` is a competitor of the envelope of `φ` on `S`: `deg p ≤ m` and `|p|² ≤ e^{mφ}` on
 `S`. -/

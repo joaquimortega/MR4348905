@@ -10,4 +10,4 @@ public import Pluripotential.Gram
 public import Pluripotential.Hessian
 public import Pluripotential.Mass
 public import Pluripotential.Piola
-public import Pluripotential.Regularity
+public import Pluripotential.Smoothing

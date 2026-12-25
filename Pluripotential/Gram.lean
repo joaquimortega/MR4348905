@@ -83,8 +83,8 @@ theorem logGram_le_add {ν' : Measure (Cn n)} {φ' : Cn n → ℝ} (hk : 1 ≤ k
 /-- **(G2)** The change of the weight: concavity, without derivatives of determinants. -/
 theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k) (h : IsAdmissible ν φ k)
     (h' : IsAdmissible ν φ' k) (he : IsPolyONB ν φ k e)
-    (hm : AEStronglyMeasurable (fun z ↦ φ' z - φ z) ν) {B : ℝ}
-    (hB : ∀ᵐ z ∂ν, |φ' z - φ z| ≤ B) :
+    (hint : ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k → Integrable (fun z ↦
+      (φ' z - φ z) * (‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)))) ν) :
     logGram ν φ' k - logGram ν φ k ≤
       (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, (φ' z - φ z) * bergmanFun φ k e z ∂ν := by
   sorry

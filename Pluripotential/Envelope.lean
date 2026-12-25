@@ -10,7 +10,7 @@ public import Pluripotential.Hessian
 /-!
 # Polynomial envelopes
 
-The envelope `polyEnvelope S φ` for a compact set `S`, and for `S = ℂⁿ` and a good weight.
+Elementary properties of the envelope `polyEnvelope S φ`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -58,7 +58,7 @@ theorem le_polyEnvelope {S : Set (Cn n)} {φ : Cn n → ℝ} (h : HasGrowthBound
   sorry
 
 theorem HasGrowthBound.hasLogGrowth {S : Set (Cn n)} {φ : Cn n → ℝ} (h : HasGrowthBound S φ)
-    (hφ : BddBelow (φ '' S)) : HasLogGrowth (polyEnvelope S φ) := by
+    (hφ : BddBelow (φ '' S)) : HasLogGrowth 1 (polyEnvelope S φ) := by
   sorry
 
 /-- An inequality between polynomial bounds: if `|p|² ≤ e^{mφ}` on `S`, up to a constant that does
@@ -81,28 +81,11 @@ theorem uniformContinuous_polyEnvelope {S : Set (Cn n)} (hS : IsCompact S) {φ :
     UniformContinuous (polyEnvelope S φ) := by
   sorry
 
-/-! ### Good weights -/
-
-variable {φ : Cn n → ℝ} {C : ℝ}
-
-theorem IsGoodWeight.bddBelow (hφ : IsGoodWeight φ C) : BddBelow (φ '' univ) := by
-  sorry
-
-theorem IsGoodWeight.hasGrowthBound (hφ : IsGoodWeight φ C) : HasGrowthBound univ φ := by
-  sorry
-
-theorem IsGoodWeight.uniformContinuous_polyEnvelope (hφ : IsGoodWeight φ C) :
-    UniformContinuous (polyEnvelope univ φ) := by
-  sorry
-
-/-- The envelope inherits the bound of the second differences, because `ℂⁿ` has translations. -/
-theorem IsGoodWeight.sndDiffLE_polyEnvelope (hφ : IsGoodWeight φ C) :
-    SndDiffLE (polyEnvelope univ φ) C := by
-  sorry
-
-/-- `φ - Pφ ≥ log (1 + ‖z‖²) - A`. -/
-theorem IsGoodWeight.exists_logWeight_sub_le (hφ : IsGoodWeight φ C) :
-    ∃ A : ℝ, ∀ z, logWeight z - A ≤ φ z - polyEnvelope univ φ z := by
+/-- The envelope on a compact set is at least `log (1 + ‖z‖²) - C`: the coordinates, divided by a
+constant, are competitors. -/
+theorem exists_logWeight_sub_le_polyEnvelope {S : Set (Cn n)} (hS : IsCompact S) {φ : Cn n → ℝ}
+    (hφ : BddBelow (φ '' S)) (h : HasGrowthBound S φ) :
+    ∃ C : ℝ, ∀ z, logWeight z - C ≤ polyEnvelope S φ z := by
   sorry
 
 end Pluripotential

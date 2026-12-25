@@ -6,14 +6,16 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Pluripotential.Bergman
+public import Pluripotential.Envelope
+public import Pluripotential.Smoothing
 
 /-!
-# The theorem for compact sets with continuous envelope
+# Comparison with the Bergman measures of good weights
 
-A finite measure `μ` on a compact set `K ⊆ ℂⁿ` with a continuous weight `φ`, such that the
-envelope of `φ` on `K` is continuous and the Bernstein–Markov property holds. The Bergman measures
-of `(μ, φ)` are compared with those of the good weights `φ_j (z) = inf_{a ∈ K} (φ a + j ‖z -
-a‖²)`.
+A finite measure `μ` on a compact set `K ⊆ ℂⁿ` with a continuous weight `φ`, such that the envelope
+of `φ` on `K` is continuous and the Bernstein–Markov property holds. The integrals of a smooth
+plurisubharmonic function against the Bergman measures of `(μ, φ)` are bounded from below, by
+comparison of the Gram determinants with those of the weights `v + ε log (1 + ‖z‖²) + t h`.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -25,29 +27,7 @@ namespace Pluripotential
 
 variable {n : ℕ}
 
-/-- The weight `φ_j (z) = inf_{a ∈ K} (φ a + j ‖z - a‖²)`. -/
-@[expose] noncomputable def infConv (K : Set (Cn n)) (φ : Cn n → ℝ) (j : ℕ) (z : Cn n) : ℝ :=
-  sInf ((fun a ↦ φ a + j * ‖z - a‖ ^ 2) '' K)
-
 variable {K : Set (Cn n)} {φ : Cn n → ℝ}
-
-theorem infConv_le (hK : IsCompact K) (hφ : ContinuousOn φ K) (j : ℕ) {z : Cn n} (hz : z ∈ K) :
-    infConv K φ j z ≤ φ z := by
-  sorry
-
-/-- `φ_j + g` is a good weight, for `j ≥ 1` and `g` smooth with compact support. -/
-theorem exists_isGoodWeight_infConv_add (hK : IsCompact K) (hne : K.Nonempty)
-    (hφ : ContinuousOn φ K) {j : ℕ} (hj : 1 ≤ j) {g : Cn n → ℝ} (hg : ContDiff ℝ ∞ g)
-    (hgc : HasCompactSupport g) : ∃ C, IsGoodWeight (fun z ↦ infConv K φ j z + g z) C := by
-  sorry
-
-/-- The envelopes of the weights `φ_j` converge uniformly to the envelope of `φ` on `K`. -/
-theorem eventually_abs_polyEnvelope_infConv_sub_le (hK : IsCompact K) (hne : K.Nonempty)
-    (hφ : ContinuousOn φ K) (hgr : HasGrowthBound K φ) (hV : Continuous (polyEnvelope K φ))
-    {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ j : ℕ in atTop, (∀ z, polyEnvelope K φ z - ε ≤ infConv K φ j z) ∧
-      ∀ z, |polyEnvelope univ (infConv K φ j) z - polyEnvelope K φ z| ≤ ε := by
-  sorry
 
 /-- The Bernstein–Markov property of `(μ, φ)` on `K`. -/
 @[expose] def HasBernsteinMarkov (μ : Measure (Cn n)) (K : Set (Cn n)) (φ : Cn n → ℝ) : Prop :=
@@ -55,19 +35,21 @@ theorem eventually_abs_polyEnvelope_infConv_sub_le (hK : IsCompact K) (hne : K.N
     ∀ z ∈ K, ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)) ≤
       C * Real.exp (ε * k) * ∫ w, ‖polyEval p w‖ ^ 2 * Real.exp (-(k * φ w)) ∂μ
 
-/-- **The convergence of the Bergman measures**, for a compact set with continuous envelope. The
-limit is expressed with any sequence of smooth plurisubharmonic functions that converges to the
-envelope. -/
-theorem exists_tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
-    (hne : K.Nonempty) (hμ : μ Kᶜ = 0) (hφ : Continuous φ) (hgr : HasGrowthBound K φ)
-    (hV : Continuous (polyEnvelope K φ)) (hBM : HasBernsteinMarkov μ K φ)
-    {e : (k : ℕ) → Idx n k → MvPolynomial (Fin n) ℂ}
+/-- **The lower bound.** `h` is smooth, plurisubharmonic, of logarithmic growth, and at least `-M`;
+`χ` is a cut-off; `u i` are smooth plurisubharmonic functions that converge to the envelope. -/
+theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ]
+    (hK : IsCompact K) (hne : K.Nonempty) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
+    (hgr : HasGrowthBound K φ) (hV : Continuous (polyEnvelope K φ))
+    (hBM : HasBernsteinMarkov μ K φ) {e : (k : ℕ) → Idx n k → MvPolynomial (Fin n) ℂ}
     (he : ∀ k, 1 ≤ k → IsPolyONB μ φ k (e k)) {u : ℕ → Cn n → ℝ} (hu : ∀ i, IsSmoothPsh (u i))
-    (hug : ∀ i, HasLogGrowth (u i)) (hlim : TendstoLocallyUniformly u (polyEnvelope K φ) atTop)
-    {f : Cn n → ℝ} (hf : ContDiff ℝ ∞ f) (hfc : HasCompactSupport f) :
-    ∃ L : ℝ, Tendsto (fun k : ℕ ↦ (Fintype.card (Idx n k) : ℝ)⁻¹ *
-        ∫ z, f z * bergmanFun φ k (e k) z ∂μ) atTop (𝓝 L) ∧
-      Tendsto (fun i ↦ ∫ z, f z * maDensity (u i) z) atTop (𝓝 L) := by
+    (hug : ∀ i, HasLogGrowth 1 (u i))
+    (hlim : TendstoLocallyUniformly u (polyEnvelope K φ) atTop) {h : Cn n → ℝ}
+    (hh : IsSmoothPsh h) {B : ℝ} (hB : 0 ≤ B) (hhB : HasLogGrowth B h) {M : ℝ}
+    (hM : ∀ z, -M ≤ h z) {χ : Cn n → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
+    (hχ01 : ∀ z, χ z ∈ Icc (0 : ℝ) 1) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ k₀ i₀ : ℕ, ∀ k ≥ k₀, ∀ i ≥ i₀,
+      ∫ z, χ z * (h z + M) * maDensity (u i) z - M - δ ≤
+        (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, h z * bergmanFun φ k (e k) z ∂μ := by
   sorry
 
 end Pluripotential
