@@ -26,3 +26,11 @@ name = "PolyInterpChallenge"
 
 [[lean_lib]]
 name = "PolyInterpSolution"
+
+# The convergence of Bergman measures in `ℂⁿ`; independent of the paper.
+[[lean_lib]]
+name = "Pluripotential"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
