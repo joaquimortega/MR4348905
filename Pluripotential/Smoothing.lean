@@ -26,7 +26,7 @@ variable {n : ℕ}
 limit of a decreasing sequence of smooth plurisubharmonic functions. -/
 theorem IsSubmean.exists_antitone {P : Cn n → ℝ} (hP : IsSubmean P) (hc : UniformContinuous P) :
     ∃ u : ℕ → Cn n → ℝ, (∀ i, IsSmoothPsh (u i)) ∧ (∀ z, Antitone fun i ↦ u i z) ∧
-      (∀ i z, P z ≤ u i z) ∧ TendstoUniformly u P atTop := by
+      (∀ i z, P z ≤ u i z ∧ u i z ≤ P z + 1) ∧ TendstoUniformly u P atTop := by
   sorry
 
 end Pluripotential

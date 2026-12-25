@@ -5,7 +5,7 @@ General theorem: `Pluripotential.tendsto_bergman`, for a finite measure on a com
 
 The route is that of w3 (`workers/reports/BBWN-plan.md`, section 2) in the shorter variant A' for K ⊂ ℝⁿ (`reviews/bbwn_plan_check.md`, section 11), found by the helper that checked w3's proof. No Bedford-Taylor theory, no energy functional: only Monge-Ampère densities of smooth functions, Bergman kernels and polynomials.
 The hypothesis `IsEquilibriumMeasure` gives the limit for EVERY decreasing sequence of smooth psh functions, so we choose the sequence.
-**Status: w3's proof was checked line by line by an independent helper (`reviews/bbwn_plan_check.md`): correct. Variant A': read by w1, no gap found; independent check in `reviews/optionA_check.md`. Statements: `reviews/statements_*.md`.**
+**Status: w3's proof was checked line by line by an independent helper (`reviews/bbwn_plan_check.md`): correct. Variant A': checked line by line by w1 and by an independent helper (`reviews/optionA_check.md`): correct, except that part (6), existence (goal C), was not checked. Statements: `reviews/statements_*.md`.**
 
 ## Conventions
 E = ℂⁿ, ℓ = `logWeight` = log(1+|z|²), H(u) = `complexHessian u` with entries ∂²u/∂zᵢ∂z̄ⱼ, c_n = n!/πⁿ, `maDensity u = c_n det H(u)`, N_k = `Fintype.card (Idx n k)` = C(n+k,n). Weights: |p|²e^{-kφ}.
@@ -55,7 +55,7 @@ Riskiest: `sum_wirt_adjugate` (Piola), `exists_glue`, `IsGoodWeight.eventually_b
 - `exists_logWeight_sub_le_polyEnvelope`: S ⊂ B_{R₀}, φ ≥ b: the competitors e^{b/2}zᵢ/R₀ and e^{b/2} (m = 1) give V ≥ b + max(0, maxᵢ log|zᵢ|²/R₀²) ≥ ℓ - C.
 
 ## Smoothing
-Convolution with a radial bump ρ_ε (`ContDiffBump`): P∗ρ_ε is smooth, sub-mean, ≥ P, and |P∗ρ_ε-P| ≤ ω(ε). u_i = P∗ρ_{ε_i} + 2·4⁻ⁱ with 0 ≤ P∗ρ_{ε_i}-P ≤ 4⁻ⁱ: u_{i+1} ≤ P+3·4^{-i-1} ≤ u_i.
+Convolution with a radial bump ρ_ε (`ContDiffBump`): P∗ρ_ε is smooth, sub-mean, ≥ P, and |P∗ρ_ε-P| ≤ ω(ε). u_i = P∗ρ_{ε_i} + 2·4⁻ⁱ with 0 ≤ P∗ρ_{ε_i}-P ≤ 4⁻ⁱ: u_{i+1} ≤ P+3·4^{-i-1} ≤ u_i. (Start at i = 1, so that u_i ≤ P+1; the uniform bound is used for the lower bound of the mass.)
 
 ## Gram
 - N_k: stars and bars, or `MvPolynomial` dimension (`PolyInterp` has `dimPoly_eq`). k ↦ kⁿ/C(n+k,n) → n!.
