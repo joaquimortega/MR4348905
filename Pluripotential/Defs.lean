@@ -11,7 +11,8 @@ public import Mathlib
 # Weights, envelopes and Monge–Ampère densities on `ℂⁿ`
 
 Definitions for the convergence of Bergman measures (theorem of Berman, Boucksom and Witt Nyström)
-in `ℂⁿ`. This directory does not import the paper; it uses only `Mathlib` and `Tau Ceti`.
+in `ℂⁿ`. This directory does not import the paper; it uses only `Mathlib`, `Tau Ceti`
+and one module of `AnalysisToolkit` (polynomials on the circle).
 
 ## Conventions
 

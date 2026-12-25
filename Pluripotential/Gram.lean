@@ -56,6 +56,10 @@ private lemma card_idx_pos (n k : ℕ) : 0 < Fintype.card (Idx n k) := by
   rw [card_idx]
   exact Nat.choose_pos (Nat.le_add_right n k)
 
+/-- The dimension `N_k` is positive, as a real number. -/
+theorem cast_card_idx_pos (n k : ℕ) : (0 : ℝ) < Fintype.card (Idx n k) :=
+  Nat.cast_pos.2 (card_idx_pos n k)
+
 /-- `kⁿ / #(Idx n k)` tends to `n!` as `k → ∞`. -/
 theorem tendsto_pow_div_card_idx (n : ℕ) :
     Tendsto (fun k : ℕ ↦ (k : ℝ) ^ n / Fintype.card (Idx n k)) atTop (𝓝 n.factorial) := by
@@ -72,7 +76,7 @@ theorem tendsto_pow_div_card_idx (n : ℕ) :
     have h5 := congrArg (Nat.cast : ℕ → ℝ) h4
     push_cast at h5
     simpa only [add_assoc] using h5
-  have h6 : (Fintype.card (Idx n k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (card_idx_pos n k).ne'
+  have h6 : (Fintype.card (Idx n k) : ℝ) ≠ 0 := (cast_card_idx_pos n k).ne'
   have h7 : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
   rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_range, h3]
   field_simp
@@ -423,7 +427,7 @@ theorem IsAdmissible.det_gram_pos (h : IsAdmissible ν φ k) : 0 < (gram ν φ k
 /-- The normalising factor `k · #(Idx n k)` of `logGram` is positive for `k ≥ 1`. -/
 private lemma mul_card_idx_pos (n : ℕ) {k : ℕ} (hk : 1 ≤ k) :
     (0 : ℝ) < k * Fintype.card (Idx n k) :=
-  mul_pos (Nat.cast_pos.2 hk) (Nat.cast_pos.2 (card_idx_pos n k))
+  mul_pos (Nat.cast_pos.2 hk) (cast_card_idx_pos n k)
 
 /-- **(G1)** Comparison of two norms. -/
 theorem logGram_le_add {ν' : Measure (Cn n)} {φ' : Cn n → ℝ} (hk : 1 ≤ k)
@@ -451,7 +455,7 @@ theorem logGram_le_add {ν' : Measure (Cn n)} {φ' : Cn n → ℝ} (hk : 1 ≤ k
   have h4 := mul_le_mul_of_nonneg_left h3 (inv_nonneg.2 (mul_card_idx_pos n hk).le)
   have h5 : ((k : ℝ) * Fintype.card (Idx n k))⁻¹ * (Fintype.card (Idx n k) * Real.log c) =
       (k : ℝ)⁻¹ * Real.log c := by
-    have hN : (Fintype.card (Idx n k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (card_idx_pos n k).ne'
+    have hN : (Fintype.card (Idx n k) : ℝ) ≠ 0 := (cast_card_idx_pos n k).ne'
     have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hk)
     field_simp
   rw [mul_add, h5] at h4
@@ -567,23 +571,33 @@ theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k) (h : IsAdmissible ν 
   have h2 := mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 (mul_card_idx_pos n hk).le)
   have h3 (I : ℝ) : ((k : ℝ) * Fintype.card (Idx n k))⁻¹ * -(k * I) =
       -((Fintype.card (Idx n k) : ℝ)⁻¹ * I) := by
-    have hN : (Fintype.card (Idx n k) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (card_idx_pos n k).ne'
+    have hN : (Fintype.card (Idx n k) : ℝ) ≠ 0 := (cast_card_idx_pos n k).ne'
     have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 hk)
     field_simp
   rw [h3, mul_sub] at h2
   simp only [logGram, neg_mul, ← hG, ← hG']
   linarith
 
+/-- The density `|p|² e^{-kw}` is continuous if the weight `w` is. -/
+theorem continuous_weighted (p : MvPolynomial (Fin n) ℂ) {w : Cn n → ℝ}
+    (hw : Continuous w) (k : ℕ) :
+    Continuous fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * w z)) :=
+  ((continuous_polyEval p).norm.pow 2).mul
+    (Real.continuous_exp.comp (continuous_const.mul hw).neg)
+
+/-- A continuous function is integrable for a finite measure carried by a compact set. -/
+theorem integrable_of_compl_null {μ : Measure (Cn n)} [IsFiniteMeasure μ] {K : Set (Cn n)}
+    (hK : IsCompact K) (hμ : μ Kᶜ = 0) {g : Cn n → ℝ} (hg : Continuous g) : Integrable g μ := by
+  have h := hg.continuousOn.integrableOn_compact (μ := μ) hK
+  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμ)] at h
+
 /-- For a finite measure on a compact set admissibility does not depend on the weight. -/
 theorem IsAdmissible.of_isCompact {μ : Measure (Cn n)} [IsFiniteMeasure μ] {K : Set (Cn n)}
     (hK : IsCompact K) (hμ : μ Kᶜ = 0) {φ ψ : Cn n → ℝ} (hψ : Continuous ψ) {k : ℕ}
     (h : IsAdmissible μ φ k) : IsAdmissible μ ψ k := by
   have hi : ∀ p : MvPolynomial (Fin n) ℂ,
-      Integrable (fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * ψ z))) μ := fun p ↦ by
-    have hc : Continuous fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * ψ z)) :=
-      ((continuous_polyEval p).norm.pow 2).mul (by fun_prop)
-    rw [← Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμ : ∀ᵐ z ∂μ, z ∈ K)]
-    exact hc.continuousOn.integrableOn_compact hK
+      Integrable (fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * ψ z))) μ := fun p ↦
+    integrable_of_compl_null hK hμ (continuous_weighted p hψ k)
   refine ⟨fun p _ ↦ hi p, fun p hp h0 ↦ ?_⟩
   have h1 := h.pos p hp h0
   rw [integral_pos_iff_support_of_nonneg (fun z ↦ by positivity) (h.integrable p hp)] at h1

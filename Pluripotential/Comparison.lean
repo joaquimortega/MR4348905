@@ -52,19 +52,6 @@ variable {K : Set (Cn n)} {φ : Cn n → ℝ}
     ∀ z ∈ K, ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)) ≤
       C * Real.exp (ε * k) * ∫ w, ‖polyEval p w‖ ^ 2 * Real.exp (-(k * φ w)) ∂μ
 
-/-- The density `|p|² e^{-kw}` is continuous if the weight `w` is. -/
-private theorem continuous_weighted (p : MvPolynomial (Fin n) ℂ) {w : Cn n → ℝ}
-    (hw : Continuous w) (k : ℕ) :
-    Continuous fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * w z)) :=
-  ((continuous_polyEval p).norm.pow 2).mul
-    (Real.continuous_exp.comp (continuous_const.mul hw).neg)
-
-/-- A continuous function is integrable for a finite measure carried by a compact set. -/
-theorem integrable_of_compl_null {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
-    (hμ : μ Kᶜ = 0) {g : Cn n → ℝ} (hg : Continuous g) : Integrable g μ := by
-  have h := hg.continuousOn.integrableOn_compact (μ := μ) hK
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμ)] at h
-
 /-- If `v` is a smooth plurisubharmonic function with `V ≤ v ≤ V + ε`, and `V` differs from
 `log (1 + |z|²)` by a bounded function, then `v + ε log (1 + |z|²)` is a good weight. -/
 private theorem isGoodWeight_add_logWeight {V v : Cn n → ℝ} (hv : IsSmoothPsh v) {ε C₁ C₂ : ℝ}
@@ -355,9 +342,7 @@ private theorem eventually_le_integral_bergman_of_le {ψ h f φ' : Cn n → ℝ}
     refine integral_mono (hfB.sub (hBint.const_mul M)) hhB fun z ↦ ?_
     have := mul_le_mul_of_nonneg_right (hfh z) (bergmanFun_nonneg ψ k e z)
     simpa only [sub_mul] using this
-  have hN : (0 : ℝ) < Fintype.card (Idx n k) := by
-    rw [card_idx]
-    exact_mod_cast Nat.choose_pos (Nat.le_add_right n k)
+  have hN := cast_card_idx_pos n k
   have h2 := mul_le_mul_of_nonneg_left hmono (inv_pos.2 hN).le
   rw [mul_sub, mul_comm M, inv_mul_cancel_left₀ hN.ne'] at h2
   linarith [hk e he]

@@ -330,7 +330,7 @@ private lemma one_le_of_tendsto_integral_maDensity {μeq : Measure (Cn n)}
   linarith [min_le_left ((1 - a) / 2) (1 / 2 : ℝ)]
 
 /-- Cut-offs with a large radius recover the integral. -/
-private lemma exists_cutoff_le_integral {μ : Measure (Cn n)} [IsFiniteMeasure μ] {f : Cn n → ℝ}
+private lemma exists_cutoff_le_integral {μ : Measure (Cn n)} {f : Cn n → ℝ}
     (hf : Integrable f μ) {η : ℝ} (hη : 0 < η) :
     ∃ χ : Cn n → ℝ, ContDiff ℝ ∞ χ ∧ HasCompactSupport χ ∧ (∀ z, χ z ∈ Icc (0 : ℝ) 1) ∧
       ∫ z, f z ∂μ - η ≤ ∫ z, χ z * f z ∂μ := by

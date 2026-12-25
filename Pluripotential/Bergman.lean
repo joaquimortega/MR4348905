@@ -56,11 +56,6 @@ theorem integrable_exp_sub_mul_logWeight (a : ℝ) {b : ℝ} (hb : (n : ℝ) < b
   congr 1
   ring
 
-/-- The dimension `N_k` of the space of polynomials of degree at most `k` is positive. -/
-private lemma cast_card_idx_pos (n k : ℕ) : (0 : ℝ) < Fintype.card (Idx n k) := by
-  rw [card_idx]
-  exact_mod_cast Nat.choose_pos (Nat.le_add_right n k)
-
 /-- If `n + 1 ≤ k ε` then `k ≠ 0`. -/
 private lemma ne_zero_of_add_one_le_mul {n k : ℕ} {ε : ℝ} (hk : (n + 1 : ℝ) ≤ k * ε) : k ≠ 0 := by
   rintro rfl
