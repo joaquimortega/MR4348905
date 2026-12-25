@@ -16,17 +16,16 @@ public import PolyInterp.Domain.Riemannian
 J. Antezana, J. Marzo, J. Ortega-Cerdà, *Necessary conditions for interpolation by multivariate
 polynomials*, Comput. Methods Funct. Theory **21** (2021), 831–849 (MR4348905).
 
-The numbered results in the form of the paper. The hypothesis `BermanBoucksomWittNystrom Ω` in
-`theorem1`, `theoremC` and `eq_ballEquilibrium` is the only result of the literature that is not
-proved. Other results of
-the paper are in other files: the moment problem and (1.2) (`IsRieszFischer.exists_interpolant`,
-`bessel_iff`), the equilibrium measure of the ball and of a convex domain (`eq_ballEquilibrium`,
-`IsSmoothConvexDomain.exists_limit_bounds`), the metric of Section 2.2
-(`IsSmoothConvexDomain.isAnisotropicDist_gluedDist`), the separation for `μ_a`
-(`IsRieszFischer.exists_separated_ball`), (3.8) (`exists_ballMeasure_distBall_bounds`), the limit of
-Kroó and Lubinsky (`tendsto_kernel_div`), the Remark after Theorem 2 (`not_forall_exists_le_ncard`),
-the example of Section 3.4 (`isOrthogonalKernelBasis_line`), and a counterexample to the
-Remark after Theorem 8 (`exists_isOpen_lt_limsup`).
+The numbered results in the form of the paper, without hypotheses from the literature. The theorem
+of Berman, Boucksom and Witt Nyström that Theorems 1 and C use is proved for the convex domains in
+`PolyInterp.Equilibrium.Convergence`. Other results of the paper are in other files: the moment
+problem and (1.2) (`IsRieszFischer.exists_interpolant`, `bessel_iff`), the equilibrium measure of
+the ball and of a convex domain (`eq_ballEquilibrium`, `IsSmoothConvexDomain.exists_limit_bounds`),
+the metric of Section 2.2 (`IsSmoothConvexDomain.isAnisotropicDist_gluedDist`), the separation for
+`μ_a` (`IsRieszFischer.exists_separated_ball`), (3.8) (`exists_ballMeasure_distBall_bounds`), the
+limit of Kroó and Lubinsky (`tendsto_kernel_div`), the Remark after Theorem 2
+(`not_forall_exists_le_ncard`), the example of Section 3.4 (`isOrthogonalKernelBasis_line`), and a
+counterexample to the Remark after Theorem 8 (`exists_isOpen_lt_limsup`).
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -160,10 +159,10 @@ private lemma measure_eq_zero_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoo
 /-- The theorem of Berman, Boucksom and Witt Nyström applied to a convex domain, which has the
 Bernstein–Markov property. -/
 private lemma bergmanConvergence_of_bbn (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
-    (hBBN : BermanBoucksomWittNystrom Ω) (hK : IsPolyKernel (volume.restrict Ω) K)
-    {μeq : Measure (Rn n)} (hμeq : IsEquilibriumMeasure (closure Ω) μeq) :
+    (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
+    (hμeq : IsEquilibriumMeasure (closure Ω) μeq) :
     BergmanConvergence (volume.restrict Ω) K μeq :=
-  hBBN K μeq (hΩ.exists_sq_le hn) hK hμeq
+  hΩ.bermanBoucksomWittNystrom K μeq (hΩ.exists_sq_le hn) hK hμeq
 
 /-! ## The kernel on the diagonal -/
 
@@ -355,22 +354,21 @@ theorem theorem7 (hn : 1 ≤ n) (ha : 0 ≤ a) (ν : ℕ → Measure (Rn n)) :
 
 /-! ## Density -/
 
-/-- **Theorem 1.** The hypothesis `hBBN` is the theorem of Berman, Boucksom and Witt
-Nyström. In the paper the balls are contained in `Ω`; this is not needed. -/
-theorem theorem1 (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) (hBBN : BermanBoucksomWittNystrom Ω)
+/-- **Theorem 1.** In the paper the balls are contained in `Ω`; this is not needed. -/
+theorem theorem1 (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closure Ω) μeq) (hΛΩ : ∀ k, (Λ k : Set (Rn n)) ⊆ Ω)
     (hΛ : IsInterpolating (volume.restrict Ω) K Λ) (x : Rn n) (r : ℝ) :
     limsup (fun k ↦ (((Λ k : Set (Rn n)) ∩ ball x r).ncard : ℝ≥0∞) / dimPoly n k) atTop ≤
       μeq (ball x r) := by
   have := hμeq.isProbabilityMeasure
-  have hlim := bergmanConvergence_of_bbn hn hΩ hBBN hK hμeq
+  have hlim := bergmanConvergence_of_bbn hn hΩ hK hμeq
   have h := (hΛ.limsupLE_convex hn hΩ hK hΛΩ hlim).measure_le_of_frontier
     (measure_eq_zero_of_bergmanConvergence hn hΩ hK hlim
       ((convex_ball x r).addHaar_frontier volume))
   simpa only [countingMeasure_apply] using h
 
-/-- **Theorem 1** without results of the literature: `μeq` is any limit of the Bergman measures,
+/-- **Theorem 1** without the equilibrium measure: `μeq` is any limit of the Bergman measures,
 the ball is replaced by any set with boundary of Lebesgue measure zero, and the points of `Λ k` can
 be anywhere in `ℝⁿ`. -/
 theorem theorem1_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
@@ -383,17 +381,17 @@ theorem theorem1_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomai
   simpa only [countingMeasure_apply] using h
 
 /-- **Theorem C** (Berman and Ortega-Cerdà), for all open sets. -/
-theorem theoremC (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω) (hBBN : BermanBoucksomWittNystrom Ω)
+theorem theoremC (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closure Ω) μeq) (hΛ : IsSampling (volume.restrict Ω) K Λ)
     {U : Set (Rn n)} (hU : IsOpen U) :
     μeq U ≤ liminf (fun k ↦ (((Λ k : Set (Rn n)) ∩ U).ncard : ℝ≥0∞) / dimPoly n k) atTop := by
   have := hμeq.isProbabilityMeasure
   have h := (hΛ.liminfGE hΩ.isAdmissible hK
-    (bergmanConvergence_of_bbn hn hΩ hBBN hK hμeq)).measure_le hU
+    (bergmanConvergence_of_bbn hn hΩ hK hμeq)).measure_le hU
   simpa only [countingMeasure_apply] using h
 
-/-- **Theorem C** without results of the literature: `μeq` is any limit of the Bergman measures. -/
+/-- **Theorem C** without the equilibrium measure: `μeq` is any limit of the Bergman measures. -/
 theorem theoremC_of_bergmanConvergence (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)} [IsProbabilityMeasure μeq]
     (hlim : BergmanConvergence (volume.restrict Ω) K μeq) (hΛ : IsSampling (volume.restrict Ω) K Λ)

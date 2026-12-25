@@ -8,6 +8,7 @@ module
 public import PolyInterp.Density.Convex
 public import PolyInterp.Ball.Asymptotics
 public import PolyInterp.Ball.Carleson
+public import PolyInterp.Equilibrium.Convergence
 
 import TauCeti.MeasureTheory.Measure.MvPolynomialZeroLocus
 
@@ -45,15 +46,15 @@ theorem IsInterpolating.limsupLE_ball (hn : 1 ≤ n) (ha : 0 ≤ a)
     (exists_sum_le_succ_ball hn ha hK hΛB hsep) (bergmanConvergence_ball hn ha hK)
 
 /-- The equilibrium measure of the unit ball (Section 2.1 of the paper) is `ballEquilibrium n`. -/
-theorem eq_ballEquilibrium (hn : 1 ≤ n) (hBBN : BermanBoucksomWittNystrom (ball (0 : Rn n) 1))
-    {μeq : Measure (Rn n)} (hμeq : IsEquilibriumMeasure (closedBall 0 1) μeq) :
+theorem eq_ballEquilibrium (hn : 1 ≤ n) {μeq : Measure (Rn n)}
+    (hμeq : IsEquilibriumMeasure (closedBall 0 1) μeq) :
     μeq = ballEquilibrium n := by
   have := isProbabilityMeasure_ballEquilibrium hn
   have := hμeq.isProbabilityMeasure
   have hΩ := isSmoothConvexDomain_ball n
   obtain ⟨K, hK, -⟩ := hΩ.isAdmissible.exists_isPolyKernel
   have h1 : BergmanConvergence (volume.restrict (ball (0 : Rn n) 1)) K μeq := by
-    refine hBBN K μeq (hΩ.exists_sq_le hn) hK ?_
+    refine hΩ.bermanBoucksomWittNystrom K μeq (hΩ.exists_sq_le hn) hK ?_
     rwa [closure_ball _ one_ne_zero]
   have h2 : BergmanConvergence (volume.restrict (ball (0 : Rn n) 1)) K (ballEquilibrium n) := by
     rw [← ballMeasure_one_half n] at hK ⊢

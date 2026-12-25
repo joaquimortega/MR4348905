@@ -13,3 +13,4 @@ STATE.md
 
 reviews/scratch/
 *.aux
+__pycache__/

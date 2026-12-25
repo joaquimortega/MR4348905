@@ -49,7 +49,7 @@ Riskiest: `sum_wirt_adjugate` (Piola), `exists_glue`, `IsGoodWeight.eventually_b
 
 ## Envelope
 - One variable: |q| ≤ M on the unit circle, deg ≤ d ⇒ |q(ζ)| ≤ M max(1,|ζ|)^d: maximum principle for q inside and for the reversed polynomial ζ^d q(1/ζ) outside. On the line through a and z: `sq_norm_polyEval_le`.
-- Elementary properties: constants e^{b/2} are competitors for m = 1. `sq_norm_le_mul_exp`: divide by √M (M = 0: all multiples of p are competitors, so p = 0 by the growth bound).
+- Elementary properties: constants e^{b/2} are competitors for m = 1. `sq_norm_le_mul_exp_polyEnvelope`: divide by √M (M = 0: all multiples of p are competitors, so p = 0 by the growth bound).
 - `isSubmean`: for a competitor, log|p|² is subharmonic on ζ ↦ p(z+ζw) (Jensen; Mathlib/Tau Ceti circle averages of log‖·‖); (1/m)log|p(z)|² ≤ mean of (1/m)log|p|² ≤ mean of P (a.e. on the circle where p ≠ 0); sup over competitors.
 - Uniform continuity, S compact: V is uniformly continuous near S, so for |h| < δ, w ∈ S: |p(w+h)|² ≤ e^{mV(w+h)} ≤ e^{m(V(w)+ε)} ≤ e^{m(φ(w)+ε)}; p(·+h)e^{-mε/2} is a competitor; V(z+h) ≤ V(z)+ε for all z.
 - `exists_logWeight_sub_le_polyEnvelope`: S ⊂ B_{R₀}, φ ≥ b: the competitors e^{b/2}zᵢ/R₀ and e^{b/2} (m = 1) give V ≥ b + max(0, maxᵢ log|zᵢ|²/R₀²) ≥ ℓ - C.

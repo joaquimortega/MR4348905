@@ -40,6 +40,8 @@
     "PolyInterp.proposition10",
     "PolyInterp.bessel_iff",
     "PolyInterp.eq_ballEquilibrium",
-    "PolyInterp.IsSmoothConvexDomain.exists_limit_bounds"
+    "PolyInterp.IsSmoothConvexDomain.exists_limit_bounds",
+    "PolyInterp.IsSmoothConvexDomain.bermanBoucksomWittNystrom",
+    "Pluripotential.tendsto_bergman"
   ]
 }

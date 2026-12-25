@@ -18,6 +18,7 @@ public import PolyInterp.Domain.Geometry
 public import PolyInterp.Domain.Kernel
 public import PolyInterp.Domain.Metric
 public import PolyInterp.Domain.Riemannian
+public import PolyInterp.Equilibrium.Convergence
 public import PolyInterp.Examples.Line
 public import PolyInterp.Examples.Sparse
 public import PolyInterp.Fuglede.Bessel
