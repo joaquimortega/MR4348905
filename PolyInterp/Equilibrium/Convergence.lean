@@ -179,7 +179,7 @@ private lemma integral_sq_norm_map {μ : Measure (Rn n)} (hμ : IsAdmissible μ)
     (hL.memLp _ (mem_polySpace_coeffPart le_rfl _)).integrable_sq
 
 /-- The image in `ℂⁿ` of an admissible measure is admissible for the weight `0`. -/
-private lemma isAdmissible_map {μ : Measure (Rn n)} (hμ : IsAdmissible μ) (k : ℕ) :
+lemma isAdmissible_map {μ : Measure (Rn n)} (hμ : IsAdmissible μ) (k : ℕ) :
     Pluripotential.IsAdmissible (μ.map toCn) (fun _ ↦ 0) k := by
   refine ⟨fun p _ ↦ ?_, fun p hp h0 ↦ ?_⟩
   · simp only [sq_norm_mul_exp_zero]
@@ -298,7 +298,7 @@ private lemma exists_extension_toCn {f : Rn n → ℝ} (hf : Continuous f) (hfc 
     simp [h1, h2]
 
 /-- The Bernstein–Markov property of the paper gives that of the image of the measure in `ℂⁿ`. -/
-private lemma hasBernsteinMarkov_map {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDomain Ω)
+lemma hasBernsteinMarkov_map {Ω : Set (Rn n)} (hΩ : IsSmoothConvexDomain Ω)
     (hBM : ∃ C N : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p ∈ polySpace n k, ∀ x ∈ Ω,
       p x ^ 2 ≤ C * (k : ℝ) ^ N * ∫ y in Ω, p y ^ 2) :
     Pluripotential.HasBernsteinMarkov ((volume.restrict Ω).map toCn) (toCn '' closure Ω)

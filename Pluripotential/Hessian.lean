@@ -23,7 +23,9 @@ import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
   derivative there, which is `π` times the Levi form of `u` at `w`, is nonnegative.
 * The model weight `logWeight z = log (1 + ‖z‖²)` is smooth plurisubharmonic, its Hessian is
   positive definite uniformly on bounded sets, and its Monge–Ampère density has integral `1`.
-* The regularized maximum of two smooth plurisubharmonic functions is plurisubharmonic.
+* The regularized maximum of two smooth plurisubharmonic functions is plurisubharmonic; the
+  statement on the Hessian is local (`posSemidef_complexHessian_regularizedMax`).
+* Translates of smooth plurisubharmonic functions are smooth plurisubharmonic.
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -297,38 +299,61 @@ theorem IsSubmean.isSmoothPsh {u : Cn n → ℝ} (h : IsSubmean u) (hu : ContDif
   rw [show deriv φ0 = φ1 from funext fun r ↦ (D0 r).deriv, (D1 0).deriv, hφ20] at h
   exact nonneg_of_mul_nonneg_right h Real.pi_pos
 
-/-- The regularized maximum: if `θ` is smooth and convex with `0 ≤ θ' ≤ 1`, then `v + θ (w - v)` is
-plurisubharmonic. -/
-theorem IsSmoothPsh.regularizedMax {v w : Cn n → ℝ} (hv : IsSmoothPsh v) (hw : IsSmoothPsh w)
+/-- The regularized maximum at a point: if `v` and `w` are `C²` at `z` with positive semidefinite
+complex Hessians and `θ` is smooth and convex with `0 ≤ θ' ≤ 1`, then the complex Hessian of
+`v + θ (w - v)` at `z` is positive semidefinite. -/
+theorem posSemidef_complexHessian_regularizedMax {v w : Cn n → ℝ} {z : Cn n}
+    (hv : ContDiffAt ℝ 2 v z) (hw : ContDiffAt ℝ 2 w z)
+    (hvp : (complexHessian v z).PosSemidef) (hwp : (complexHessian w z).PosSemidef)
     {θ : ℝ → ℝ} (hθ : ContDiff ℝ ∞ θ) (h0 : ∀ s, 0 ≤ deriv θ s) (h1 : ∀ s, deriv θ s ≤ 1)
-    (h2 : ∀ s, 0 ≤ deriv (deriv θ) s) : IsSmoothPsh fun z ↦ v z + θ (w z - v z) := by
-  have hv2 : ContDiff ℝ 2 v := hv.contDiff.of_le (by norm_cast)
-  have hw2 : ContDiff ℝ 2 w := hw.contDiff.of_le (by norm_cast)
+    (h2 : ∀ s, 0 ≤ deriv (deriv θ) s) :
+    (complexHessian (fun z ↦ v z + θ (w z - v z)) z).PosSemidef := by
   have hθ2 : ContDiff ℝ 2 θ := hθ.of_le (by norm_cast)
-  have hg : ContDiff ℝ 2 (w - v) := hw2.sub hv2
-  have hc : ContDiff ℝ 2 (θ ∘ (w - v)) := hθ2.comp hg
-  have hsum : ContDiff ℝ 2 fun z ↦ v z + θ (w z - v z) := hv2.add hc
-  refine ⟨hv.contDiff.add (hθ.comp (hw.contDiff.sub hv.contDiff)), fun z ↦
-    (posSemidef_complexHessian_iff hsum.contDiffAt).2 fun x ↦ ?_⟩
-  have hV := (posSemidef_complexHessian_iff hv2.contDiffAt).1 (hv.posSemidef z) x
-  have hW := (posSemidef_complexHessian_iff hw2.contDiffAt).1 (hw.posSemidef z) x
+  have hg : ContDiffAt ℝ 2 (w - v) z := hw.sub hv
+  have hc : ContDiffAt ℝ 2 (θ ∘ (w - v)) z := hθ2.contDiffAt.comp z hg
+  have hsum : ContDiffAt ℝ 2 (fun z ↦ v z + θ (w z - v z)) z := hv.add hc
+  refine (posSemidef_complexHessian_iff hsum).2 fun x ↦ ?_
+  have hV := (posSemidef_complexHessian_iff hv).1 hvp x
+  have hW := (posSemidef_complexHessian_iff hw).1 hwp x
   have hD : fderiv ℝ (fderiv ℝ (w - v)) z =
       fderiv ℝ (fderiv ℝ w) z - fderiv ℝ (fderiv ℝ v) z := by
-    have h := TauCeti.fderiv_fderiv_add (𝕜 := ℝ) (x := z) hg.contDiffAt hv2.contDiffAt
+    have h := TauCeti.fderiv_fderiv_add (𝕜 := ℝ) (x := z) hg hv
     rw [sub_add_cancel] at h
     exact eq_sub_of_add_eq h.symm
   have hfun : (fun z ↦ v z + θ (w z - v z)) = v + θ ∘ (w - v) := rfl
   have hit : iteratedDeriv 2 θ ((w - v) z) = deriv (deriv θ) ((w - v) z) := by
     rw [iteratedDeriv_succ, iteratedDeriv_one]
-  rw [hfun, TauCeti.fderiv_fderiv_add hv2.contDiffAt hc.contDiffAt]
+  rw [hfun, TauCeti.fderiv_fderiv_add hv hc]
   simp only [add_apply,
-    TauCeti.fderiv_fderiv_scalar_comp_apply (𝕜 := ℝ) hθ2.contDiffAt hg.contDiffAt, hD, hit,
+    TauCeti.fderiv_fderiv_scalar_comp_apply (𝕜 := ℝ) hθ2.contDiffAt hg, hD, hit,
     sub_apply, smul_eq_mul]
   set s := (w - v) z
   set a := fderiv ℝ (w - v) z x
   set b := fderiv ℝ (w - v) z (Complex.I • x)
   nlinarith [mul_nonneg (sub_nonneg.2 (h1 s)) hV, mul_nonneg (h0 s) hW,
     mul_nonneg (add_nonneg (mul_self_nonneg a) (mul_self_nonneg b)) (h2 s)]
+
+/-- The regularized maximum: if `θ` is smooth and convex with `0 ≤ θ' ≤ 1`, then `v + θ (w - v)` is
+plurisubharmonic. -/
+theorem IsSmoothPsh.regularizedMax {v w : Cn n → ℝ} (hv : IsSmoothPsh v) (hw : IsSmoothPsh w)
+    {θ : ℝ → ℝ} (hθ : ContDiff ℝ ∞ θ) (h0 : ∀ s, 0 ≤ deriv θ s) (h1 : ∀ s, deriv θ s ≤ 1)
+    (h2 : ∀ s, 0 ≤ deriv (deriv θ) s) : IsSmoothPsh fun z ↦ v z + θ (w z - v z) :=
+  ⟨hv.contDiff.add (hθ.comp (hw.contDiff.sub hv.contDiff)), fun z ↦
+    posSemidef_complexHessian_regularizedMax (hv.contDiff.contDiffAt.of_le (by norm_cast))
+      (hw.contDiff.contDiffAt.of_le (by norm_cast)) (hv.posSemidef z) (hw.posSemidef z)
+      hθ h0 h1 h2⟩
+
+/-- A translate of a smooth plurisubharmonic function is smooth plurisubharmonic. -/
+theorem IsSmoothPsh.comp_sub {u : Cn n → ℝ} (hu : IsSmoothPsh u) (a : Cn n) :
+    IsSmoothPsh fun z ↦ u (z - a) := by
+  refine ⟨hu.contDiff.comp (contDiff_id.sub contDiff_const), fun z ↦ ?_⟩
+  have h1 : fderiv ℝ (fun z ↦ u (z - a)) = fun z ↦ fderiv ℝ u (z - a) :=
+    funext fun _ ↦ fderiv_comp_sub a
+  have h2 : complexHessian (fun z ↦ u (z - a)) z = complexHessian u (z - a) := by
+    ext i j
+    simp only [complexHessian, h1, fderiv_comp_sub (f := fderiv ℝ u) a]
+  rw [h2]
+  exact hu.posSemidef _
 
 /-- The weight `log (1 + ‖z‖²)` is smooth. -/
 private theorem contDiff_logWeight : ContDiff ℝ ∞ (logWeight : Cn n → ℝ) :=

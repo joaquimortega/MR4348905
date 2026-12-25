@@ -91,11 +91,11 @@ private lemma imCn_I_smul (v : Cn n) : imCn (Complex.I • v) = reCn v := by
   simp [reCn, imCn]
 
 /-- The inclusion of `ℝⁿ` in `ℂⁿ` preserves the norm. -/
-private lemma norm_toCn (x : Rn n) : ‖toCn x‖ = ‖x‖ := by
+lemma norm_toCn (x : Rn n) : ‖toCn x‖ = ‖x‖ := by
   simp [EuclideanSpace.norm_eq, toCn]
 
 /-- The imaginary part does not increase the norm. -/
-private lemma norm_imCn_le (z : Cn n) : ‖imCn z‖ ≤ ‖z‖ := by
+lemma norm_imCn_le (z : Cn n) : ‖imCn z‖ ≤ ‖z‖ := by
   rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
   refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ ↦ ?_)
   exact pow_le_pow_left₀ (norm_nonneg _) (by simpa [imCn] using Complex.abs_im_le_norm (z i)) 2
@@ -119,7 +119,7 @@ private lemma exists_norm_fderiv_fderiv_le {g : Rn n → ℝ} (hg : ContDiff ℝ
 
 /-- The function `g (Re z) + Λ ‖Im z‖²` is plurisubharmonic if `Λ` bounds the second derivative
 of `g`. -/
-private lemma isSmoothPsh_comp_reCn_add {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g) {Λ : ℝ}
+lemma isSmoothPsh_comp_reCn_add {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g) {Λ : ℝ}
     (hΛ : ∀ x, ‖fderiv ℝ (fderiv ℝ g) x‖ ≤ Λ) :
     IsSmoothPsh fun z : Cn n ↦ g (reCn z) + Λ * ‖imCn z‖ ^ 2 := by
   have h1 : ContDiff ℝ ∞ fun z : Cn n ↦ g (reCn z) := hg.comp reCn.contDiff
