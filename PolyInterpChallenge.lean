@@ -651,7 +651,8 @@ namespace Pluripotential
 
 variable {n : ℕ}
 
-/-- The uniform bound of the competitors that makes the envelope finite. -/
+/-- The uniform bound of the competitors that makes the envelope finite. Without it the supremum in
+`polyEnvelope` can be infinite, and then its value in Lean is `0`. -/
 @[expose] def HasGrowthBound (S : Set (Cn n)) (φ : Cn n → ℝ) : Prop :=
   ∃ C : ℝ, ∀ m p, IsCompetitor S φ m p → ∀ z, ‖polyEval p z‖ ^ 2 ≤ Real.exp (m * (logWeight z + C))
 
@@ -680,7 +681,8 @@ variable {n : ℕ}
 
 variable {K : Set (Cn n)} {φ : Cn n → ℝ}
 
-/-- The Bernstein–Markov property of `(μ, φ)` on `K`. -/
+/-- The Bernstein–Markov property of `(μ, φ)` on `K`: the constant grows more slowly than every
+exponential `e^{εk}`. -/
 @[expose] def HasBernsteinMarkov (μ : Measure (Cn n)) (K : Set (Cn n)) (φ : Cn n → ℝ) : Prop :=
   ∀ ε > (0 : ℝ), ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k →
     ∀ z ∈ K, ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)) ≤
@@ -719,9 +721,13 @@ plurisubharmonic functions with limit `V` on `ℂⁿ`. -/
     ∀ f : Cn n → ℝ, Continuous f → HasCompactSupport f →
       Tendsto (fun i ↦ c * ∫ z, f z * (complexHessian (u i) z).det.re) atTop (𝓝 (∫ z, f z ∂μeq))
 
-/-- **Theorem of Berman, Boucksom and Witt Nyström** for a compact set `K ⊆ ℝⁿ ⊆ ℂⁿ` with
-continuous envelope: under the Bernstein–Markov property the Bergman measures `N_k⁻¹ B_k μ` converge
-weakly to the equilibrium measure. -/
+/-- **Theorem of Berman, Boucksom and Witt Nyström** for a finite measure `μ` on a compact set
+`K ⊆ ℝⁿ ⊆ ℂⁿ` and a continuous weight `φ`. Hypotheses: the envelope of `φ` on `K` is finite, with
+logarithmic growth (`HasGrowthBound`), and continuous; `(μ, φ)` has the Bernstein–Markov property;
+`μeq` is a probability measure on `ℝⁿ` which is a multiple of the Monge–Ampère measure of the
+envelope (`IsMongeAmpereLimit`; that there is one is not proved here). Then the Bergman measures
+`N_k⁻¹ B_k μ`, where `N_k = #(Idx n k)` is the dimension of the space of polynomials of degree at
+most `k`, converge weakly to `μeq`. -/
 theorem tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
     (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
     (hgr : HasGrowthBound K φ)
@@ -786,7 +792,8 @@ namespace PolyInterp
 
 variable {n : ℕ} {a : ℝ} {K : ℕ → Rn n → Rn n → ℝ} {Λ : ℕ → Finset (Rn n)}
 
-/-- The equilibrium measure of the unit ball (Section 2.1 of the paper) is `ballEquilibrium n`. -/
+/-- If the closed unit ball has an equilibrium measure (`IsEquilibriumMeasure`, Section 2.1 of the
+paper), it is `ballEquilibrium n`. -/
 theorem eq_ballEquilibrium (hn : 1 ≤ n) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closedBall 0 1) μeq) :
     μeq = ballEquilibrium n := by
@@ -1032,7 +1039,9 @@ theorem theorem7 (hn : 1 ≤ n) (ha : 0 ≤ a) (ν : ℕ → Measure (Rn n)) :
           C * ballMeasure n a (distBall ballDist (closedBall 0 1) x (1 / k)) := by
   sorry
 
-/-- **Theorem 1.** In the paper the balls are contained in `Ω`; this is not needed. -/
+/-- **Theorem 1.** `μeq` is any measure with the defining property of the equilibrium measure
+(`IsEquilibriumMeasure`); its existence is not proved. In the paper the balls are contained in `Ω`;
+this is not needed. -/
 theorem theorem1 (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closure Ω) μeq) (hΛΩ : ∀ k, (Λ k : Set (Rn n)) ⊆ Ω)
@@ -1051,7 +1060,9 @@ theorem theorem1_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomai
     limsup (fun k ↦ (((Λ k : Set (Rn n)) ∩ A).ncard : ℝ≥0∞) / dimPoly n k) atTop ≤ μeq A := by
   sorry
 
-/-- **Theorem C** (Berman and Ortega-Cerdà), for all open sets. -/
+/-- **Theorem C** (Berman and Ortega-Cerdà), for all open sets. `μeq` is any measure with the
+defining property of the equilibrium measure (`IsEquilibriumMeasure`); its existence is not
+proved. -/
 theorem theoremC (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closure Ω) μeq) (hΛ : IsSampling (volume.restrict Ω) K Λ)

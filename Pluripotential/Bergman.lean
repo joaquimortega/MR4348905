@@ -382,9 +382,6 @@ theorem IsGoodWeight.exists_majorant (hφ : IsGoodWeight φ ε L) (hε : 0 < ε)
   set G₂ : Cn n → ℝ := fun z ↦ C₁ * Real.exp (k₀ * (D - ε * logWeight z))
   have hG₁0 (z : Cn n) : 0 ≤ G₁ z := indicator_nonneg (fun _ _ ↦ hC₂0.le) z
   have hG₂0 (z : Cn n) : 0 ≤ G₂ z := by positivity
-  have hlc : Continuous (logWeight : Cn n → ℝ) :=
-    isSmoothPsh_logWeight.contDiff.continuous
-  have hG₂c : Continuous G₂ := by fun_prop
   have hG₁i : Integrable G₁ :=
     (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
       measurableSet_closedBall
