@@ -1,7 +1,7 @@
 # Blueprint C: existence of the equilibrium measure
 
 Goal: `PolyInterp.IsSmoothConvexDomain.exists_isEquilibriumMeasure`: ∃ μeq, IsEquilibriumMeasure (closure Ω) μeq, for every smooth bounded convex Ω, n ≥ 0. General form: `Pluripotential.exists_mongeAmpereMeasure`, for K ⊂ ℝⁿ compact with continuous envelope and a measure with the Bernstein-Markov property.
-Proof on paper checked in `reviews/existence_check.md` (the numbers 9.x, P1-P7 are from there). All the statements below elaborate (`scratch/refC/T.lean`). No Lean proof exists.
+Proof on paper checked in `reviews/existence_check.md` (the numbers 9.x, P1-P7 are from there). All the statements below elaborate (`scratch/refC/T.lean`). It is not in the library yet; a draft in Lean without `sorry` was checked, see `reviews/statements_C.md`. When this was written no Lean proof existed.
 
 **Estimate: about 700 lines, between 600 and 1000.** Cheap: everything hard (integration by parts, mass, weak continuity, Bergman comparison) is already proved.
 

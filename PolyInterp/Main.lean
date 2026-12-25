@@ -16,16 +16,17 @@ public import PolyInterp.Domain.Riemannian
 J. Antezana, J. Marzo, J. Ortega-Cerdà, *Necessary conditions for interpolation by multivariate
 polynomials*, Comput. Methods Funct. Theory **21** (2021), 831–849 (MR4348905).
 
-The numbered results in the form of the paper, without hypotheses from the literature. The theorem
-of Berman, Boucksom and Witt Nyström that Theorems 1 and C use is proved for the convex domains in
-`PolyInterp.Equilibrium.Convergence`. Other results of the paper are in other files: the moment
-problem and (1.2) (`IsRieszFischer.exists_interpolant`, `bessel_iff`), the equilibrium measure of
-the ball and of a convex domain (`eq_ballEquilibrium`, `IsSmoothConvexDomain.exists_limit_bounds`),
-the metric of Section 2.2 (`IsSmoothConvexDomain.isAnisotropicDist_gluedDist`), the separation for
-`μ_a` (`IsRieszFischer.exists_separated_ball`), (3.8) (`exists_ballMeasure_distBall_bounds`), the
-limit of Kroó and Lubinsky (`tendsto_kernel_div`), the Remark after Theorem 2
-(`not_forall_exists_le_ncard`), the example of Section 3.4 (`isOrthogonalKernelBasis_line`), and a
-counterexample to the Remark after Theorem 8 (`exists_isOpen_lt_limsup`).
+The numbered results in the form of the paper. No theorem of the literature is a hypothesis. The
+theorem of Berman, Boucksom and Witt Nyström that Theorems 1 and C use is proved for the convex
+domains in `PolyInterp.Equilibrium.Convergence`. Other results of the paper are in other files: the
+moment problem and (1.2) (`IsRieszFischer.exists_interpolant`, `bessel_iff`), the equilibrium
+measure of the ball and of a convex domain (`eq_ballEquilibrium`,
+`IsSmoothConvexDomain.exists_limit_bounds`), the metric of Section 2.2
+(`IsSmoothConvexDomain.isAnisotropicDist_gluedDist`), the separation for `μ_a`
+(`IsRieszFischer.exists_separated_ball`), (3.8) (`exists_ballMeasure_distBall_bounds`), the limit of
+Kroó and Lubinsky (`tendsto_kernel_div`), the Remark after Theorem 2 (`not_forall_exists_le_ncard`),
+the example of Section 3.4 (`isOrthogonalKernelBasis_line`), and a counterexample to the Remark
+after Theorem 8 (`exists_isOpen_lt_limsup`).
 -/
 
 open MeasureTheory Metric Set Filter Topology
@@ -354,7 +355,9 @@ theorem theorem7 (hn : 1 ≤ n) (ha : 0 ≤ a) (ν : ℕ → Measure (Rn n)) :
 
 /-! ## Density -/
 
-/-- **Theorem 1.** In the paper the balls are contained in `Ω`; this is not needed. -/
+/-- **Theorem 1.** `μeq` is any measure with the defining property of the equilibrium measure
+(`IsEquilibriumMeasure`); its existence is not proved. In the paper the balls are contained in `Ω`;
+this is not needed. -/
 theorem theorem1 (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closure Ω) μeq) (hΛΩ : ∀ k, (Λ k : Set (Rn n)) ⊆ Ω)
@@ -380,7 +383,9 @@ theorem theorem1_of_bergmanConvergence (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomai
     (measure_eq_zero_of_bergmanConvergence hn hΩ hK hlim hA)
   simpa only [countingMeasure_apply] using h
 
-/-- **Theorem C** (Berman and Ortega-Cerdà), for all open sets. -/
+/-- **Theorem C** (Berman and Ortega-Cerdà), for all open sets. `μeq` is any measure with the
+defining property of the equilibrium measure (`IsEquilibriumMeasure`); its existence is not
+proved. -/
 theorem theoremC (hn : 1 ≤ n) (hΩ : IsSmoothConvexDomain Ω)
     (hK : IsPolyKernel (volume.restrict Ω) K) {μeq : Measure (Rn n)}
     (hμeq : IsEquilibriumMeasure (closure Ω) μeq) (hΛ : IsSampling (volume.restrict Ω) K Λ)

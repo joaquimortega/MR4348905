@@ -46,7 +46,8 @@ variable {n : ℕ}
 
 variable {K : Set (Cn n)} {φ : Cn n → ℝ}
 
-/-- The Bernstein–Markov property of `(μ, φ)` on `K`. -/
+/-- The Bernstein–Markov property of `(μ, φ)` on `K`: the constant grows more slowly than every
+exponential `e^{εk}`. -/
 @[expose] def HasBernsteinMarkov (μ : Measure (Cn n)) (K : Set (Cn n)) (φ : Cn n → ℝ) : Prop :=
   ∀ ε > (0 : ℝ), ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ∀ p : MvPolynomial (Fin n) ℂ, p.totalDegree ≤ k →
     ∀ z ∈ K, ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)) ≤

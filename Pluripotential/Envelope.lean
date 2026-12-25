@@ -120,7 +120,8 @@ theorem sq_norm_polyEval_le {p : MvPolynomial (Fin n) ℂ} {m : ℕ} (hp : p.tot
   rw [show (m : ℝ) * (2 * Real.log s) = ((m * 2 : ℕ) : ℝ) * Real.log s by push_cast; ring,
     Real.exp_natCast_mul, Real.exp_log hs0, pow_mul]
 
-/-- The uniform bound of the competitors that makes the envelope finite. -/
+/-- The uniform bound of the competitors that makes the envelope finite. Without it the supremum in
+`polyEnvelope` can be infinite, and then its value in Lean is `0`. -/
 @[expose] def HasGrowthBound (S : Set (Cn n)) (φ : Cn n → ℝ) : Prop :=
   ∃ C : ℝ, ∀ m p, IsCompetitor S φ m p → ∀ z, ‖polyEval p z‖ ^ 2 ≤ Real.exp (m * (logWeight z + C))
 

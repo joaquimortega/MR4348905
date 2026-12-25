@@ -15,3 +15,15 @@ Four passes by agents that had not written the code (`GUIDE_quality.md`), and a 
 **Hypotheses removed** after the statements were frozen, because no proof uses them: `0 ≤ ν` in `exists_hasDerivAt_sqrt_mul_bessel`; `1 ≤ n` in `collinear_of_besselStar_eq_zero`, `sin_dist_eq_zero_of_besselStar_eq_zero` and `theoremC_of_bergmanConvergence`; `Λ ⊆ S` in `IsLocalized.exists_card_le` and `IsLocalized.exists_sum_dirac_le`; `1 ≤ k` in `setIntegral_scaledKernel_mul`. These are all the changes of the reviewed statements.
 
 **Left as they are.** `exists_sum_le_succ` (`Domain/Carleson`) and `exists_sum_le_succ_ball` (`Ball/Carleson`) have the same argument; a lemma for localized spaces could give both.
+
+## Pluripotential/ and PolyInterp/Equilibrium/ (25 December 2026)
+
+Three passes by agents that had not written the code, and a last one on the duplicates between their files.
+
+* `#lint`: 0 errors in 279 declarations of `Pluripotential` and 759 of `PolyInterp`. `NatBinders`: in the new statements the variables in `ℕ` are only dimensions, degrees and indices.
+* No proof is longer than 100 lines (before: nine, the longest of 194) and every declaration has a docstring. The module docstrings describe the proofs.
+* **Replaced by library results**: the calculus of the Wirtinger derivatives (Tau Ceti, `wirtingerDeriv`), the derivative of the determinant (`Matrix.fderiv_det_apply_adjugate`), the second derivative test (`TauCeti.deriv_deriv_nonneg_of_isLocalMin`), the volume of `ℂⁿ` as a product, the degree of a polynomial after a substitution (`totalDegree_aeval_le`).
+* **Duplicates removed**: `bergmanFun_eq`, `cast_card_idx_pos`, `continuous_weighted`, `integrable_of_compl_null` (`Gram`), `exists_polynomial_line`, `exists_translate` (`Envelope`), `continuous_toCn`, `reCn`, `imCn` (`Equilibrium`).
+* **Hypotheses removed after the review**: `1 ≤ n`, compactness and support conditions that the referee found superfluous (`reviews/statements_B.md`), and the smoothness in `complexHessian_const_mul`. In the paper: `theorem1`, `theoremC` and `eq_ballEquilibrium` lost the hypothesis on the theorem of Berman, Boucksom and Witt Nyström. Also corrected after the review: parentheses in two statements, and `IsSubmean.exists_antitone` gives in addition `u i ≤ P + 1`; at the end the second conclusion of `IsGoodWeight.exists_majorant`, which nothing uses, was removed. No other public statement changed.
+* **Left as it is**: the invariance of an integral under `z ↦ e^{iθ}z` is used twice, in `Smoothing` on `ℂⁿ` and in `Bergman` on a ball; `toCn` and `complexHessian` are defined in both libraries, because `Pluripotential/` does not import the paper.
+

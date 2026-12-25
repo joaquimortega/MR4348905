@@ -12,8 +12,8 @@ public import PolyInterp.Domain.Carleson
 # The density of interpolating sequences in a convex domain
 
 Theorem 1 of the paper. The equilibrium measure enters only through the limit of the Bergman
-measures `(dim P_k)⁻¹ β_k dV`; the statement for the equilibrium measure uses the theorem of
-Berman, Boucksom and Witt Nyström as a hypothesis. See `blueprint/G_density.md`.
+measures `(dim P_k)⁻¹ β_k dV`, which is a hypothesis here; `theorem1` obtains it from
+`IsSmoothConvexDomain.bermanBoucksomWittNystrom`. See `blueprint/G_density.md`.
 
 The lemma `measure_le_of_lintegral_le` is copied from the file `RealSampling/Convex/Domain.lean`
 of the project MR3805019 of the same author.

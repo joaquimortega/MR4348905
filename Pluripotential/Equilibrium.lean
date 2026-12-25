@@ -472,9 +472,13 @@ private lemma tendsto_of_tendsto_comp_reCn {μ ν : Measure (Cn n)} [IsProbabili
   rw [Real.norm_eq_abs, abs_le] at h2 h4
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h4.1, h4.2]
 
-/-- **Theorem of Berman, Boucksom and Witt Nyström** for a compact set `K ⊆ ℝⁿ ⊆ ℂⁿ` with
-continuous envelope: under the Bernstein–Markov property the Bergman measures `N_k⁻¹ B_k μ` converge
-weakly to the equilibrium measure. -/
+/-- **Theorem of Berman, Boucksom and Witt Nyström** for a finite measure `μ` on a compact set
+`K ⊆ ℝⁿ ⊆ ℂⁿ` and a continuous weight `φ`. Hypotheses: the envelope of `φ` on `K` is finite, with
+logarithmic growth (`HasGrowthBound`), and continuous; `(μ, φ)` has the Bernstein–Markov property;
+`μeq` is a probability measure on `ℝⁿ` which is a multiple of the Monge–Ampère measure of the
+envelope (`IsMongeAmpereLimit`; that there is one is not proved here). Then the Bergman measures
+`N_k⁻¹ B_k μ`, where `N_k = #(Idx n k)` is the dimension of the space of polynomials of degree at
+most `k`, converge weakly to `μeq`. -/
 theorem tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
     (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
     (hgr : HasGrowthBound K φ)
@@ -508,9 +512,7 @@ theorem tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompa
     tendsto_integral_mul_maDensity hc0 hμeq hu hua hul hf hfc
   have ha : 1 ≤ a := one_le_of_tendsto_integral_maDensity hu huC hMA
   -- the Bergman functions
-  have hN (k : ℕ) : (0 : ℝ) < Fintype.card (Idx n k) := by
-    have : Nonempty (Idx n k) := ⟨⟨0, by simp⟩⟩
-    exact_mod_cast Fintype.card_pos
+  have hN (k : ℕ) : (0 : ℝ) < Fintype.card (Idx n k) := cast_card_idx_pos n k
   have hB (k : ℕ) (hk : 1 ≤ k) : Integrable (bergmanFun φ k (e k)) μ ∧
       ∫ z, bergmanFun φ k (e k) z ∂μ = Fintype.card (Idx n k) :=
     (he k hk).integral_bergmanFun (IsAdmissible.of_isPolyONB (fun p _ ↦

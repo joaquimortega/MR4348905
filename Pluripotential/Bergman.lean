@@ -353,10 +353,9 @@ private lemma bergmanFun_le_exp_logWeight {k : ℕ} {e : Idx n k → MvPolynomia
   · ring
   · ring
 
-/-- An integrable majorant of the normalized Bergman functions, also after multiplication by a
-function of logarithmic growth. -/
+/-- An integrable majorant of the normalized Bergman functions. -/
 theorem IsGoodWeight.exists_majorant (hφ : IsGoodWeight φ ε L) (hε : 0 < ε) :
-    ∃ G : Cn n → ℝ, Integrable G ∧ Integrable (fun z ↦ logWeight z * G z) ∧
+    ∃ G : Cn n → ℝ, Integrable G ∧
       ∀ᶠ k : ℕ in atTop, ∀ e, IsPolyONB volume φ k e →
         ∀ z, (Fintype.card (Idx n k) : ℝ)⁻¹ * bergmanFun φ k e z ≤ G z := by
   obtain ⟨C, hC⟩ := hφ.lower
@@ -389,35 +388,12 @@ theorem IsGoodWeight.exists_majorant (hφ : IsGoodWeight φ ε L) (hε : 0 < ε)
   have hG₁i : Integrable G₁ :=
     (integrableOn_const measure_closedBall_lt_top.ne).integrable_indicator
       measurableSet_closedBall
-  have hG₁l : Integrable fun z ↦ logWeight z * G₁ z := by
-    have h : (fun z ↦ logWeight z * G₁ z) =
-        (closedBall (0 : Cn n) R).indicator fun z ↦ logWeight z * C₂ := by
-      funext z
-      rw [hG₁, indicator_mul_right (closedBall (0 : Cn n) R) logWeight fun _ ↦ C₂]
-    rw [h]
-    exact ((hlc.mul continuous_const).continuousOn.integrableOn_compact
-      (isCompact_closedBall 0 R)).integrable_indicator measurableSet_closedBall
   have hG₂i : Integrable G₂ := by
     refine ((integrable_exp_sub_mul_logWeight (n := n) (k₀ * D) (b := k₀ * ε)
       (by linarith)).const_mul C₁).congr (.of_forall fun z ↦ ?_)
     simp only [G₂]
     ring_nf
-  have hG₂l : Integrable fun z ↦ logWeight z * G₂ z := by
-    refine ((integrable_exp_sub_mul_logWeight (n := n) (k₀ * D) (b := k₀ * ε - 1)
-      (by linarith)).const_mul C₁).mono' (hlc.mul hG₂c).aestronglyMeasurable
-      (.of_forall fun z ↦ ?_)
-    rw [Real.norm_of_nonneg (mul_nonneg (logWeight_nonneg z) (hG₂0 z))]
-    have h1 : logWeight z ≤ Real.exp (logWeight z) :=
-      (le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)
-    refine (mul_le_mul_of_nonneg_right h1 (hG₂0 z)).trans_eq ?_
-    simp only [G₂]
-    rw [mul_left_comm, ← Real.exp_add]
-    congr 2
-    ring
-  refine ⟨fun z ↦ A * (G₁ z + G₂ z), (hG₁i.add hG₂i).const_mul A, ?_, ?_⟩
-  · refine ((hG₁l.add hG₂l).const_mul A).congr (.of_forall fun z ↦ ?_)
-    simp only [Pi.add_apply]
-    ring
+  refine ⟨fun z ↦ A * (G₁ z + G₂ z), (hG₁i.add hG₂i).const_mul A, ?_⟩
   have hev : ∀ᶠ k : ℕ in atTop, (k : ℝ) ^ n / Fintype.card (Idx n k) ≤ A :=
     (tendsto_pow_div_card_idx n).eventually_le_const (lt_add_one _)
   filter_upwards [hev, eventually_ge_atTop k₀, eventually_ge_atTop 1] with k hkA hkk hk1 e he z
@@ -844,7 +820,7 @@ theorem IsGoodWeight.eventually_le_integral_bergman (hφ : IsGoodWeight φ ε L)
       (∫ z, f z * maDensity φ z) - F * (L ^ n - 1) - δ ≤
         (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, f z * bergmanFun φ k e z := by
   classical
-  obtain ⟨G, hG, -, hGk⟩ := hφ.exists_majorant hε
+  obtain ⟨G, hG, hGk⟩ := hφ.exists_majorant hε
   have had : ∀ᶠ k : ℕ in atTop, IsAdmissible volume φ k :=
     (eventually_add_one_le_mul n hε).mono fun k hk ↦ hφ.isAdmissible hk
   -- a basis for every admissible `k`
