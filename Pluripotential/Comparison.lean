@@ -38,7 +38,7 @@ variable {K : Set (Cn n)} {φ : Cn n → ℝ}
 /-- **The lower bound.** `h` is smooth, plurisubharmonic, of logarithmic growth, and at least `-M`;
 `χ` is a cut-off; `u i` are smooth plurisubharmonic functions that converge to the envelope. -/
 theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ]
-    (hK : IsCompact K) (hne : K.Nonempty) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
+    (hK : IsCompact K) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
     (hgr : HasGrowthBound K φ) (hV : Continuous (polyEnvelope K φ))
     (hBM : HasBernsteinMarkov μ K φ) {e : (k : ℕ) → Idx n k → MvPolynomial (Fin n) ℂ}
     (he : ∀ k, 1 ≤ k → IsPolyONB μ φ k (e k)) {u : ℕ → Cn n → ℝ} (hu : ∀ i, IsSmoothPsh (u i))
@@ -48,7 +48,7 @@ theorem exists_forall_le_integral_bergman {μ : Measure (Cn n)} [IsFiniteMeasure
     (hM : ∀ z, -M ≤ h z) {χ : Cn n → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     (hχ01 : ∀ z, χ z ∈ Icc (0 : ℝ) 1) {δ : ℝ} (hδ : 0 < δ) :
     ∃ k₀ i₀ : ℕ, ∀ k ≥ k₀, ∀ i ≥ i₀,
-      ∫ z, χ z * (h z + M) * maDensity (u i) z - M - δ ≤
+      (∫ z, χ z * (h z + M) * maDensity (u i) z) - M - δ ≤
         (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, h z * bergmanFun φ k (e k) z ∂μ := by
   sorry
 

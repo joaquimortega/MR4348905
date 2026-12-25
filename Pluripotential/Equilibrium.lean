@@ -47,7 +47,7 @@ theorem exists_isSmoothPsh_extension {g : Rn n → ℝ} (hg : ContDiff ℝ ∞ g
 continuous envelope: under the Bernstein–Markov property the Bergman measures `N_k⁻¹ B_k μ` converge
 weakly to the equilibrium measure. -/
 theorem tendsto_bergman {μ : Measure (Cn n)} [IsFiniteMeasure μ] (hK : IsCompact K)
-    (hne : K.Nonempty) (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
+    (hKr : K ⊆ range toCn) (hμ : μ Kᶜ = 0) (hφ : Continuous φ)
     (hgr : HasGrowthBound K φ)
     (hV : Continuous (polyEnvelope K φ)) (hBM : HasBernsteinMarkov μ K φ)
     {e : (k : ℕ) → Idx n k → MvPolynomial (Fin n) ℂ} (he : ∀ k, 1 ≤ k → IsPolyONB μ φ k (e k))

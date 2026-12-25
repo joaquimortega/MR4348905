@@ -22,6 +22,16 @@ namespace Pluripotential
 
 variable {n : ℕ}
 
+theorem logWeight_nonneg (z : Cn n) : 0 ≤ logWeight z :=
+  Real.log_nonneg (by nlinarith [sq_nonneg ‖z‖])
+
+theorem HasLogGrowth.mono {L L' : ℝ} {u : Cn n → ℝ} (h : HasLogGrowth L u) (hL : L ≤ L') :
+    HasLogGrowth L' u := by
+  obtain ⟨C, hC⟩ := h
+  refine ⟨C, fun z ↦ (hC z).trans ?_⟩
+  have := logWeight_nonneg z
+  gcongr
+
 /-- A polynomial of degree at most `d` which is at most `M` on the unit circle. -/
 theorem norm_eval_le_of_norm_le_circle {q : Polynomial ℂ} {d : ℕ} (hd : q.natDegree ≤ d) {M : ℝ}
     (hM : ∀ ζ : ℂ, ‖ζ‖ = 1 → ‖q.eval ζ‖ ≤ M) (ζ : ℂ) : ‖q.eval ζ‖ ≤ M * max 1 ‖ζ‖ ^ d := by

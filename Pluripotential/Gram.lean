@@ -524,4 +524,31 @@ theorem logGram_sub_le {φ' : Cn n → ℝ} (hk : 1 ≤ k) (h : IsAdmissible ν 
   simp only [logGram, neg_mul, ← hG, ← hG']
   linarith
 
+/-- The Bergman function does not depend on the orthonormal basis. -/
+theorem IsPolyONB.bergmanFun_eq {ν : Measure (Cn n)} {φ : Cn n → ℝ} {k : ℕ}
+    (h : IsAdmissible ν φ k) {e e' : Idx n k → MvPolynomial (Fin n) ℂ} (he : IsPolyONB ν φ k e)
+    (he' : IsPolyONB ν φ k e') : bergmanFun φ k e = bergmanFun φ k e' := by
+  funext z
+  exact le_antisymm
+    (he.bergmanFun_le h (bergmanFun_nonneg φ k e' z) fun p hp ↦ he'.sq_norm_le h hp z)
+    (he'.bergmanFun_le h (bergmanFun_nonneg φ k e z) fun p hp ↦ he.sq_norm_le h hp z)
+
+/-- For a finite measure on a compact set admissibility does not depend on the weight. -/
+theorem IsAdmissible.of_isCompact {μ : Measure (Cn n)} [IsFiniteMeasure μ] {K : Set (Cn n)}
+    (hK : IsCompact K) (hμ : μ Kᶜ = 0) {φ ψ : Cn n → ℝ} (hψ : Continuous ψ) {k : ℕ}
+    (h : IsAdmissible μ φ k) : IsAdmissible μ ψ k := by
+  have hi : ∀ p : MvPolynomial (Fin n) ℂ,
+      Integrable (fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * ψ z))) μ := fun p ↦ by
+    have hc : Continuous fun z ↦ ‖polyEval p z‖ ^ 2 * Real.exp (-(k * ψ z)) :=
+      ((continuous_polyEval p).norm.pow 2).mul (by fun_prop)
+    rw [← Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hμ : ∀ᵐ z ∂μ, z ∈ K)]
+    exact hc.continuousOn.integrableOn_compact hK
+  refine ⟨fun p _ ↦ hi p, fun p hp h0 ↦ ?_⟩
+  have h1 := h.pos p hp h0
+  rw [integral_pos_iff_support_of_nonneg (fun z ↦ by positivity) (h.integrable p hp)] at h1
+  rw [integral_pos_iff_support_of_nonneg (fun z ↦ by positivity) (hi p)]
+  convert h1 using 2
+  ext z
+  simp [Real.exp_ne_zero]
+
 end Pluripotential

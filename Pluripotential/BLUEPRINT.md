@@ -1,7 +1,7 @@
 # Blueprint: convergence of Bergman measures in ℂⁿ (theorem of Berman, Boucksom and Witt Nyström, case A)
 
 Goal: `PolyInterp.IsSmoothConvexDomain.bermanBoucksomWittNystrom` (`PolyInterp/Equilibrium/Convergence.lean`). It removes the only hypothesis from the literature of MR4348905.
-General theorem: `Pluripotential.tendsto_bergman`, for a finite measure on a compact K ⊂ ℂⁿ with a continuous weight φ, if the envelope `polyEnvelope K φ` is continuous and Bernstein-Markov holds.
+General theorem: `Pluripotential.tendsto_bergman`, for a finite measure on a compact K ⊂ ℝⁿ ⊂ ℂⁿ with a continuous weight φ, if the envelope `polyEnvelope K φ` is continuous and Bernstein-Markov holds.
 
 The route is that of w3 (`workers/reports/BBWN-plan.md`, section 2) in the shorter variant A' for K ⊂ ℝⁿ (`reviews/bbwn_plan_check.md`, section 11), found by the helper that checked w3's proof. No Bedford-Taylor theory, no energy functional: only Monge-Ampère densities of smooth functions, Bergman kernels and polynomials.
 The hypothesis `IsEquilibriumMeasure` gives the limit for EVERY decreasing sequence of smooth psh functions, so we choose the sequence.
@@ -55,7 +55,7 @@ Riskiest: `sum_wirt_adjugate` (Piola), `exists_glue`, `IsGoodWeight.eventually_b
 - `exists_logWeight_sub_le_polyEnvelope`: S ⊂ B_{R₀}, φ ≥ b: the competitors e^{b/2}zᵢ/R₀ and e^{b/2} (m = 1) give V ≥ b + max(0, maxᵢ log|zᵢ|²/R₀²) ≥ ℓ - C.
 
 ## Smoothing
-Convolution with a radial bump ρ_ε (`ContDiffBump`): P∗ρ_ε is smooth, sub-mean, ≥ P, and |P∗ρ_ε-P| ≤ ω(ε). u_i = P∗ρ_{ε_i} + 2·4⁻ⁱ with 0 ≤ P∗ρ_{ε_i}-P ≤ 4⁻ⁱ: u_{i+1} ≤ P+3·4^{-i-1} ≤ u_i. (Start at i = 1, so that u_i ≤ P+1; the uniform bound is used for the lower bound of the mass.)
+Convolution with a radial bump ρ_ε = a smooth function of ‖z‖² (`Real.smoothTransition`, as in `exists_isCutoff` of MR3805019; NOT `ContDiffBump`, whose invariance under z ↦ e^{iθ}z is not known and is needed for P ≤ P∗ρ_ε): P∗ρ_ε is smooth, sub-mean, ≥ P, and |P∗ρ_ε-P| ≤ ω(ε). u_i = P∗ρ_{ε_i} + 2·4⁻ⁱ with 0 ≤ P∗ρ_{ε_i}-P ≤ 4⁻ⁱ: u_{i+1} ≤ P+3·4^{-i-1} ≤ u_i. (Start at i = 1, so that u_i ≤ P+1; the uniform bound is used for the lower bound of the mass.)
 
 ## Gram
 - N_k: stars and bars, or `MvPolynomial` dimension (`PolyInterp` has `dimPoly_eq`). k ↦ kⁿ/C(n+k,n) → n!.
@@ -89,9 +89,9 @@ v smooth psh with V ≤ v ≤ V+ε (Smoothing); φ' = v+εℓ, ψ = φ'+th: good
 - Continuity: for every ε there is δ with V ≤ ε on the δ-neighbourhood of toCn '' L. b ∈ L, |v| ≤ δ, x_t = b+t(a-b), closedBall(x_t,tρ) ⊂ L. For t ≥ τ and v = c+id: x_t+c has a real ball of radius tρ/2 in L, so log|p(x_t+v)| ≤ m·2|v|/(τρ); extrapolate from t ∈ [τ,1] to 0 along t ↦ p(b+v+t(a-b)): V(b+v) ≤ 2(2|v|/(τρ)+log((1+√τ)/(1-√τ))). First τ, then |v|. Then translate the competitors: V(z+h) ≤ V(z)+ε for |h| < δ.
 
 ## Equilibrium (K ⊂ ℝⁿ)
-- `exists_isSmoothPsh_extension`: w(x+iy) = g(x)+Λ|y|², H(w) = ¼D²g+½ΛI ≥ 0 for Λ ≥ ½sup‖D²g‖. Take r ≥ r₀ with supp g ⊂ B(0,r₀), v = Bℓ-A and R > r with v+1 ≤ w on B_r, v > w+1 on |z| = R, v ≥ M outside B_R; `exists_glue`. On ℝⁿ, h ≥ w = g in B_R, and h = v ≥ M ≥ g outside.
+- `exists_isSmoothPsh_extension`: w(x+iy) = g(x)+Λ|y|², H(w) = ¼D²g+½ΛI ≥ 0 for Λ ≥ ½sup‖D²g‖. Take r ≥ 1 (replace r by max r 1), v = Bℓ-A and R > r with v+1 ≤ w on B_r, v > w+1 on |z| = R, v ≥ M outside B_R; `exists_glue`. On ℝⁿ, h ≥ w = g in B_R, and h = v ≥ M ≥ g outside.
 - **`tendsto_bergman`.** u_i from Smoothing for V, |u_i-ℓ| ≤ C uniformly in i. The hypothesis gives c_n∫f det H(u_i) → a∫f dμeq with a = c_n/c, for f ∈ C_c (c ≠ 0, because μeq is a probability measure). `exists_le_setIntegral_maDensity` with a cut-off gives a ≥ 1. For g ∈ C_c^∞(ℝⁿ), h from the extension on a ball that contains K: ∫gβ_k^μ dμ = ∫hβ_k^μ dμ ≥ ∫χ(h+M)maDensity(u_i) - M - δ → a∫χ(h+M)dμeq - M - δ ≥ a∫χ(g+M)dμeq - M - δ (μeq is carried by ℝⁿ); χ ↑ 1, g+M ≥ 0, a ≥ 1: liminf ≥ ∫g dμeq. The same for -g. For f continuous with compact support on ℂⁿ: f∘toCn is a uniform limit of functions g, and all the measures have mass 1.
 
 ## Convergence (paper)
-siciak: log⁺|p|/deg p over deg p ≥ 1, so 2·siciak = envelope of the weight 0. n = 0: Ω is the point, everything is f(0). `IsEquilibriumMeasure` for u_i/2 on W = ℂⁿ gives `IsMongeAmpereLimit` for the image of μeq by toCn, with constant c·2⁻ⁿ.
-`diag_eq_bergmanFun`: both are the supremum of |p(x)|²/∫|p|² (complex p: real and imaginary parts of the coefficients). Bernstein-Markov: the hypothesis of the definition, for real p; the same splitting, and closure Ω by continuity.
+siciak: log⁺|p|/deg p over deg p ≥ 1, so 2·siciak = envelope of the weight 0. No special case n = 0. `IsEquilibriumMeasure` for u_i/2 on W = ℂⁿ gives `IsMongeAmpereLimit` for the image of μeq by toCn, with constant c·2⁻ⁿ.
+`diag_eq_bergmanFun`: both are the supremum of |p(x)|²/∫|p|² (complex p: real and imaginary parts of the coefficients). Bernstein-Markov: the hypothesis of the definition, for real p; the same splitting, and closure Ω by continuity. Compiled by referee B except three facts (`scratch/refB/T.lean`, `test_final`): (a) `IsAdmissible ((volume.restrict Ω).map toCn) (fun _ ↦ 0) k`: a complex polynomial that is 0 on an open set of ℝⁿ is 0 (`MvPolynomial.funext_set`); (b) f ∈ C_c(ℝⁿ) extends to F(z) = f(Re z)·max(0, 1-‖Im z‖) in C_c(ℂⁿ); (c) `HasBernsteinMarkov` on toCn '' closure Ω: |p|² = a²+b² with a, b ∈ `polySpace n k`, C k^N ≤ C'e^{εk}, closure by continuity.

@@ -43,8 +43,8 @@ theorem hasGrowthBound_of_interior (hL : (interior L).Nonempty) :
   sorry
 
 /-- The extremal function of a convex body is continuous. -/
-theorem continuous_polyEnvelope_convex (hc : Convex ℝ L) (hL : IsCompact L)
-    (hi : (interior L).Nonempty) : Continuous (polyEnvelope (toCn '' L) fun _ ↦ 0) := by
+theorem continuous_polyEnvelope_convex (hc : Convex ℝ L) (hi : (interior L).Nonempty) :
+    Continuous (polyEnvelope (toCn '' L) fun _ ↦ 0) := by
   sorry
 
 end Pluripotential

@@ -27,13 +27,13 @@ variable {n : ℕ}
 
 variable {φ : Cn n → ℝ} {ε L : ℝ}
 
-theorem IsGoodWeight.isAdmissible (hφ : IsGoodWeight φ ε L) (hε : 0 < ε) {k : ℕ}
-    (hk : (n + 1 : ℝ) ≤ k * ε) : IsAdmissible volume φ k := by
+theorem IsGoodWeight.isAdmissible (hφ : IsGoodWeight φ ε L) {k : ℕ} (hk : (n + 1 : ℝ) ≤ k * ε) :
+    IsAdmissible volume φ k := by
   sorry
 
 /-- The local upper bound for the polynomials, uniform on the compact sets: the sub-mean value
 property in a ball of radius `k ^ (-1/2)`. -/
-theorem IsGoodWeight.exists_sq_norm_le (hφ : IsGoodWeight φ ε L) (hε : 0 < ε) {S : Set (Cn n)}
+theorem IsGoodWeight.exists_sq_norm_le (hφ : IsGoodWeight φ ε L) {S : Set (Cn n)}
     (hS : IsCompact S) :
     ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ, (n + 1 : ℝ) ≤ k * ε → ∀ p : MvPolynomial (Fin n) ℂ,
       p.totalDegree ≤ k → ∀ z ∈ S, ‖polyEval p z‖ ^ 2 * Real.exp (-(k * φ z)) ≤
@@ -65,10 +65,10 @@ theorem IsGoodWeight.eventually_bergmanFun_le (hφ : IsGoodWeight φ ε L) (hε 
 /-- **The Bergman measures of a good weight**: a lower bound with the error `F (Lⁿ - 1)`, because
 the mass of the Monge–Ampère measure is at most `Lⁿ`. -/
 theorem IsGoodWeight.eventually_le_integral_bergman (hφ : IsGoodWeight φ ε L) (hε : 0 < ε)
-    (hL : 0 ≤ L) {f : Cn n → ℝ} (hf : Continuous f) (hfc : HasCompactSupport f) {F : ℝ}
-    (h0 : ∀ z, 0 ≤ f z) (hF : ∀ z, f z ≤ F) {δ : ℝ} (hδ : 0 < δ) :
+    (hL : 0 ≤ L) {f : Cn n → ℝ} (hf : Continuous f) {F : ℝ} (h0 : ∀ z, 0 ≤ f z)
+    (hF : ∀ z, f z ≤ F) {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ k : ℕ in atTop, ∀ e, IsPolyONB volume φ k e →
-      ∫ z, f z * maDensity φ z - F * (L ^ n - 1) - δ ≤
+      (∫ z, f z * maDensity φ z) - F * (L ^ n - 1) - δ ≤
         (Fintype.card (Idx n k) : ℝ)⁻¹ * ∫ z, f z * bergmanFun φ k e z := by
   sorry
 

@@ -26,8 +26,7 @@ namespace PolyInterp
 variable {n : ℕ}
 
 /-- The envelope of the weight `0` is twice the extremal function of Siciak. -/
-theorem polyEnvelope_eq_two_mul_siciak (hn : 1 ≤ n) {L : Set (Rn n)} (hi : (interior L).Nonempty)
-    (z : Cn n) :
+theorem polyEnvelope_eq_two_mul_siciak {L : Set (Rn n)} (hi : (interior L).Nonempty) (z : Cn n) :
     Pluripotential.polyEnvelope (toCn '' L) (fun _ ↦ 0) z = 2 * siciak L z := by
   sorry
 
