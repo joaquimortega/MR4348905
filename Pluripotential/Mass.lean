@@ -69,7 +69,7 @@ theorem trace_adjugate_mul_le_det_add {A B : Matrix (Fin n) (Fin n) ℂ} (hA : A
 theorem exists_abs_integral_maDensity_sub_le {f : Cn n → ℝ} (hf : ContDiff ℝ ∞ f)
     (hc : HasCompactSupport f) {L : ℝ} (hL : 0 ≤ L) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u v : Cn n → ℝ, IsSmoothPsh u → HasLogGrowth L u → IsSmoothPsh v →
-      HasLogGrowth L v → ∀ δ : ℝ, (∀ z ∈ tsupport f, |u z - v z| ≤ δ) →
+      HasLogGrowth L v → ∀ δ : ℝ, 0 ≤ δ → (∀ z ∈ tsupport f, |u z - v z| ≤ δ) →
         |∫ z, f z * (maDensity u z - maDensity v z)| ≤ C * δ := by
   sorry
 

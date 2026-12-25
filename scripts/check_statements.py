@@ -5,7 +5,7 @@ Usage: python3 scripts/check_statements.py [REF] [TARGET_DIR]
   REF         git ref to compare with (default: scaffold-reviewed)
   TARGET_DIR  working tree to compare (default: repository root)
 
-For every `theorem`/`lemma`/`def`/`abbrev`/`structure`/`instance` in `PolyInterp/**`
+For every `theorem`/`lemma`/`def`/`abbrev`/`structure`/`instance` in `PolyInterp/**` and `Pluripotential/**`
 present at REF, the statement (text from the keyword to the first top-level `:=`, `where` or
 `|`, whitespace-normalised, comments removed) must be identical in TARGET_DIR.  New declarations
 are allowed; a declaration moved to another file with the same statement is accepted; removed or
@@ -16,6 +16,8 @@ import pathlib, re, subprocess, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 ref = sys.argv[1] if len(sys.argv) > 1 else "scaffold-reviewed"
 target = pathlib.Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else root
+
+DIRS = ["PolyInterp", "Pluripotential"]
 
 KW = r"(?:private\s+|protected\s+|noncomputable\s+|@\[[^\]]*\]\s*)*(theorem|lemma|def|abbrev|structure|instance|class)\s+"
 decl_re = re.compile(r"^" + KW + r"([^\s:(\[{]+)", re.M)
@@ -46,7 +48,7 @@ def statements(text: str) -> dict:
 
 def files_at_ref():
     ls = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "--name-only", ref,
-                         "PolyInterp"], capture_output=True, text=True, check=True)
+                         *DIRS], capture_output=True, text=True, check=True)
     for path in ls.stdout.split():
         if path.endswith(".lean"):
             txt = subprocess.run(["git", "-C", str(root), "show", f"{ref}:{path}"],
@@ -62,7 +64,7 @@ APPROVED: dict[str, str] = {
 # Statements of the whole target tree, to recognise a declaration moved to another file (for
 # instance when a long file is split): it counts as unchanged if its statement is identical there.
 tree = {}
-for p in sorted((target / "PolyInterp").rglob("*.lean")):
+for p in sorted(q for d in DIRS for q in (target / d).rglob("*.lean")):
     for name, st in statements(p.read_text()).items():
         tree.setdefault(name, set()).add(st)
 
