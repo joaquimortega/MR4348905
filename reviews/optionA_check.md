@@ -54,7 +54,7 @@ c_n∫f det H(u_i) → a∫f(toCn x)dμeq for f ∈ C_c(E), with one a = 2ⁿc_n
 - **A2.** Everything about dV holds for kε ≥ n+1, not for k ≥ n+1. In Lean: a hypothesis `(n + 1 : ℝ) ≤ k * ε` or `∀ᶠ k`.
 - **A3.** G2 must not ask |φ'-φ| ≤ B a.e. The integrability of (φ'-φ)|p|²e^{-kφ} (present scaffold), or φ'-φ ≤ B a.e. alone, is enough.
 - **A4.** The constant of 2.4 must be uniform for all L ≤ 2+B: apply it with L₀ = 2+B, and ψ ≤ (1+ε+tB)ℓ+C ≤ L₀ℓ+C since ℓ ≥ 0.
-- **A5.** (4) needs one C for all i. `IsSubmean.exists_antitone` gives only V ≤ u_i and uniform convergence: discard the first terms, or add `u i z ≤ P z + 1` to its conclusion.
+- **A5.** (4) needs one C for all i: `u i z ≤ P z + 1` in the conclusion of `IsSubmean.exists_antitone` (added at commit 337ec5a).
 - **A6.** μeq must be carried by ℝⁿ (h ≥ g only there), and K ⊂ ℝⁿ (h = g only there). True by definition in case A.
 - **A7.** (∗) in the form "∃ k₀ i₀ ∀ k ∀ i" avoids liminf and limsup in ℝ, which have junk values without boundedness.
 
